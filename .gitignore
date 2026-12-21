@@ -1,0 +1,13 @@
+node_modules/
+
+# gizli anahtarlar
+.env
+.env.*
+!.env.example
+
+# canlı veri ve aktarım çıktıları repoya girmez
+users_import.json
+user_id_map.json
+
+# yerel araç ayarları
+.claude/settings.local.json

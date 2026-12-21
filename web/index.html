@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WordNerd</title>
+    <script>
+        try {
+            var t = localStorage.getItem('wn_theme');
+            document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
+        } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-text">Word<span>Nerd</span></span></a>
+</header>
+<main class="page">
+    <section class="card">
+        <h1>WordNerd yenileniyor</h1>
+        <p>Yeni sürüm hazırlanıyor.</p>
+    </section>
+</main>
+</body>
+</html>

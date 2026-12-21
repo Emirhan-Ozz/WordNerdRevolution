@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 96">
+  <defs>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ad7ff" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#3ad7ff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#b9f2ff" stop-opacity=".95"/>
+    </linearGradient>
+    <linearGradient id="trail2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a5cff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#7a5cff" stop-opacity=".7"/>
+    </linearGradient>
+    <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a2a7a"/>
+      <stop offset=".42" stop-color="#241246"/>
+      <stop offset=".46" stop-color="#ff7ac4" stop-opacity=".9"/>
+      <stop offset=".5" stop-color="#1a0d35"/>
+      <stop offset="1" stop-color="#0b0618"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ee8ff" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#1b1442" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ff7ac4" stop-opacity=".45"/>
+    </linearGradient>
+    <radialGradient id="under" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff4fa3" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-10%" y="-60%" width="120%" height="220%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+
+  <!-- light trails left behind the car -->
+  <rect x="0" y="62" width="532" height="6" rx="3" fill="url(#trail)" filter="url(#glow)"/>
+  <rect x="120" y="72" width="420" height="3" rx="1.5" fill="url(#trail2)" filter="url(#glow)"/>
+  <rect x="260" y="54" width="270" height="2" rx="1" fill="url(#trail)" opacity=".6"/>
+
+  <!-- underglow on the road -->
+  <ellipse cx="660" cy="86" rx="150" ry="9" fill="url(#under)"/>
+
+  <g transform="translate(520 0)">
+    <!-- body: low 80s wedge coupe, facing right -->
+    <path d="M6 70 L4 52 Q4 46 12 45 L62 42 L104 25 Q112 20 126 20 L176 20 Q186 21 194 27 L216 42 L274 50 Q288 52 292 58 L294 66 Q294 72 286 72
+             L258 72 A24 24 0 0 0 212 72 L92 72 A24 24 0 0 0 46 72 Z"
+          fill="url(#paint)" stroke="#ff4fa3" stroke-width="1.8" stroke-linejoin="round" filter="url(#glow)"/>
+    <!-- side intakes -->
+    <g stroke="#ff9ad3" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round">
+      <path d="M70 52 L118 52"/><path d="M68 57 L120 57"/><path d="M66 62 L122 62"/>
+    </g>
+    <!-- glasshouse -->
+    <path d="M110 40 L128 25 Q132 23 140 23 L172 23 Q180 24 186 29 L200 40 Z" fill="url(#glass)" stroke="#7ee8ff" stroke-width="1.2"/>
+    <path d="M156 23 L156 40" stroke="#0b0618" stroke-width="3"/>
+    <!-- door line and mirror -->
+    <path d="M128 42 L128 68" stroke="#ff4fa3" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M196 34 L206 34 L204 39 L196 39 Z" fill="#241246" stroke="#ff4fa3" stroke-width="1"/>
+    <!-- rear spoiler -->
+    <path d="M2 44 L36 41 L36 38 L6 38 Z" fill="#241246" stroke="#ff4fa3" stroke-width="1.4" stroke-linejoin="round"/>
+    <!-- neon tail light strip -->
+    <rect x="1" y="47" width="10" height="9" rx="2" fill="#ff2e88" filter="url(#glow)"/>
+    <!-- headlight -->
+    <path d="M280 54 L292 58 L292 62 L280 60 Z" fill="#e9fbff" filter="url(#glow)"/>
+    <!-- wheels -->
+    <g>
+      <circle cx="69" cy="72" r="19" fill="#07040f" stroke="#ff4fa3" stroke-width="2" filter="url(#glow)"/>
+      <circle cx="69" cy="72" r="11" fill="none" stroke="#7ee8ff" stroke-width="1.6"/>
+      <circle cx="69" cy="72" r="3.5" fill="#7ee8ff"/>
+      <circle cx="235" cy="72" r="19" fill="#07040f" stroke="#ff4fa3" stroke-width="2" filter="url(#glow)"/>
+      <circle cx="235" cy="72" r="11" fill="none" stroke="#7ee8ff" stroke-width="1.6"/>
+      <circle cx="235" cy="72" r="3.5" fill="#7ee8ff"/>
+    </g>
+    <!-- motion blur on the rims -->
+    <g stroke="#7ee8ff" stroke-opacity=".35" stroke-width="1.2" filter="url(#soft)">
+      <path d="M58 66 A12 12 0 0 1 80 66"/><path d="M224 66 A12 12 0 0 1 246 66"/>
+    </g>
+  </g>
+</svg>

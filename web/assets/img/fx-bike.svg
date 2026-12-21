@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 60">
+  <defs>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#00e5ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#b8f6ff" stop-opacity=".95"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- light trail left behind the bike -->
+  <rect x="0" y="40" width="612" height="5" rx="2.5" fill="url(#trail)" filter="url(#glow)"/>
+  <!-- low, enclosed light bike facing right -->
+  <g filter="url(#glow)">
+    <path d="M606 46 Q604 30 626 26 L660 22 Q676 20 690 28 L708 38 Q714 42 712 46 Z"
+          fill="#07101c" stroke="#00e5ff" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M640 26 Q664 22 684 30" fill="none" stroke="#ff2bd6" stroke-width="1.8"/>
+    <circle cx="626" cy="44" r="11" fill="#07101c" stroke="#00e5ff" stroke-width="2.4"/>
+    <circle cx="694" cy="44" r="11" fill="#07101c" stroke="#00e5ff" stroke-width="2.4"/>
+    <circle cx="626" cy="44" r="4" fill="#00e5ff"/>
+    <circle cx="694" cy="44" r="4" fill="#00e5ff"/>
+  </g>
+</svg>
