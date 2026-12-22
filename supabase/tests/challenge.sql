@@ -143,5 +143,66 @@ begin
      or exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname <> 'in_challenge'
                 and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'yetki fazla'; end if;
 end $$;
+-- 3 kişilik zor mod serisi ve gece temizliği. Yukarıdaki blok b'yi ve misafirleri sildiği için kendi hesaplarını açar.
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000b1', 'zz_test_k@users.wordnerd.local', 'x', '{"username":"zz_test_k"}'),
+  ('00000000-0000-4000-8000-0000000000b2', 'zz_test_l@users.wordnerd.local', 'x', '{"username":"zz_test_l"}'),
+  ('00000000-0000-4000-8000-0000000000b3', 'zz_test_m@users.wordnerd.local', 'x', '{"username":"zz_test_m"}'),
+  ('00000000-0000-4000-8000-0000000000b4', 'guest0003@users.wordnerd.local', 'x', '{"username":"Guest0003"}'),
+  ('00000000-0000-4000-8000-0000000000b5', 'guest0004@users.wordnerd.local', 'x', '{"username":"Guest0004"}');
+do $$
+declare
+  k uuid := '00000000-0000-4000-8000-0000000000b1';
+  l uuid := '00000000-0000-4000-8000-0000000000b2';
+  m uuid := '00000000-0000-4000-8000-0000000000b3';
+  g uuid := '00000000-0000-4000-8000-0000000000b4';
+  h uuid := '00000000-0000-4000-8000-0000000000b5';
+  r jsonb; cid text; ans text; w1 text; w2 text; want text;
+begin
+  perform pg_temp.login(k);
+  cid := public.challenge_create('group', 'tr', 'bo1', true, '{zz_test_l}') ->> 'id';
+  perform pg_temp.login(l);
+  if (public.challenge_action(cid, 'join') ->> 'ready')::boolean then raise exception '3 kişilik seri erken doldu'; end if;
+  perform pg_temp.login(m);
+  if not (public.challenge_action(cid, 'join') ->> 'ready')::boolean then raise exception '3 kişilik seri dolmadı'; end if;
+
+  -- zor mod kuralı sunucuda
+  perform pg_temp.login(l);
+  perform public.challenge_start(cid);
+  select answer into ans from public.challenge_rounds where challenge_id = cid;
+  select w.word into w1 from public.words w where w.lang = 'tr' and w.is_answer and w.word <> ans
+    and private.evaluate_guess(w.word, ans)::text like '%correct%' limit 1;
+  r := public.challenge_guess(cid, 1, w1) -> 'state' -> 'rows';
+  select w.word, private.apply_guess(w.word, ans, r, '[]', true, 'tr') ->> 'error' into w2, want from public.words w
+    where w.lang = 'tr' and w.is_answer and private.apply_guess(w.word, ans, r, '[]', true, 'tr') ? 'error'
+      and not private.apply_guess(w.word, ans, r, '[]', false, 'tr') ? 'error' limit 1;
+  if want is null then raise exception 'zor mod örneği bulunamadı'; end if;
+  perform pg_temp.err(public.challenge_guess(cid, 1, w2), want);
+
+  -- biri çekilir: seri sürer, kalan ikisi bitirir
+  perform pg_temp.login(m);
+  perform public.challenge_action(cid, 'forfeit');
+  if (select status from public.challenges where id = cid) <> 'active'
+     or (select count(*) from public.notifications where type = 'challenge_forfeit' and data ->> 'id' = cid and user_id in (k, l)) <> 2 then
+    raise exception '3 kişilikte çekilme yanlış'; end if;
+  perform pg_temp.err(public.challenge_start(cid), 'err_challenge_wait');
+  perform pg_temp.login(l);
+  perform public.challenge_guess(cid, 1, ans);
+  if (select status from public.challenges where id = cid) <> 'active' then raise exception 'seri erken bitti'; end if;
+  perform pg_temp.login(k);
+  perform public.challenge_start(cid);
+  perform public.challenge_guess(cid, 1, ans);
+  if (select winner from public.challenges where id = cid) is distinct from k then raise exception '3 kişilik sonuç yanlış'; end if;
+
+  -- gece temizliği: 7 gündür gelmeyen misafir süren seriden çekilir ve saklanır, serisi olmayan silinir
+  cid := public.challenge_create('link', 'tr', 'bo3') ->> 'id';
+  perform pg_temp.login(g);
+  perform public.challenge_action(cid, 'join');
+  update auth.users set created_at = now() - interval '8 days' where id in (g, h);
+  if private.delete_idle_guests() <> 2 then raise exception 'temizlik sayısı yanlış'; end if;
+  if (select winner from public.challenges where id = cid) is distinct from k or exists (select 1 from auth.users where id = h)
+     or (select banned_until from auth.users where id = g) is null then raise exception 'temizlik yanlış'; end if;
+  if private.delete_idle_guests() <> 0 then raise exception 'saklanan misafir yeniden işlendi'; end if;
+end $$;
 select 'meydan okuma testi geçti' as sonuc;
 rollback;
