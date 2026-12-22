@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-22 · Durum: Aşama 0 ve 1 bitti, Aşama 2 onay bekliyor.
+Son güncelleme: 2026-12-22 · Durum: Aşama 0, 1 ve 2 bitti, Aşama 3 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -74,7 +74,24 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - anon testi 40/40 geçti; giriş yapmış kullanıcı ve `service_role` için SQL testi geçti.
 - `import_users.mjs --dry-run`: 22 kullanıcı (1 admin, 1 demo), 24 takip, 16 kurtarma kodu.
 
-Veritabanında yalnızca kelimeler var. Kullanıcı, skor ya da başka canlı veri aktarılmadı.
+**Aşama 2** (giriş sistemi)
+
+- `20261222194229_auth.sql`: profil tetikleyicisi, demo ve e-posta koruması, kullanıcı adı kuralları, kurtarma kodu, deneme sınırları.
+- Edge Functions: `register`, `recover`, `guest`, `account`. Ortak kod `supabase/functions/_shared/wn.ts`. `verify_jwt` kapalıdır; `account` oturumu kendisi doğrular.
+- Sayfalar: `login.html`, `register.html`, `forgot.html`, `settings.html`. Oturum `auth.js`, üst menü `layout.js` içindedir.
+- 22 kullanıcı, 24 takip ve 16 kurtarma kodu aktarıldı (2026-12-22). `user_id_map.json` kök klasörde ve git dışında; sonraki aktarımlarda gerekir, silinmez.
+- Testler: `supabase/tests/auth.sql` (geri alınır) ve `npm run test:auth` (canlı projede `zz_test_*` ve misafir hesabı açar; önce kayıt anahtarı açılmalıdır).
+
+**Kayıt anahtarı kapalıdır.** Yayında açmak için: `update private.settings set registration_open = true;`. Dashboard'daki "Allow new users to sign up" her zaman kapalı kalır.
+
+**Aşama 2 sapmaları**
+
+- Anonim giriş, açık kayıt kapalıyken çalışmaz; misafir hesabını `guest` function'ı açar.
+- Kullanıcı aktarımı Aşama 8'den öne alındı; ayarlar sayfası bu aşamaya eklendi.
+- 5 hatalı girişte 1 saatlik kilit yok; Supabase'in IP sınırı geçerli. 30 dakikalık hareketsizlik süresini tarayıcı uygular.
+- Bildirim zili, arama kutusu ve sohbet penceresi üst menüye Aşama 6'da eklenecek.
+
+Skor ve diğer canlı veriler henüz aktarılmadı.
 
 ## 5. Dosyalar
 
@@ -112,18 +129,14 @@ Veritabanında yalnızca kelimeler var. Kullanıcı, skor ya da başka canlı ve
 
 ## 7. Bekleyen işler
 
-**Emirhan'ın dashboard'da yapacağı** (2026-12-22 kontrolünde ikisi de henüz yapılmamıştı)
-
-1. Authentication → Sign In / Providers → Email → **Confirm email** kapatılacak, **Save**.
-2. Aynı sayfada **Allow new users to sign up** kapatılacak. Kullanıcı aktarımı bitene kadar kapalı kalmalı. `import_users.mjs` admin API kullandığı için bundan etkilenmez.
-
 **Verilecek kararlar**
 
 - `asama-0-1` dalı push edilsin mi, `main`'e nasıl alınsın?
-- Aşama 2'ye başlansın mı?
+- Aşama 3'e başlansın mı?
+- Misafir hesapları ne zaman silinsin? Arayüz "oturum kapanınca silinir" diyor, ama henüz silinmiyor.
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
-## 8. Aşama 2: giriş sistemi (onaydan sonra)
+## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
 
 Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` tetikleyicisi. Bitiş ölçütü: kullanıcı adı ve şifreyle giriş yapılıyor, oturum yenileniyor.
 
@@ -140,7 +153,7 @@ Sonraki aşamalar için not: günün kelimesi tarihten hesaplanmasın, `daily_ro
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0 ve 1 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0, 1 ve 2 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 2 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 3 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```

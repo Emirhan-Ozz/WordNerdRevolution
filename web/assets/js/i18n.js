@@ -60,6 +60,9 @@ const I18N = {
     msg_word_added: 'Kelime eklendi.', msg_word_removed: 'Kelime cevap listesinden çıkarıldı.',
     msg_saved: 'Kaydedildi.', msg_deleted: 'Silindi.',
 
+    err_server: 'Bir şeyler ters gitti, biraz sonra tekrar dene.', err_session: 'Oturumun kapanmış. Tekrar giriş yap.',
+    err_rate_limit: 'Çok fazla deneme yapıldı. Bir süre sonra tekrar dene.', err_password_long: 'Şifre çok uzun.',
+    err_registration_closed: 'Yeni kayıtlar şu an kapalı. Yakında açılacak.',
     err_login: 'Kullanıcı adı veya şifre yanlış.', err_csrf: 'Oturum süresi doldu, sayfayı yenileyip tekrar dene.',
     err_username_format: 'Kullanıcı adı 3-20 karakter olmalı; sadece İngilizce harf, rakam ve alt çizgi (_), boşluk olmadan.',
     err_password_short: 'Şifre en az 6 karakter olmalı.', err_password_match: 'Şifreler aynı değil.',
@@ -627,6 +630,9 @@ const I18N = {
     msg_word_added: 'Word added.', msg_word_removed: 'Word removed from the answer list.',
     msg_saved: 'Saved.', msg_deleted: 'Deleted.',
 
+    err_server: 'Something went wrong, please try again shortly.', err_session: 'Your session has ended. Please log in again.',
+    err_rate_limit: 'Too many attempts. Please try again later.', err_password_long: 'That password is too long.',
+    err_registration_closed: 'New registrations are closed for now. They will open soon.',
     err_login: 'Wrong username or password.', err_csrf: 'Session expired, refresh the page and try again.',
     err_username_format: 'Username must be 3-20 characters: only English letters, digits and underscore (_), no spaces.',
     err_password_short: 'Password must be at least 6 characters.', err_password_match: "Passwords don't match.",

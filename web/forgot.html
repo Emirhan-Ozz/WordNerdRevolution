@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Şifremi unuttum · WordNerd</title>
+    <script>
+        try {
+            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
+            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
+            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
+        } catch (e) {}
+    </script>
+    <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+</head>
+<body>
+<main class="page">
+<h1 class="sr-only" data-i18n="forgot_title">Şifremi unuttum</h1>
+<div id="messages"></div>
+<section class="card auth">
+    <h2 data-i18n="forgot_title">Şifremi unuttum</h2>
+    <div id="formMessage"></div>
+    <div id="forgotBox">
+    <p class="muted" data-i18n="forgot_hint">Kayıt olurken veya ayarlardan aldığın kurtarma koduyla yeni şifre belirle.</p>
+    <form class="form" id="forgotForm">
+        <label><span data-i18n="username">Kullanıcı adı</span>
+            <input name="username" required autocomplete="username"></label>
+        <label><span data-i18n="recovery_code">Kurtarma kodu</span>
+            <input name="code" required placeholder="XXXX-XXXX-XXXX" autocomplete="off" class="mono"></label>
+        <label><span data-i18n="new_password">Yeni şifre</span>
+            <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+        <label><span data-i18n="password_again">Şifre (tekrar)</span>
+            <input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+        <button class="btn primary" data-i18n="forgot_btn">Şifreyi yenile</button>
+    </form>
+    <p class="muted small" data-i18n="forgot_no_code">Kodun yoksa yöneticiden yardım iste.</p>
+    </div>
+    <p class="muted"><a href="login.html" data-i18n="login_link">Giriş yap</a></p>
+</section>
+</main>
+<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/vendor/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/layout.js"></script>
+<script src="assets/js/forgot.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/avatar.js"></script>
+<script src="assets/js/themefx.js"></script>
+</body>
+</html>
