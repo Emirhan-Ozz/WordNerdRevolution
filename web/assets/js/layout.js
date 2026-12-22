@@ -8,8 +8,12 @@
   const page = location.pathname.split('/').pop() || 'index.html';
 
   const avatar = size => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(me.avatar || {}))}"></span>`;
-  const link = (href, key, tr) => `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
-  const pop = (href, ico, key, tr) => `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;
+  // Sonraki aşamalarda gelecek sayfalar; hazır olan listeden çıkarılınca bağlantıları görünür.
+  const SOON = ['profile.html', 'challenges.html', 'leaderboard.html', 'notebook.html', 'follows.html'];
+  const soon = href => SOON.includes(href.split('#')[0]);
+  const profile = soon('profile.html') ? '' : 'href="profile.html" ';
+  const link = (href, key, tr) => soon(href) ? '' : `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
+  const pop = (href, ico, key, tr) => soon(href) ? '' : `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;
   const setting = (hash, key, tr, cls = '') => `<a class="pop-link${cls}" href="settings.html#${hash}" role="menuitem" data-i18n="${key}">${tr}</a>`;
   const CB = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>';
   const EXIT = '<svg class="ico-logout" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="door" d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="arrow"><path d="M3 12h11M10 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg> <span data-i18n="logout">Çıkış</span>';
@@ -23,7 +27,7 @@
 
   // Bildirim zili, arama kutusu ve sohbet penceresi kendi aşamalarında (6) eklenecek.
   const memberTools = () => `<div class="tool-menu">
-      <a class="who" href="profile.html" title="Profil" data-i18n-title="nav_profile">${avatar(30)}<span>@${esc(me.username)}</span></a>
+      <a class="who" ${profile}title="Profil" data-i18n-title="nav_profile">${avatar(30)}<span>@${esc(me.username)}</span></a>
       <div class="tool-pop profile-pop" role="menu">
         <div class="pp-head">${avatar(40)}<div><b>@${esc(me.username)}</b></div></div>
         ${pop('profile.html', '👤', 'pm_profile', 'Profilim')}${pop('profile.html#avatar', '🎨', 'edit_avatar', 'Avatarı düzenle')}
@@ -44,7 +48,7 @@
         ${admin ? '' : setting('username', 'change_username', 'Kullanıcı adını değiştir')}
         ${setting('password', 'change_password', 'Şifre değiştir')}${setting('recovery', 'recovery_title', 'Kurtarma kodu')}
         ${setting('sessions', 'sessions_title', 'Diğer cihazlar')}
-        <a class="pop-link" href="profile.html" role="menuitem" data-i18n="edit_avatar">Avatarı düzenle</a>
+        ${profile && `<a class="pop-link" ${profile}role="menuitem" data-i18n="edit_avatar">Avatarı düzenle</a>`}
         ${admin ? '' : setting('delete', 'delete_account', 'Hesabı sil', ' danger')}
         <a class="pop-more" href="settings.html" data-i18n="settings_all">Tüm ayarlar</a>
         <form class="pop-logout" data-logout><button class="pop-link logout-btn" role="menuitem">${EXIT}</button></form>
@@ -69,7 +73,7 @@
   WN.recoveryBox = code => `<div class="alert success recovery-box"><span data-i18n="recovery_show">${esc(WN.t('recovery_show'))}</span><b class="mono recovery-code">${esc(code)}</b></div>`;
   WN.show = (el, key, type) => { el.innerHTML = key ? WN.alertBox(key, type) : ''; };
 
-  const flash = WN.takeFlash();
+  const flash = WN.shownFlash = WN.takeFlash();
   if (flash) {
     document.getElementById('messages').innerHTML =
       (flash.key ? WN.alertBox(flash.key, flash.type || 'success') : '') + (flash.code ? WN.recoveryBox(flash.code) : '');

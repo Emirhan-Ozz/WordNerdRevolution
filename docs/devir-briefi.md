@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-22 · Durum: Aşama 0, 1 ve 2 bitti, Aşama 3 onay bekliyor.
+Son güncelleme: 2026-12-22 · Durum: Aşama 0, 1, 2 ve 3 bitti, Aşama 4 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -91,6 +91,22 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - 5 hatalı girişte 1 saatlik kilit yok; Supabase'in IP sınırı geçerli. 30 dakikalık hareketsizlik süresini tarayıcı uygular.
 - Bildirim zili, arama kutusu ve sohbet penceresi üst menüye Aşama 6'da eklenecek.
 
+**Aşama 3** (oyun çekirdeği)
+
+- `20261222201806_game.sql`: kurallar `private` şemasında (`apply_guess` zamanlı mod ve meydan okumada da kullanılacak), istemci yalnızca `start_game` ve `submit_guess` çağırır.
+- `web/index.html` oyun sayfası oldu. Yarım kalan oyun sunucuda durur, cihazlar arasında sürer.
+- Günün kelimesini o gün oyunu ilk açan istek rastgele seçer (`private.daily_word`); son bir yılın kelimeleri tekrar çıkmaz. Ayrı bir `daily_rollover` görevi yoktur.
+- Misafir çıkınca hesabı silinir (`account` function'ı, `leave`). 7 gündür kullanılmayan misafirleri `pg_cron` görevi `wn_guest_cleanup` her gün 04.30'da siler.
+- Testler: `supabase/tests/game.sql` (geri alınır); `tests/game_parity.php` ile `supabase/tests/game_parity.sql` çıktıları satır satır aynı olmalıdır (1.200 oyun).
+
+**Aşama 3 sapmaları ve notları**
+
+- Ana plandaki `forfeit_game` eklenmedi; PHP sürümünde normal oyunlarda çekilme yok.
+- Dakikada 90 tahmin ve 60 oyun açma sınırı eklendi.
+- Hazır olmayan sayfaların bağlantıları `layout.js` içindeki `SOON` listesiyle gizlenir; sayfa yazılınca adı listeden çıkarılır.
+- `game.js` içinde meydan okuma (Aşama 5), yorumlar ve defter (Aşama 6), kelime anlamı (Aşama 7) kapalıdır; bu kısımlar hâlâ eski `api/*.php` adreslerini çağırır. "Seni geçti" bildirimi Aşama 6'da eklenecek.
+- Skor aktarımı gün ortasında yapılırsa, o gün eski sitede günlüğü oynamış kullanıcı yeni sitede yeniden oynayabilir; Aşama 8'de ele alınmalı.
+
 Skor ve diğer canlı veriler henüz aktarılmadı.
 
 ## 5. Dosyalar
@@ -132,8 +148,7 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 **Verilecek kararlar**
 
 - `asama-0-1` dalı push edilsin mi, `main`'e nasıl alınsın?
-- Aşama 3'e başlansın mı?
-- Misafir hesapları ne zaman silinsin? Arayüz "oturum kapanınca silinir" diyor, ama henüz silinmiyor.
+- Aşama 4'e başlansın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -147,13 +162,11 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 - Misafir modu için Supabase anonim girişi düşünülebilir; şu an projede kapalı.
 - Admin kontrolü `app_metadata.role` üzerinden yapılır.
 
-Sonraki aşamalar için not: günün kelimesi tarihten hesaplanmasın, `daily_rollover` içinde sunucuda rastgele seçilsin (Aşama 3).
-
 ## 9. Yeni oturuma ilk mesaj
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0, 1 ve 2 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0, 1, 2 ve 3 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 3 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 4 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```

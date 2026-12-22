@@ -1,4 +1,5 @@
 (function () {
+  if (!WN.requireLogin()) return;
   const ALPHABET = {
     tr: 'abcçdefgğhıijklmnoöprsştuüvyz',
     en: 'abcdefghijklmnopqrstuvwxyz',
@@ -16,7 +17,7 @@
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
 
-  const challengeId = new URLSearchParams(location.search).get('challenge');
+  const challengeId = null; // Aşama 5: new URLSearchParams(location.search).get('challenge')
   if (challengeId) document.body.classList.add('challenge-mode');
 
   let state = null;
@@ -28,7 +29,6 @@
   const locale = () => (settings.lang === 'tr' ? 'tr-TR' : 'en-US');
   const up = s => s.toLocaleUpperCase(locale());
   const low = s => s.toLocaleLowerCase(locale());
-  const dailyKey = () => `wn_daily_${dialog.dataset.user}_${settings.lang}`;
 
   function showToast(text, ms = 1800) {
     toast.textContent = text;
@@ -37,22 +37,17 @@
     showToast.timer = setTimeout(() => toast.classList.remove('show'), ms);
   }
 
-  async function api(action, data) {
-    const res = await fetch('api/game.php', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF': document.querySelector('meta[name="csrf"]').content,
-      },
-      body: JSON.stringify(Object.assign({ action }, settings, challengeId ? { mode: 'challenge', challenge: challengeId } : {}, data)),
-    });
-    if (res.status === 401) { location.href = 'login.php'; return null; }
-    const json = await res.json();
-    if (json.error === 'err_challenge_join' || json.error === 'err_challenge_wait') {
-      location.href = 'challenge.php?id=' + encodeURIComponent(json.id);
+  // Oturum düştüyse null döner ve girişe yönlendirir.
+  async function api(fn, args) {
+    const { data, error, status } = await WN.sb.rpc(fn, args);
+    if (status === 401 || error?.code === '42501' || data?.error === 'err_session') {
+      WN.flash({ key: 'err_session', type: 'error' });
+      await WN.signOut();
+      location.href = 'login.html';
       return null;
     }
-    return json;
+    if (error) throw error;
+    return data;
   }
 
   function bindSegment(id, field, parse = v => v) {
@@ -171,13 +166,8 @@
     busy = true;
     current = '';
     syncControls();
-    const saved = WN.store.get(dailyKey());
     try {
-      const data = await api('start', {
-        new: isNew,
-        saved: settings.mode === 'daily' && saved ? saved.words : [],
-        savedDate: saved ? saved.date : '',
-      });
+      const data = await api('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
       if (!data) return;
       if (!data.ok) { showToast(WN.t(data.error)); return; }
       state = data.state;
@@ -211,7 +201,7 @@
     }
     busy = true;
     try {
-      const data = await api('guess', { word: current });
+      const data = await api('submit_guess', { game_id: state.id, word: current });
       if (!data) return;
       if (!data.ok) {
         shake();
@@ -220,9 +210,6 @@
       }
       state = data.state;
       current = '';
-      if (state.mode === 'daily') {
-        WN.store.set(dailyKey(), { date: state.date, words: state.rows.map(r => r.word) });
-      }
       render(true);
       setTimeout(() => {
         nerdyMood();
@@ -636,7 +623,7 @@
       : WN.t('lose_title');
     $('resultAnswer').textContent = up(state.answer);
     const av = $('resultAvatar');
-    av.dataset.avatar = dialog.dataset.avatar;
+    av.dataset.avatar = JSON.stringify(WN.me.avatar || {});
     av.dataset.mood = state.status === 'won' ? 'happy' : 'sad';
     av.classList.toggle('bounce', state.status === 'won');
     WN.nerdy($('resultNerdy'), state.status === 'won' ? 'cheer' : 'sad');
@@ -648,12 +635,14 @@
     series.hidden = state.mode !== 'challenge';
     if (state.mode === 'challenge') series.href = 'challenge.php?id=' + encodeURIComponent(state.challenge);
     const comments = $('commentsLink');
-    comments.hidden = state.mode !== 'daily';
-    comments.href = 'sohbet.php?room=daily&lang=' + encodeURIComponent(state.lang);
+    if (comments) { // Aşama 6
+      comments.hidden = state.mode !== 'daily';
+      comments.href = 'sohbet.html?room=daily&lang=' + encodeURIComponent(state.lang);
+    }
     if (!dialog.open) dialog.showModal();
     const noted = noteResults[state.lang + ':' + state.answer];
     setNoteButton(noted || 'note_add_btn', !!noted);
-    loadDefinition();
+    if ($('definitionBox')) loadDefinition(); // Aşama 7
   }
 
   async function copy(text) {

@@ -20,10 +20,78 @@
 <main class="page">
 <h1 class="sr-only" data-i18n="nav_play">WordNerd</h1>
 <div id="messages"></div>
-<section class="card">
-    <h2>WordNerd yenileniyor</h2>
-    <p>Yeni sürüm hazırlanıyor.</p>
+<section class="game-controls">
+    <div class="seg" id="langSeg" role="group" aria-label="Kelime dili">
+        <button type="button" data-value="tr">Türkçe</button>
+        <button type="button" data-value="en">English</button>
+    </div>
+    <div class="seg" id="modeSeg" role="group">
+        <button type="button" data-value="daily" data-i18n="mode_daily">Günlük</button>
+        <button type="button" data-value="unlimited" data-i18n="mode_unlimited">Sınırsız</button>
+    </div>
+    <div class="hard-wrap" id="hardWrap">
+        <label class="hard-switch">
+            <input type="checkbox" id="hardToggle" role="switch" aria-describedby="hardTip">
+            <span class="track"><span class="knob"></span></span>
+            <span class="hard-label" data-i18n="hard_mode">Zor mod</span>
+            <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/>
+            </svg>
+        </label>
+        <div class="tooltip" id="hardTip" role="tooltip">
+            <b data-i18n="hard_mode">Zor mod</b>
+            <span data-i18n="hard_tip">Doğru yerde bulunan harfler aynı yerde kalmalı, kelimede olan harfler sonraki tahminlerde kullanılmalı. Liderlikte +1 puan.</span>
+            <span class="tip-locked" data-i18n="hard_locked">Zor mod sadece ilk tahminden önce değiştirilebilir.</span>
+        </div>
+    </div>
 </section>
+
+<p class="game-sub" id="gameSub"></p>
+<p class="prev-word" id="prevWord" hidden></p>
+<p class="result-link"><button type="button" class="btn small" id="showResultBtn" hidden><span class="bi" aria-hidden="true">📊</span><span data-i18n="show_result">Sonucu gör</span></button></p>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="game-area">
+    <div class="board-wrap">
+        <section id="board" class="board" aria-label="Oyun tahtası"></section>
+        <span class="nerdy game-nerdy left" id="gameNerdy" data-anim="idle" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+        <span class="nerdy game-nerdy right" id="gameNerdyR" data-anim="idle" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+    </div>
+    <section id="rivals" class="live-boards rivals" hidden aria-live="polite"></section>
+</div>
+
+<section id="keyboard" class="keyboard" aria-label="Klavye"></section>
+
+<dialog id="hardDialog" class="dialog small-dialog">
+    <h2 data-i18n="hard_cap_title">Zor mod</h2>
+    <p data-i18n="hard_cap_text">Bugün bu dilde zor moddan ekstra puan almayacaksın. Yine de zor modda devam etmek istiyor musun?</p>
+    <div class="dialog-actions">
+        <button type="button" class="btn primary" id="hardKeep" data-i18n="hard_cap_keep">Zor modda devam et</button>
+        <button type="button" class="btn" id="hardOff" data-i18n="hard_cap_off">Normal moda geç</button>
+    </div>
+</dialog>
+
+<dialog id="resultDialog" class="dialog">
+    <div class="result-head">
+        <span class="avatar" id="resultAvatar" style="width:72px;height:72px"></span>
+        <div class="result-text">
+            <h2 id="resultTitle"></h2>
+            <p><span data-i18n="the_word_was">Kelime:</span> <strong id="resultAnswer" class="answer"></strong></p>
+        </div>
+        <span class="nerdy result-nerdy" id="resultNerdy" data-anim="cheer" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+    </div>
+    <pre id="shareText" class="share-text"></pre>
+    <div class="dialog-actions result-actions">
+        <button type="button" class="btn primary wide" id="shareBtn"><span class="bi" aria-hidden="true">📋</span><span class="bl" data-i18n="share">Sonucu kopyala</span></button>
+        <button type="button" class="btn primary wide" id="nextRoundBtn" hidden><span class="bi" aria-hidden="true">▶️</span><span class="bl" data-i18n="next_round">Sonraki tur</span></button>
+        <button type="button" class="btn" id="cardBtn"><span class="bi" aria-hidden="true">🖼️</span><span class="bl" data-i18n="share_card">Kartı paylaş</span></button>
+        <button type="button" class="btn" id="newGameBtn"><span class="bi" aria-hidden="true">🔄</span><span class="bl" data-i18n="new_game">Yeni oyun</span></button>
+        <a class="btn" id="seriesLink" href="#" hidden><span class="bi" aria-hidden="true">🏁</span><span class="bl" data-i18n="back_to_series">Seriye dön</span></a>
+        <button type="button" class="btn ghost wide" id="closeDialogBtn"><span class="bi" aria-hidden="true">✖️</span><span class="bl" data-i18n="close">Kapat</span></button>
+    </div>
+</dialog>
 </main>
 <footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 <script src="assets/js/i18n.js"></script>
@@ -34,5 +102,6 @@
 <script src="assets/js/common.js"></script>
 <script src="assets/js/avatar.js"></script>
 <script src="assets/js/themefx.js"></script>
+<script src="assets/js/game.js"></script>
 </body>
 </html>

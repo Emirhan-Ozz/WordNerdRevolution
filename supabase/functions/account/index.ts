@@ -1,4 +1,4 @@
-// Oturum açmış kullanıcının hesap işlemleri. Hepsi mevcut şifreyi ister.
+// Oturum açmış kullanıcının hesap işlemleri. Hepsi mevcut şifreyi ister; misafir yalnızca ayrılabilir.
 import { admin, checkPassword, Fail, limit, rpc, serve } from '../_shared/wn.ts';
 
 serve(async (body, req) => {
@@ -8,7 +8,12 @@ serve(async (body, req) => {
 
   const { data: me, error } = await admin.from('profiles').select('role, is_demo').eq('id', user.id).single();
   if (error) throw error;
-  if (me.role === 'guest') throw new Fail('msg_guest_only');
+  if (me.role === 'guest') {
+    if (body.action !== 'leave') throw new Fail('msg_guest_only');
+    const { error } = await admin.auth.admin.deleteUser(user.id); // çıkan misafir, oyunlarıyla birlikte silinir
+    if (error) throw error;
+    return { ok: true };
+  }
   if (me.is_demo) throw new Fail('err_demo_fixed');
 
   await limit('account', user.id, 10, 900);

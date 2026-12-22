@@ -53,10 +53,12 @@
 
   // Sayfa önbellekteki kullanıcıyla çizilir; gerçek durum farklıysa bir kez yenilenir.
   WN.ready = (async () => {
-    if (expired) { await sb.auth.signOut({ scope: 'local' }); return; }
+    if (expired) { await sb.auth.signOut({ scope: 'local' }); return false; }
     const before = JSON.stringify(WN.me);
     const me = await loadMe();
-    if (JSON.stringify(me) !== before && !WN.busy) location.reload();
+    if (JSON.stringify(me) === before || WN.busy) return false;
+    location.reload();
+    return true;
   })();
 
   // Başarılıysa null, değilse i18n anahtarı döner.
@@ -75,8 +77,10 @@
     return null;
   };
 
+  // Misafir çıkınca hesabı da silinir; silinemezse 7 gün sonra sunucu temizler.
   WN.signOut = async () => {
     WN.busy = true;
+    if (WN.me && WN.me.role === 'guest') await WN.call('account', { action: 'leave' });
     await sb.auth.signOut({ scope: 'local' });
     WN.me = null;
     write('wn_me', null);
@@ -89,10 +93,16 @@
     return { error: error.name === 'FunctionsHttpError' ? 'err_server' : 'err_network' };
   };
 
-  WN.requireMember = () => {
-    if (WN.isMember()) return true;
-    location.replace(WN.me ? 'register.html?guest=1'
-      : 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search));
+  // Süresi dolan oturum kapanmadan ayrılınmaz; layout.js'in aldığı mesaj da sonraki sayfaya taşınır.
+  const leave = to => {
+    WN.ready.then(reloading => {
+      if (reloading) return;
+      if (WN.shownFlash) WN.flash(WN.shownFlash);
+      location.replace(to);
+    });
     return false;
   };
+  const loginUrl = () => 'login.html?next=' + encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search);
+  WN.requireLogin = () => !!WN.me || leave(loginUrl());
+  WN.requireMember = () => WN.isMember() || leave(WN.me ? 'register.html?guest=1' : loginUrl());
 })();

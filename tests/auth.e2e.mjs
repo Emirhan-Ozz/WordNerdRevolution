@@ -1,6 +1,6 @@
 // Giriş sisteminin uçtan uca testi. DİKKAT: canlı projede zz_test_* ve Guest* hesapları açar.
 // Çalıştırma: npm run test:auth   (private.settings.registration_open = true iken)
-// zz_test_* hesaplarını kendisi siler; açtığı misafirin adını sonda yazar, o elle silinir.
+// Açtığı hesapların hepsini kendisi siler.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -113,11 +113,38 @@ test('hesap silme', async () => {
 test('misafir', async () => {
   const g = await call(client(), 'guest');
   assert.match(g.username ?? JSON.stringify(g), /^Guest\d{4}$/);
-  console.log('silinecek misafir:', g.username);
   const { sb, data, error } = await signIn(g.username, g.password);
   assert.equal(error, null);
   assert.equal(data.user.app_metadata.role, 'guest');
   const { data: p } = await sb.from('profiles').select('role').eq('id', data.user.id).single();
   assert.equal(p.role, 'guest');
   assert.equal((await call(sb, 'account', { action: 'recovery', current: g.password })).error, 'msg_guest_only');
+
+  const { data: game } = await sb.rpc('start_game', { lang: 'tr', mode: 'unlimited' });
+  assert.equal(game.state.status, 'playing');
+  assert.deepEqual(await call(sb, 'account', { action: 'leave' }), { ok: true });
+  assert.ok((await signIn(g.username, g.password)).error);
+});
+
+test('oyun: cevap gizli, kurallar sunucuda', async () => {
+  const g = await call(client(), 'guest');
+  const { sb } = await signIn(g.username, g.password);
+  try {
+    assert.ok((await client().rpc('start_game', { lang: 'tr', mode: 'daily' })).error, 'oturumsuz oynanamaz');
+    const { data: { state } } = await sb.rpc('start_game', { lang: 'tr', mode: 'daily', hard: false });
+    assert.ok(!('answer' in state));
+    assert.equal((await sb.from('games').select('answer')).error?.code, '42501');
+    assert.equal((await sb.from('games').insert({ lang: 'tr', mode: 'unlimited', answer: 'kalem' })).error?.code, '42501');
+    const guess = async word => (await sb.rpc('submit_guess', { game_id: state.id, word })).data;
+    assert.equal((await guess('kale')).error, 'err_length');
+    assert.equal((await guess('qqqqq')).error, 'err_not_in_list');
+    const ok = await guess('KALEM');
+    assert.equal(ok.state.rows.length, 1);
+    assert.equal(ok.state.rows[0].word, 'kalem');
+    assert.equal((await guess('kalem')).error, ok.state.status === 'playing' ? 'err_repeat_word' : 'err_finished');
+    const again = (await sb.rpc('start_game', { lang: 'tr', mode: 'daily' })).data.state; // başka cihazdan devam
+    assert.deepEqual(again.rows, ok.state.rows);
+  } finally {
+    await call(sb, 'account', { action: 'leave' });
+  }
 });
