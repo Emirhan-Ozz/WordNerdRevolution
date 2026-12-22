@@ -9,9 +9,8 @@
 
   const avatar = size => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(me.avatar || {}))}"></span>`;
   // Sonraki aşamalarda gelecek sayfalar; hazır olan listeden çıkarılınca bağlantıları görünür.
-  const SOON = ['profile.html', 'challenges.html', 'leaderboard.html', 'notebook.html', 'follows.html'];
+  const SOON = ['challenges.html', 'notebook.html', 'follows.html'];
   const soon = href => SOON.includes(href.split('#')[0]);
-  const profile = soon('profile.html') ? '' : 'href="profile.html" ';
   const link = (href, key, tr) => soon(href) ? '' : `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
   const pop = (href, ico, key, tr) => soon(href) ? '' : `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;
   const setting = (hash, key, tr, cls = '') => `<a class="pop-link${cls}" href="settings.html#${hash}" role="menuitem" data-i18n="${key}">${tr}</a>`;
@@ -27,7 +26,7 @@
 
   // Bildirim zili, arama kutusu ve sohbet penceresi kendi aşamalarında (6) eklenecek.
   const memberTools = () => `<div class="tool-menu">
-      <a class="who" ${profile}title="Profil" data-i18n-title="nav_profile">${avatar(30)}<span>@${esc(me.username)}</span></a>
+      <a class="who" href="profile.html" title="Profil" data-i18n-title="nav_profile">${avatar(30)}<span>@${esc(me.username)}</span></a>
       <div class="tool-pop profile-pop" role="menu">
         <div class="pp-head">${avatar(40)}<div><b>@${esc(me.username)}</b></div></div>
         ${pop('profile.html', '👤', 'pm_profile', 'Profilim')}${pop('profile.html#avatar', '🎨', 'edit_avatar', 'Avatarı düzenle')}
@@ -48,7 +47,7 @@
         ${admin ? '' : setting('username', 'change_username', 'Kullanıcı adını değiştir')}
         ${setting('password', 'change_password', 'Şifre değiştir')}${setting('recovery', 'recovery_title', 'Kurtarma kodu')}
         ${setting('sessions', 'sessions_title', 'Diğer cihazlar')}
-        ${profile && `<a class="pop-link" ${profile}role="menuitem" data-i18n="edit_avatar">Avatarı düzenle</a>`}
+        <a class="pop-link" href="profile.html#avatar" role="menuitem" data-i18n="edit_avatar">Avatarı düzenle</a>
         ${admin ? '' : setting('delete', 'delete_account', 'Hesabı sil', ' danger')}
         <a class="pop-more" href="settings.html" data-i18n="settings_all">Tüm ayarlar</a>
         <form class="pop-logout" data-logout><button class="pop-link logout-btn" role="menuitem">${EXIT}</button></form>

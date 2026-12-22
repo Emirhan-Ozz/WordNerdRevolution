@@ -148,3 +148,22 @@ test('oyun: cevap gizli, kurallar sunucuda', async () => {
     await call(sb, 'account', { action: 'leave' });
   }
 });
+
+test('zamanlı mod, liderlik ve profil API üzerinden', async () => {
+  assert.equal((await client().rpc('leaderboard', { board: 'daily' })).error?.code, '42501');
+  const g = await call(client(), 'guest');
+  const { sb } = await signIn(g.username, g.password);
+  try {
+    const { data: { state } } = await sb.rpc('timed_start', { lang: 'tr', minutes: 1 });
+    assert.equal(state.clues.length, 1);
+    assert.ok(!('answer' in state));
+    assert.equal((await sb.from('timed_runs').select('answer')).error?.code, '42501');
+    assert.equal((await sb.rpc('timed_finish')).data.error, 'err_timed_running');
+    assert.equal((await sb.rpc('timed_guess', { word: 'qqqqq' })).data.ok, false);
+    assert.equal((await sb.rpc('leaderboard', { board: 'timed1', lang: '', period: 'season', scope: '' })).data.ok, true);
+    assert.equal((await sb.rpc('get_profile', { username: null, tab: 'daily', lang: '' })).data.error, 'msg_guest_only');
+    assert.equal((await sb.rpc('settle_seasons')).error?.code, 'PGRST202'); // API'de yok
+  } finally {
+    await call(sb, 'account', { action: 'leave' });
+  }
+});

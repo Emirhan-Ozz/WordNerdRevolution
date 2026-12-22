@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-22 · Durum: Aşama 0, 1, 2 ve 3 bitti, Aşama 4 onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: Aşama 0–4 bitti, Aşama 5 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -14,7 +14,7 @@ WordNerd, PHP 8 + JSON dosyalarından statik HTML/CSS/JS + Supabase yapısına t
 | --- | --- |
 | Çalışma klasörü | `C:\xampp\htdocs\WordNerdRevolution` |
 | Repo | `https://github.com/Emirhan-Ozz/WordNerdRevolution` (herkese açık) |
-| Çalışılan dal | `asama-0-1` (yerelde; bu dosya yazıldığında push edilmemişti). `main` hâlâ ilk yüklemede |
+| Çalışılan dal | `asama-0-1` (Aşama 3'e kadar GitHub'da; Aşama 4 commit'i yerelde). `main` hâlâ ilk yüklemede |
 | PHP referansı | `C:\xampp\htdocs\WordNerd-referans` (`Emirhan-Ozz/WordNerd` klonu, yalnızca okunur) |
 | Eski yerel site | `C:\xampp\htdocs\WordNerd` (dokunulmaz) |
 | Canlı yedek | `C:\xampp\htdocs\WordNerd\data\backups\canli-2026-12-22\` (tek yedek, yalnızca okunur) |
@@ -107,6 +107,21 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - `game.js` içinde meydan okuma (Aşama 5), yorumlar ve defter (Aşama 6), kelime anlamı (Aşama 7) kapalıdır; bu kısımlar hâlâ eski `api/*.php` adreslerini çağırır. "Seni geçti" bildirimi Aşama 6'da eklenecek.
 - Skor aktarımı gün ortasında yapılırsa, o gün eski sitede günlüğü oynamış kullanıcı yeni sitede yeniden oynayabilir; Aşama 8'de ele alınmalı.
 
+**Aşama 4** (zamanlı mod, liderlik, profil)
+
+- `20261222211659_timed.sql`, `20261222212033_board.sql`, `20261222212601_timed_best_fix.sql`.
+- Zamanlı mod RPC'leri: `timed_start`, `timed_state`, `timed_guess`, `timed_finish`. Hazır tahminler `private.timed_clues` tablosunda önceden hesaplıdır (yaklaşık 90.700 satır). Kelime listesi değişirse `private.build_timed_clues('tr')` ve `('en')` yeniden çalıştırılmalıdır.
+- `leaderboard`, `get_profile`, `save_avatar`, `set_unlock_all`. Sıralamalar `private.board_rows`, başarımlar `private.achievements` içindedir. Avatar kataloğunun tek kaynağı `private.avatar_items` tablosudur.
+- Sayfalar: `timed.html`, `leaderboard.html`, `profile.html` (`?u=ad` ile başkasının profili). Ortak RPC çağrısı `WN.rpc` (`auth.js`).
+- Testler: `supabase/tests/board.sql` (geri alınır); `tests/board_parity.php` ile `supabase/tests/board_parity.sql` aynı gün çalıştırılmalı, çıktıları satır satır aynı olmalıdır (96 tablo, 9 profil, sezon, zamanlı puanlama).
+
+**Aşama 4 sapmaları ve notları**
+
+- **Sezon ödülleri otomatik dağıtılmıyor.** `private.settle_seasons()` hazır ama zamanlanmadı; skorlar aktarıldıktan sonra Aşama 8'de `pg_cron` ile açılmalı. Skorlar aktarılmadan çalıştırılırsa ödülleri yanlış kişilere verir. S0: 2026-12-28 – 2027-01-10.
+- Profil sayfası ana planda hiçbir aşamada yoktu, bu aşamaya eklendi.
+- Aşama 5'te `private.board_rows` içine `challenge` tablosu, `private.challenge_stats` içine gerçek hesap, `leaderboard` RPC'sinin izin listesine ve `leaderboard.js` içindeki `TABS` listesine meydan okuma eklenecek.
+- Takip düğmesi ve takipçi listeleri Aşama 6'da eklenecek; şimdilik yalnızca sayılar görünür.
+
 Skor ve diğer canlı veriler henüz aktarılmadı.
 
 ## 5. Dosyalar
@@ -114,7 +129,7 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 | Yol | Görev |
 | --- | --- |
 | `docs/supabase-gecis.md` | Ana plan |
-| `web/` | Yayınlanacak statik site. JS dosyaları hâlâ eski `api/*.php` adreslerini çağırıyor |
+| `web/` | Yayınlanacak statik site. Henüz taşınmayan özelliklerin JS dosyaları eski `api/*.php` adreslerini çağırıyor |
 | `supabase/migrations/20261221230108_schema.sql` | Şema, RLS, yetkiler |
 | `supabase/words/*.json` | Kelime listelerinin kaynağı |
 | `supabase/seed.sql` | `npm run seed:build` ile üretilir, elle düzenlenmez |
@@ -147,8 +162,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 **Verilecek kararlar**
 
-- `asama-0-1` dalı push edilsin mi, `main`'e nasıl alınsın?
-- Aşama 4'e başlansın mı?
+- Aşama 4 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
+- Aşama 5'e başlansın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -166,7 +181,7 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0, 1, 2 ve 3 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0–4 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 4 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 5 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```

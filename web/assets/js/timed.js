@@ -1,4 +1,5 @@
 (function () {
+  if (!WN.requireLogin()) return;
   const ALPHABET = {
     tr: 'abcçdefgğhıijklmnoöprsştuüvyz',
     en: 'abcdefghijklmnopqrstuvwxyz',
@@ -35,14 +36,10 @@
     showToast.timer = setTimeout(() => toast.classList.remove('show'), ms);
   }
 
-  async function api(action, data = {}) {
-    const res = await fetch('api/timed.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': document.querySelector('meta[name="csrf"]').content },
-      body: JSON.stringify(Object.assign({ action }, data)),
-    });
-    if (res.status === 401) { location.href = 'login.php'; return null; }
-    return res.json();
+  function showBest(best) {
+    $('timedGuest').hidden = WN.isMember();
+    $('timedBests').hidden = !WN.isMember();
+    for (const m of [1, 2]) $('timedBest' + m).textContent = best[m];
   }
 
   function bindSeg(id, field, parse) {
@@ -259,7 +256,7 @@
     intro.hidden = true;
     await countdown();
     try {
-      const data = await api('start', { lang: settings.lang, minutes: settings.minutes });
+      const data = await WN.rpc('timed_start', { lang: settings.lang, minutes: settings.minutes });
       if (!data || !data.ok) { intro.hidden = false; showToast(WN.t((data && data.error) || 'err_network')); return; }
       lastCompleted = null;
       current = '';
@@ -291,7 +288,7 @@
     busy = true;
     let data = null;
     try {
-      data = await api('guess', { word: current });
+      data = await WN.rpc('timed_guess', { word: current });
     } catch (e) {
       showToast(WN.t('err_network'));
     }
@@ -309,7 +306,7 @@
   async function finish() {
     if (!state || state.status === 'finished') return;
     try {
-      const data = await api('finish');
+      const data = await WN.rpc('timed_finish');
       if (data && data.ok) apply(data.state, false);
       else if (data && data.error === 'err_timed_running') setTimeout(finish, 800);
     } catch (e) {
@@ -354,8 +351,8 @@
     $('timedSummary').textContent = WN.t('timed_summary', { s: state.solved, w: state.words, b: state.bonus || 0 });
     const bestLine = $('timedBestLine');
     bestLine.hidden = state.best === null || state.best === undefined;
-    if (!bestLine.hidden) $('timedBest').textContent = state.best;
-    $('timedBoardLink').href = 'leaderboard.php?tab=timed&minutes=' + state.minutes;
+    if (!bestLine.hidden) $('timedBest').textContent = $('timedBest' + state.minutes).textContent = state.best;
+    $('timedBoardLink').href = 'leaderboard.html?tab=timed&minutes=' + state.minutes;
     const list = $('timedWords');
     list.innerHTML = '';
     (state.done || []).forEach(d => {
@@ -383,7 +380,8 @@
 
   document.addEventListener('wn:langchange', () => { if (state && state.status === 'playing') render(); });
 
-  api('state').then(data => {
+  WN.rpc('timed_state').then(data => {
+    if (data) showBest(data.best);
     if (!data || !data.ok || !data.state || data.state.status !== 'playing') return;
     intro.hidden = true;
     game.hidden = false;

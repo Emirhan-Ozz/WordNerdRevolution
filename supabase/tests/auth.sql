@@ -95,7 +95,8 @@ begin
   for r in
     select p.oid, p.proname, role from pg_proc p cross join unnest(array['anon', 'authenticated']) role
     where p.pronamespace = 'public'::regnamespace
-      and not (role = 'authenticated' and p.proname in ('start_game', 'submit_guess')) -- oyun RPC'leri
+      and not (role = 'authenticated' and p.proname in ('start_game', 'submit_guess', 'timed_start', 'timed_state', 'timed_guess',
+        'timed_finish', 'leaderboard', 'get_profile', 'save_avatar', 'set_unlock_all')) -- istemci RPC'leri
   loop
     if has_function_privilege(r.role, r.oid, 'execute') then
       raise exception '% çağırabiliyor: %', r.role, r.proname; end if;

@@ -13,6 +13,7 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), keyboard = $('keyboard'), toast = $('toast'), sub = $('gameSub');
   const dialog = $('resultDialog');
+  if (!WN.isMember()) $('profileBtn').remove();
 
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
@@ -35,19 +36,6 @@
     toast.classList.add('show');
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(() => toast.classList.remove('show'), ms);
-  }
-
-  // Oturum düştüyse null döner ve girişe yönlendirir.
-  async function api(fn, args) {
-    const { data, error, status } = await WN.sb.rpc(fn, args);
-    if (status === 401 || error?.code === '42501' || data?.error === 'err_session') {
-      WN.flash({ key: 'err_session', type: 'error' });
-      await WN.signOut();
-      location.href = 'login.html';
-      return null;
-    }
-    if (error) throw error;
-    return data;
   }
 
   function bindSegment(id, field, parse = v => v) {
@@ -167,7 +155,7 @@
     current = '';
     syncControls();
     try {
-      const data = await api('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
+      const data = await WN.rpc('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
       if (!data) return;
       if (!data.ok) { showToast(WN.t(data.error)); return; }
       state = data.state;
@@ -201,7 +189,7 @@
     }
     busy = true;
     try {
-      const data = await api('submit_guess', { game_id: state.id, word: current });
+      const data = await WN.rpc('submit_guess', { game_id: state.id, word: current });
       if (!data) return;
       if (!data.ok) {
         shake();

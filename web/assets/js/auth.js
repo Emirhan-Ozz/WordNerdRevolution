@@ -93,6 +93,19 @@
     return { error: error.name === 'FunctionsHttpError' ? 'err_server' : 'err_network' };
   };
 
+  // Veritabanı fonksiyonu çağrısı. Oturum düştüyse null döner ve girişe yönlendirir; ağ hatasında exception fırlatır.
+  WN.rpc = async (fn, args) => {
+    const { data, error, status } = await sb.rpc(fn, args);
+    if (status === 401 || error?.code === '42501' || data?.error === 'err_session') {
+      WN.flash({ key: 'err_session', type: 'error' });
+      await WN.signOut();
+      location.href = 'login.html';
+      return null;
+    }
+    if (error) throw error;
+    return data;
+  };
+
   // Süresi dolan oturum kapanmadan ayrılınmaz; layout.js'in aldığı mesaj da sonraki sayfaya taşınır.
   const leave = to => {
     WN.ready.then(reloading => {
