@@ -30,7 +30,8 @@
       </div>
       ${p.me ? `<div class="profile-actions"><button type="button" class="btn primary" id="editAvatarBtn" data-i18n="edit_avatar"></button>
         ${p.admin ? `<button type="button" class="btn ${p.unlock_all ? 'primary' : ''}" id="unlockAllBtn" aria-pressed="${p.unlock_all}">
-          <span aria-hidden="true">${p.unlock_all ? '🔓' : '🔒'}</span> <span data-i18n="${p.unlock_all ? 'unlock_all_off' : 'unlock_all_on'}"></span></button>` : ''}</div>` : ''}
+          <span aria-hidden="true">${p.unlock_all ? '🔓' : '🔒'}</span> <span data-i18n="${p.unlock_all ? 'unlock_all_off' : 'unlock_all_on'}"></span></button>` : ''}</div>`
+        : WN.isMember() ? `<div class="profile-actions"><a class="btn small" href="challenges.html?invite=${encodeURIComponent(p.username)}" data-i18n="challenge_friend"></a></div>` : ''}
     </section>`;
   }
 
@@ -70,6 +71,15 @@
         <small class="muted">${gifts(a.id)}</small>
         <div class="progress" title="${a.progress}/${a.target}"><span style="width: ${Math.round(a.progress / a.target * 100)}%"></span></div>
         <small class="muted">${a.progress} / ${a.target}</small></div></div>`).join('')}</div></section>`;
+  }
+
+  function challengesCard(p) {
+    const c = p.challenges;
+    const line = (key, n) => `<span data-i18n="${key}"></span>: <b>${n}</b>`;
+    return `<section class="card" id="challenges"><div class="card-head"><h2 data-i18n="challenges"></h2>
+        ${p.me ? '<a class="btn small" href="challenges.html" data-i18n="see_all"></a>' : ''}</div>
+      <div class="tiles">${box(c.played, 'ch_played')}${box(c.won, 'ch_won')}${box(c.draw, 'ch_draw')}${box(c.lost, 'ch_lost')}</div>
+      <p class="muted small">${line('ch_active', c.active)} · ${line('ch_rounds', c.rounds)} · ${line('ch_round_wins', c.round_wins)}</p></section>`;
   }
 
   function statsCard(p) {
@@ -121,11 +131,11 @@
 
   load().then(p => {
     if (!p) return;
-    root.innerHTML = headCard(p) + (p.me ? editorCard(p) : '') + rewardsCard(p) + '<section id="stats"></section>';
+    root.innerHTML = headCard(p) + (p.me ? editorCard(p) : '') + challengesCard(p) + rewardsCard(p) + '<section id="stats"></section>';
     drawStats(p);
     WN.renderAvatars(root);
     if (p.me) setupEditor(p);
-    const target = ['#rewards', '#stats'].includes(location.hash) && document.querySelector(location.hash);
+    const target = ['#rewards', '#stats', '#challenges'].includes(location.hash) && document.querySelector(location.hash);
     if (target) target.scrollIntoView({ block: 'start' });
   });
 

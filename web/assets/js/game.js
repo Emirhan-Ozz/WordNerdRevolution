@@ -18,7 +18,9 @@
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
 
-  const challengeId = null; // Aşama 5: new URLSearchParams(location.search).get('challenge')
+  const challengeId = new URLSearchParams(location.search).get('challenge');
+  const seriesUrl = 'challenge.html?id=' + encodeURIComponent(challengeId || '');
+  let watch = null; // canlı rakip tahtaları
   if (challengeId) document.body.classList.add('challenge-mode');
 
   let state = null;
@@ -155,14 +157,16 @@
     current = '';
     syncControls();
     try {
-      const data = await WN.rpc('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
+      const data = challengeId ? await WN.rpc('challenge_start', { challenge_id: challengeId })
+        : await WN.rpc('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
       if (!data) return;
+      if (['err_challenge_join', 'err_challenge_wait', 'err_challenge_not_found'].includes(data.error)) { location.replace(seriesUrl); return; }
       if (!data.ok) { showToast(WN.t(data.error)); return; }
       state = data.state;
       revealed = state.status === 'lost';
       settings.hard = state.hard;
       checkHardCap();
-      if (challengeId) settings.lang = state.lang;
+      if (challengeId) { settings.lang = state.lang; watch.refresh(); }
       syncControls();
       if (board.children.length) WN.smoothly(() => render());
       else render();
@@ -189,7 +193,8 @@
     }
     busy = true;
     try {
-      const data = await WN.rpc('submit_guess', { game_id: state.id, word: current });
+      const data = challengeId ? await WN.rpc('challenge_guess', { challenge_id: challengeId, round: state.round, word: current })
+        : await WN.rpc('submit_guess', { game_id: state.id, word: current });
       if (!data) return;
       if (!data.ok) {
         shake();
@@ -322,19 +327,15 @@
   const typing = { sent: null, timer: null, last: 0 };
   function reportTyping() {
     if (!challengeId || !state || state.status !== 'playing' || !state.round) return;
-    const now = { round: state.round - 1, n: [...current].length };
-    const key = now.round + ':' + now.n;
+    const now = [state.round - 1, state.rows.length, [...current].length];
+    const key = now.join(':');
     if (key === typing.sent) return;
     clearTimeout(typing.timer);
-    const wait = Math.max(0, 80 - (Date.now() - typing.last));
+    const wait = Math.max(0, 150 - (Date.now() - typing.last));
     typing.timer = setTimeout(() => {
       typing.sent = key;
       typing.last = Date.now();
-      fetch('api/typing.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF': document.querySelector('meta[name="csrf"]').content },
-        body: JSON.stringify({ id: challengeId, round: now.round, n: now.n }),
-      }).catch(() => { typing.sent = null; });
+      watch.typing(...now);
     }, wait);
   }
 
@@ -621,7 +622,7 @@
     $('nextRoundBtn').hidden = !(state.mode === 'challenge' && state.next);
     const series = $('seriesLink');
     series.hidden = state.mode !== 'challenge';
-    if (state.mode === 'challenge') series.href = 'challenge.php?id=' + encodeURIComponent(state.challenge);
+    if (state.mode === 'challenge') series.href = seriesUrl;
     const comments = $('commentsLink');
     if (comments) { // Aşama 6
       comments.hidden = state.mode !== 'daily';
@@ -688,7 +689,8 @@
     };
     placeRivals();
     narrow.addEventListener('change', placeRivals);
-    WN.pollChallenge(challengeId, () => (state && state.round ? state.round - 1 : null), data => {
+    watch = WN.watchChallenge(challengeId, () => (state && state.round ? state.round - 1 : null), data => {
+      if (!data.ok) return;
       lastLive = data;
       WN.renderChallengeBoards(rivals, data, { skipMe: true });
       const leftOver = data.finished && (data.boards || []).some(b => b.status === 'forfeit');
@@ -698,8 +700,14 @@
         showToast(data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'), 4000);
         $('nextRoundBtn').hidden = true;
       }
-      if (data.finished && $('forfeitForm')) $('forfeitForm').hidden = true;
-    }, 1000);
+      $('forfeitForm').hidden = !(data.player && data.ready && !data.forfeited);
+    });
+    WN.onSubmit($('forfeitForm'), async () => {
+      if (!confirm(WN.t('confirm_forfeit'))) return;
+      try {
+        if (await WN.rpc('challenge_action', { challenge_id: challengeId, action: 'forfeit' })) location.href = seriesUrl;
+      } catch (e) { showToast(WN.t('err_network')); }
+    });
     document.addEventListener('wn:langchange', () => { if (lastLive) WN.renderChallengeBoards(rivals, lastLive, { skipMe: true }); });
   }
 

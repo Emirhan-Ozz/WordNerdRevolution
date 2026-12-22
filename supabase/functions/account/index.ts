@@ -10,8 +10,7 @@ serve(async (body, req) => {
   if (error) throw error;
   if (me.role === 'guest') {
     if (body.action !== 'leave') throw new Fail('msg_guest_only');
-    const { error } = await admin.auth.admin.deleteUser(user.id); // çıkan misafir, oyunlarıyla birlikte silinir
-    if (error) throw error;
+    await rpc('retire_guest', { user_id: user.id }); // hesabı silinir; bir seride oynadıysa adı kalır, girişi kapanır
     return { ok: true };
   }
   if (me.is_demo) throw new Fail('err_demo_fixed');

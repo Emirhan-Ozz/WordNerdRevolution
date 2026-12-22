@@ -5,11 +5,11 @@
   const me = WN.me;
   const member = WN.isMember();
   const admin = member && me.role === 'admin';
-  const page = location.pathname.split('/').pop() || 'index.html';
+  const page = (location.pathname.split('/').pop() || 'index.html').replace('challenge.html', 'challenges.html');
 
   const avatar = size => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(me.avatar || {}))}"></span>`;
   // Sonraki aşamalarda gelecek sayfalar; hazır olan listeden çıkarılınca bağlantıları görünür.
-  const SOON = ['challenges.html', 'notebook.html', 'follows.html'];
+  const SOON = ['notebook.html', 'follows.html'];
   const soon = href => SOON.includes(href.split('#')[0]);
   const link = (href, key, tr) => soon(href) ? '' : `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
   const pop = (href, ico, key, tr) => soon(href) ? '' : `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;

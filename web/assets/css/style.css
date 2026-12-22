@@ -970,6 +970,7 @@ body.challenge-mode #langSeg, body.challenge-mode #modeSeg, body.challenge-mode 
     .create-opt { flex-direction: row; text-align: left; padding: 14px; }
     .create-opt small { display: none; }
     .ch-row { flex-wrap: wrap; }
+    .ch-main { flex-basis: 100%; flex-wrap: wrap; }
     .ch-status { white-space: normal; }
 }
 

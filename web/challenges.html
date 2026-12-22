@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Meydan oku · WordNerd</title>
+    <script>
+        try {
+            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
+            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
+            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
+        } catch (e) {}
+    </script>
+    <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+</head>
+<body>
+<main class="page">
+<h1 class="sr-only" data-i18n="nav_challenges">Meydan oku</h1>
+<div id="messages"></div>
+<section class="card">
+    <h2 data-i18n="nav_challenges">Meydan oku</h2>
+    <p class="ch-intro" data-i18n="ch_intro"></p>
+    <ul class="ch-intro-list">
+        <li data-i18n="ch_intro_formats"></li>
+        <li data-i18n="ch_intro_live"></li>
+        <li data-i18n="ch_intro_draw"></li>
+    </ul>
+    <div id="guestNote" hidden>
+        <p class="muted" data-i18n="guest_challenge_hint"></p>
+        <a class="btn primary" href="register.html" data-i18n="register_link">Kayıt ol</a>
+    </div>
+    <div class="create-grid" id="createGrid" hidden>
+        <button type="button" class="create-opt" data-kind="friend">
+            <span class="create-icon" aria-hidden="true">⚔️</span>
+            <b data-i18n="kind_friend">Arkadaşına meydan oku</b>
+            <small class="muted" data-i18n="kind_friend_hint">Bir kullanıcı seç, ona davet bildirimi gitsin.</small>
+        </button>
+        <button type="button" class="create-opt" data-kind="link">
+            <span class="create-icon" aria-hidden="true">🔗</span>
+            <b data-i18n="kind_link">Link ile meydan oku</b>
+            <small class="muted" data-i18n="kind_link_hint">Linki ilk açan kişi rakibin olur.</small>
+        </button>
+        <button type="button" class="create-opt" data-kind="group">
+            <span class="create-icon" aria-hidden="true">👥</span>
+            <b data-i18n="kind_group">3 kişilik meydan okuma</b>
+            <small class="muted" data-i18n="kind_group_hint">Profilden davet et, boş yerleri link ile doldur.</small>
+        </button>
+    </div>
+</section>
+<div id="lists"></div>
+
+<dialog id="createDialog" class="dialog create-dialog">
+    <form class="form" id="createForm">
+        <input type="hidden" name="kind" value="">
+        <h2 id="createTitle"></h2>
+        <div id="createError"></div>
+        <fieldset class="field">
+            <legend data-i18n="word_lang">Kelime dili</legend>
+            <div class="choice">
+                <label><input type="radio" name="lang" value="tr" checked><span>Türkçe</span></label>
+                <label><input type="radio" name="lang" value="en"><span>English</span></label>
+            </div>
+        </fieldset>
+        <fieldset class="field">
+            <legend data-i18n="series_length">Seri uzunluğu</legend>
+            <div class="choice">
+                <label><input type="radio" name="format" value="bo1"><span data-i18n="fmt_bo1"></span></label>
+                <label><input type="radio" name="format" value="bo3" checked><span data-i18n="fmt_bo3"></span></label>
+                <label><input type="radio" name="format" value="bo5"><span data-i18n="fmt_bo5"></span></label>
+                <label><input type="radio" name="format" value="endless"><span data-i18n="fmt_endless"></span></label>
+            </div>
+            <small class="muted" data-i18n="series_hint"></small>
+        </fieldset>
+        <fieldset class="field" data-only="friend group">
+            <legend data-i18n="invite_players">Oyuncu davet et</legend>
+            <div class="invite-list">
+                <input name="invite" list="friendList" maxlength="21" data-i18n-placeholder="search_placeholder" autocomplete="off" data-slot="0">
+                <input name="invite" list="friendList" maxlength="21" data-i18n-placeholder="search_placeholder" autocomplete="off" data-slot="1">
+            </div>
+            <small class="muted" data-only="group" data-i18n="invite_group_hint"></small>
+            <datalist id="friendList"></datalist>
+        </fieldset>
+        <label class="check">
+            <input type="checkbox" name="hard" value="1">
+            <span data-i18n="hard_mode">Zor mod</span>
+            <small class="muted" data-i18n="hard_all_hint"></small>
+        </label>
+        <div class="dialog-actions">
+            <button class="btn primary" data-i18n="create_challenge">Meydan okumayı oluştur</button>
+            <button type="button" class="btn ghost" id="cancelCreate" data-i18n="cancel">Vazgeç</button>
+        </div>
+    </form>
+</dialog>
+</main>
+<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/vendor/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/layout.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/avatar.js"></script>
+<script src="assets/js/themefx.js"></script>
+<script src="assets/js/challenges.js"></script>
+</body>
+</html>

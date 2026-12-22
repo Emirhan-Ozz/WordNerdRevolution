@@ -71,7 +71,7 @@ begin
   if not (r ->> 'ok')::boolean or r -> 'recent' -> 0 ->> 'answer' is not null or r::text like '%"' || ans || '"%'
      or (r ->> 'me')::boolean then raise exception 'bugünün cevabı sızdı: %', r; end if;
   if public.get_profile('zz_yok') ->> 'error' is distinct from 'err_user_not_found' then raise exception 'olmayan kullanıcı'; end if;
-  if public.leaderboard('challenge') ->> 'error' is distinct from 'err_bad_request' then raise exception 'tablo adı denetlenmedi'; end if;
+  if public.leaderboard('olmayan') ->> 'error' is distinct from 'err_bad_request' then raise exception 'tablo adı denetlenmedi'; end if;
 
   -- takip filtresi
   if exists (select 1 from jsonb_array_elements(public.leaderboard('daily', '', 'today', 'following') -> 'rows') x where x ->> 'username' = 'zz_test_a') then

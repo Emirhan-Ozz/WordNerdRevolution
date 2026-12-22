@@ -1,0 +1,147 @@
+-- Meydan okuma RPC testi: davet, katılma, gizlilik, çekilme, iptal, misafir ve hesap silme. Sonda geri alınır.
+begin;
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000a1', 'zz_test_a@users.wordnerd.local', 'x', '{"username":"zz_test_a"}'),
+  ('00000000-0000-4000-8000-0000000000a2', 'zz_test_b@users.wordnerd.local', 'x', '{"username":"zz_test_b"}'),
+  ('00000000-0000-4000-8000-0000000000a4', 'zz_test_c@users.wordnerd.local', 'x', '{"username":"zz_test_c"}'),
+  ('00000000-0000-4000-8000-0000000000a3', 'guest0001@users.wordnerd.local', 'x', '{"username":"Guest0001"}'),
+  ('00000000-0000-4000-8000-0000000000a5', 'guest0002@users.wordnerd.local', 'x', '{"username":"Guest0002"}');
+create function pg_temp.login(id uuid) returns void language sql as
+  $$ select set_config('request.jwt.claims', case when id is null then '{}' else jsonb_build_object('sub', id)::text end, true) $$;
+create function pg_temp.err(r jsonb, want text) returns void language plpgsql as
+  $$ begin if r ->> 'error' is distinct from want then raise exception 'beklenen %, gelen %', want, r; end if; end $$;
+do $$
+declare
+  a uuid := '00000000-0000-4000-8000-0000000000a1';
+  b uuid := '00000000-0000-4000-8000-0000000000a2';
+  c uuid := '00000000-0000-4000-8000-0000000000a4';
+  g uuid := '00000000-0000-4000-8000-0000000000a3';
+  h uuid := '00000000-0000-4000-8000-0000000000a5';
+  r jsonb; cid text; cid2 text; ans text; wrong text;
+begin
+  -- oturumsuz ve misafir
+  perform pg_temp.login(null);
+  perform pg_temp.err(public.challenge_create('link', 'tr', 'bo1'), 'err_session');
+  perform pg_temp.err(public.challenge_list(), 'err_session');
+  perform pg_temp.err(public.challenge_view('000000000000'), 'err_session');
+  perform pg_temp.err(public.challenge_start('000000000000'), 'err_session');
+  perform pg_temp.err(public.challenge_action('000000000000', 'join'), 'err_session');
+  perform pg_temp.login(g);
+  perform pg_temp.err(public.challenge_create('link', 'tr', 'bo1'), 'err_guest_challenge');
+
+  -- oluşturma denetimleri
+  perform pg_temp.login(a);
+  perform pg_temp.err(public.challenge_create('friend', 'tr', 'bo7', false, '{zz_test_b}'), 'err_bad_request');
+  perform pg_temp.err(public.challenge_create('friend', 'tr', 'bo3'), 'err_invite_required');
+  perform pg_temp.err(public.challenge_create('friend', 'tr', 'bo3', false, '{zz_yok}'), 'err_user_not_found');
+  perform pg_temp.err(public.challenge_create('friend', 'tr', 'bo3', false, '{Guest0001}'), 'err_user_not_found');
+  perform pg_temp.err(public.challenge_create('friend', 'tr', 'bo3', false, '{ZZ_TEST_A}'), 'err_invite_self');
+  perform pg_temp.err(public.challenge_create('group', 'tr', 'bo3', false, '{zz_test_b,zz_test_c,demo}'), case when exists
+    (select 1 from public.profiles where username = 'demo') then 'err_too_many_invites' else 'err_user_not_found' end);
+
+  -- arkadaş serisi: davetli yer tutar, başkası katılamaz
+  cid := public.challenge_create('friend', 'tr', 'bo3', false, '{@ZZ_test_B}') ->> 'id';
+  perform pg_temp.err(public.challenge_start(cid), 'err_challenge_wait');
+  if not exists (select 1 from public.notifications where user_id = b and type = 'challenge_invite' and data ->> 'id' = cid) then
+    raise exception 'davet bildirimi yok'; end if;
+  perform pg_temp.login(c);
+  perform pg_temp.err(public.challenge_action(cid, 'join'), 'err_bad_request');
+  perform pg_temp.err(public.challenge_start(cid), 'err_challenge_join');
+  perform pg_temp.err(public.challenge_action(cid, 'cancel'), 'err_bad_request');
+  perform pg_temp.login(b);
+  if jsonb_array_length(public.challenge_list() -> 'invites') <> 1 then raise exception 'davet listede yok'; end if;
+  if not (public.challenge_action(cid, 'join') ->> 'ready')::boolean then raise exception 'seri dolmadı'; end if;
+  perform pg_temp.err(public.challenge_action(cid, 'join'), 'err_bad_request');
+  perform pg_temp.err(public.challenge_action(cid, 'end'), 'err_bad_request'); -- yalnızca sınırsız seri
+
+  -- tur: aynı kelime, rakibin harfleri ve cevap bitirene kadar gizli
+  r := public.challenge_start(cid);
+  select answer into ans from public.challenge_rounds where challenge_id = cid and round = 0;
+  select word into wrong from public.words where lang = 'tr' and is_answer and word <> ans limit 1;
+  if r::text like '%"' || ans || '"%' then raise exception 'cevap başlangıçta sızdı'; end if;
+  perform public.challenge_guess(cid, 1, wrong);
+  perform pg_temp.err(public.challenge_guess(cid, 2, wrong), 'err_no_game');
+  r := public.challenge_guess(cid, 1, ans);
+  if r -> 'state' ->> 'status' <> 'won' or r -> 'state' ->> 'answer' <> ans or not (r -> 'state' ->> 'next')::boolean then
+    raise exception 'tur sonucu yanlış: %', r; end if;
+  perform pg_temp.err(public.challenge_guess(cid, 1, ans), 'err_finished');
+  perform pg_temp.login(a);
+  r := public.challenge_view(cid);
+  if r::text like '%"' || ans || '"%' or r::text like '%"' || wrong || '"%' then raise exception 'rakibin harfleri sızdı: %', r; end if;
+  if jsonb_array_length(r -> 'boards' -> 1 -> 'rows') <> 2 or r -> 'boards' -> 1 ->> 'status' <> 'won' then raise exception 'canlı tahta yanlış: %', r; end if;
+  perform public.challenge_start(cid);
+  perform public.challenge_guess(cid, 1, ans); -- a tek denemede bilir, turu alır
+  r := public.challenge_view(cid);
+  if r -> 'table' -> 0 ->> 'winner' <> 'zz_test_a' or r -> 'table' -> 0 ->> 'answer' <> ans or (r -> 'boards' -> 0 ->> 'wins')::int <> 1 then
+    raise exception 'tur tablosu yanlış: %', r; end if;
+  perform pg_temp.login(c);
+  if public.challenge_view(cid)::text like '%"' || ans || '"%' then raise exception 'cevap izleyiciye sızdı'; end if;
+
+  -- çekilen kaybeder; skor tablosuna yazılmaz
+  perform pg_temp.login(b);
+  perform public.challenge_action(cid, 'forfeit');
+  r := public.challenge_view(cid);
+  if not (r ->> 'finished')::boolean or r ->> 'winner' <> 'zz_test_a' then raise exception 'çekilme yanlış: %', r; end if;
+  perform pg_temp.err(public.challenge_action(cid, 'forfeit'), 'err_bad_request');
+  if exists (select 1 from public.scores where user_id in (a, b)) then raise exception 'meydan okuma skora yazıldı'; end if;
+  if public.get_profile('zz_test_a') -> 'challenges' ->> 'won' <> '1' then raise exception 'profil istatistiği yanlış'; end if;
+  if not exists (select 1 from jsonb_array_elements(public.leaderboard('challenge') -> 'rows') x where x ->> 'username' = 'zz_test_a') then
+    raise exception 'liderlikte yok'; end if;
+
+  -- reddetme ve iptal
+  perform pg_temp.login(a);
+  cid2 := public.challenge_create('friend', 'en', 'bo1', true, '{zz_test_b}') ->> 'id';
+  perform pg_temp.login(b);
+  perform public.challenge_action(cid2, 'decline');
+  perform pg_temp.login(a);
+  if (public.challenge_view(cid2) ->> 'open')::int <> 1 then raise exception 'reddedilen yer açılmadı'; end if;
+  if not (public.challenge_action(cid2, 'cancel') ->> 'ok')::boolean then raise exception 'iptal edilmedi'; end if;
+  if exists (select 1 from public.challenges where id = cid2) then raise exception 'iptal edilen seri kaldı'; end if;
+  perform pg_temp.err(public.challenge_view(cid2), 'err_challenge_not_found');
+
+  -- sınırsız seri, misafir linkle katılır; ayrılınca rakibi kazanır, misafirin adı kalır
+  cid2 := public.challenge_create('link', 'tr', 'endless') ->> 'id';
+  perform pg_temp.login(g);
+  if not (public.challenge_action(cid2, 'join') ->> 'ready')::boolean then raise exception 'misafir katılamadı'; end if;
+  perform public.challenge_start(cid2);
+  if public.retire_guest(g) then raise exception 'serideki misafir silindi'; end if;
+  if (select winner from public.challenges where id = cid2) is distinct from a
+     or not exists (select 1 from public.profiles where id = g)
+     or (select banned_until from auth.users where id = g) is null then raise exception 'misafir ayrılması yanlış'; end if;
+  if exists (select 1 from public.notifications where user_id = g) then raise exception 'misafire bildirim gitti'; end if;
+  -- dolmamış seriden ayrılan misafir silinir, yeri açılır
+  perform pg_temp.login(a);
+  cid2 := public.challenge_create('group', 'tr', 'bo1') ->> 'id';
+  perform pg_temp.login(h);
+  perform public.challenge_action(cid2, 'join');
+  if not public.retire_guest(h) then raise exception 'boştaki misafir saklandı'; end if;
+  if exists (select 1 from auth.users where id = h) then raise exception 'boştaki misafir kaldı'; end if;
+  if (select count(*) from public.challenge_players where challenge_id = cid2) <> 1 then raise exception 'yer açılmadı'; end if;
+  begin
+    perform public.retire_guest(a);
+    raise exception 'üye silindi';
+  exception when others then if sqlerrm <> 'misafir değil' then raise; end if; end;
+
+  -- sınırsız seriyi bitirme
+  perform pg_temp.login(a);
+  cid2 := public.challenge_create('friend', 'tr', 'endless', false, '{zz_test_c}') ->> 'id';
+  perform pg_temp.login(c);
+  perform public.challenge_action(cid2, 'join');
+  perform public.challenge_action(cid2, 'end');
+  if public.challenge_view(cid2) -> 'status' ->> 0 <> 'st_draw' then raise exception 'seri bitmedi'; end if;
+
+  -- kurucu olmayan üye silinince oynadığı seri de gider, diğerleri kalır
+  delete from auth.users where id = b;
+  if exists (select 1 from public.challenges where id = cid) or not exists (select 1 from public.challenges where id = cid2) then
+    raise exception 'hesap silme yanlış'; end if;
+
+  -- yetkiler
+  if has_table_privilege('authenticated', 'public.challenge_rounds', 'select')
+     or has_column_privilege('authenticated', 'public.challenge_boards', 'words', 'select')
+     or has_function_privilege('authenticated', 'public.retire_guest(uuid)', 'execute')
+     or has_function_privilege('anon', 'public.challenge_view(text, integer)', 'execute')
+     or exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname <> 'in_challenge'
+                and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'yetki fazla'; end if;
+end $$;
+select 'meydan okuma testi geçti' as sonuc;
+rollback;

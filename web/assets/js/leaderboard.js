@@ -3,7 +3,7 @@
   if (!WN.requireLogin()) return;
   const esc = WN.esc;
   const root = document.getElementById('board');
-  const TABS = { daily: 'mode_daily', unlimited: 'mode_unlimited', timed: 'nav_timed' }; // Aşama 5: challenge
+  const TABS = { daily: 'mode_daily', unlimited: 'mode_unlimited', challenge: 'challenges', timed: 'nav_timed' };
   const FILTERS = {
     lang: { '': 'all_langs', tr: 'lang_tr', en: 'lang_en' },
     period: { '': 'period_all', season: 'period_season', week: 'period_week', today: 'period_today' },
@@ -35,6 +35,8 @@
       ['daily_streak', r => r.streak > 0 ? '🔥 ' + r.streak : '–']],
     unlimited: [['points', r => `<b>${r.points}</b>`], ['wins', r => r.wins], ['played', r => r.played], ['win_rate', r => '%' + r.win_rate],
       ['avg_guesses', r => r.avg ?? '–'], ['best_streak', r => r.streak > 0 ? '🔥 ' + r.streak : '–']],
+    challenge: [['ch_won', r => `<b>${r.won}</b>`], ['ch_draw', r => r.draw], ['ch_lost', r => r.lost], ['ch_played', r => r.played],
+      ['win_rate', r => '%' + r.win_rate], ['ch_round_wins', r => r.round_wins]],
     timed: [['timed_best', r => `<b>${r.best}</b>`], ['timed_best_words', r => r.best_solved], ['timed_avg', r => r.avg], ['timed_runs', r => r.runs]],
   };
 
@@ -64,7 +66,7 @@
       <tbody>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="rank">${MEDALS[i] || i + 1}</td>${player(r)}${cols.map(([, f]) => `<td>${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  const hint = { daily: 'leaderboard_hint', unlimited: 'leaderboard_hint_unlimited', timed: 'leaderboard_hint_timed' };
+  const hint = { daily: 'leaderboard_hint', unlimited: 'leaderboard_hint_unlimited', challenge: 'leaderboard_hint_challenge', timed: 'leaderboard_hint_timed' };
   function render(data) {
     root.innerHTML = seasonCard(data.season) + `<section class="card"><div class="card-head"><div><h2 data-i18n="leaderboard_title"></h2>
         <p class="muted small" data-i18n="${hint[view.tab]}"></p></div>

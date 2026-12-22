@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-23 · Durum: Aşama 0–4 bitti, Aşama 5 onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: Aşama 0–5 bitti, Aşama 6 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -104,7 +104,7 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - Ana plandaki `forfeit_game` eklenmedi; PHP sürümünde normal oyunlarda çekilme yok.
 - Dakikada 90 tahmin ve 60 oyun açma sınırı eklendi.
 - Hazır olmayan sayfaların bağlantıları `layout.js` içindeki `SOON` listesiyle gizlenir; sayfa yazılınca adı listeden çıkarılır.
-- `game.js` içinde meydan okuma (Aşama 5), yorumlar ve defter (Aşama 6), kelime anlamı (Aşama 7) kapalıdır; bu kısımlar hâlâ eski `api/*.php` adreslerini çağırır. "Seni geçti" bildirimi Aşama 6'da eklenecek.
+- `game.js` içinde yorumlar ve defter (Aşama 6), kelime anlamı (Aşama 7) kapalıdır; bu kısımlar hâlâ eski `api/*.php` adreslerini çağırır. "Seni geçti" bildirimi Aşama 6'da eklenecek.
 - Skor aktarımı gün ortasında yapılırsa, o gün eski sitede günlüğü oynamış kullanıcı yeni sitede yeniden oynayabilir; Aşama 8'de ele alınmalı.
 
 **Aşama 4** (zamanlı mod, liderlik, profil)
@@ -119,8 +119,24 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 
 - **Sezon ödülleri otomatik dağıtılmıyor.** `private.settle_seasons()` hazır ama zamanlanmadı; skorlar aktarıldıktan sonra Aşama 8'de `pg_cron` ile açılmalı. Skorlar aktarılmadan çalıştırılırsa ödülleri yanlış kişilere verir. S0: 2026-12-28 – 2027-01-10.
 - Profil sayfası ana planda hiçbir aşamada yoktu, bu aşamaya eklendi.
-- Aşama 5'te `private.board_rows` içine `challenge` tablosu, `private.challenge_stats` içine gerçek hesap, `leaderboard` RPC'sinin izin listesine ve `leaderboard.js` içindeki `TABS` listesine meydan okuma eklenecek.
 - Takip düğmesi ve takipçi listeleri Aşama 6'da eklenecek; şimdilik yalnızca sayılar görünür.
+
+**Aşama 5** (meydan okuma)
+
+- `20261222224934_challenge.sql`. İstemci RPC'leri: `challenge_create`, `challenge_action` (join, decline, cancel, end, forfeit), `challenge_start`, `challenge_guess`, `challenge_view`, `challenge_list`.
+- Seri sonucunu `private.challenge_sync(id)` hesaplar; `challenges.rounds`, `challenges.winner`, `challenges.status` ve `challenge_players.wins` alanlarına yazar. Bu alanlar başka yerden değiştirilmez.
+- Canlı tahta: sunucu özel `challenge:<id>` kanalına boş bir `change` yayını yapar, istemci `challenge_view` ile yeniden okur (`WN.watchChallenge`, `challenge.js`). Kanal kapalıyken 3, açıkken 20 saniyede bir yedek yoklama vardır. "Yazıyor" bilgisi istemciler arasında gider ve yalnızca harf sayısını taşır.
+- Sayfalar: `challenges.html` (`?invite=ad`), `challenge.html?id=`, oyun `index.html?challenge=`. Liderlikte sekme, profilde istatistik kartı eklendi.
+- Testler: `supabase/tests/challenge.sql` (geri alınır); `tests/challenge_parity.php` ile `supabase/tests/challenge_parity.sql` aynı gün çalıştırılmalı, çıktıları satır satır aynı olmalıdır (300 seri, 18 tablo); `npm run test:challenge` (canlı projede hesap açar; önce kayıt anahtarı açılmalıdır).
+
+**Aşama 5 sapmaları ve notları**
+
+- Berabere tur seriyi uzatmaz (PHP kodu da uzatmıyordu); yanlış olan arayüz metinleri düzeltildi. Seri dolmadan ilk turun oynanabileceğini söyleyen metin de düzeltildi.
+- Ayrılan ya da 7 gündür gelmeyen misafir `public.retire_guest` ile işlenir: süren seriden çekilir, dolmamış seriden çıkar. Adı bir seride kalıyorsa hesabı silinmez, girişi kapatılır.
+- Üye hesabını silince oynadığı bütün seriler silinir (`profiles_drop_challenges` tetikleyicisi).
+- Misafirler meydan okuma liderliğinde görünmez.
+- Bildirimler `notifications` tablosuna yazılıyor; zil Aşama 6'da eklenecek. O zamana kadar davetler yalnızca `challenges.html` sayfasında görünür.
+- Aşama 8'de seriler aktarılırken satırlar eklendikten sonra `private.challenge_sync` çağrılmalı, ardından eski `finished_at` değeri geri yazılmalıdır (fonksiyon boş olan tarihi şimdiki zamanla doldurur).
 
 Skor ve diğer canlı veriler henüz aktarılmadı.
 
@@ -162,8 +178,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 **Verilecek kararlar**
 
-- Aşama 4 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
-- Aşama 5'e başlansın mı?
+- Aşama 5 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
+- Aşama 6'ya başlansın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -181,7 +197,7 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0–4 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0–5 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 5 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 6 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```
