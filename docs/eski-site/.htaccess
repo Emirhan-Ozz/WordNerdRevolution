@@ -1,0 +1,5 @@
+# Eski sitenin (InfinityFree) kök klasörüne, yeni site açıldıktan sonra yüklenir.
+# Bütün adresleri yeni siteye yönlendirir; eski davet ve profil bağlantıları da çalışır. data/ klasörü yerinde kalır.
+RewriteEngine On
+RewriteRule ^(about|admin|challenge|challenges|follows|forgot|index|leaderboard|login|notebook|notifications|profile|register|search|settings|sohbet|timed)\.php$ https://emirhan-ozz.github.io/WordNerdRevolution/$1.html [R=302,L]
+RewriteRule ^ https://emirhan-ozz.github.io/WordNerdRevolution/ [R=302,L]

@@ -8,6 +8,7 @@ node_modules/
 # canlı veri ve aktarım çıktıları repoya girmez
 users_import.json
 user_id_map.json
+wordnerd-*.json
 
 # yerel araç ayarları
 .claude/settings.local.json

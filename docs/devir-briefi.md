@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-23 · Durum: Aşama 0–7 bitti, Aşama 8 onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: Aşama 0–7 bitti, Aşama 8'in hazırlığı bitti; geçiş günü (gerçek aktarım ve yayın) onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -14,7 +14,7 @@ WordNerd, PHP 8 + JSON dosyalarından statik HTML/CSS/JS + Supabase yapısına t
 | --- | --- |
 | Çalışma klasörü | `C:\xampp\htdocs\WordNerdRevolution` |
 | Repo | `https://github.com/Emirhan-Ozz/WordNerdRevolution` (herkese açık) |
-| Çalışılan dal | `asama-0-1` (Aşama 3'e kadar GitHub'da; Aşama 4 commit'i yerelde). `main` hâlâ ilk yüklemede |
+| Çalışılan dal | `asama-0-1` (Aşama 7'ye kadar GitHub'da). `main` hâlâ ilk yüklemede |
 | PHP referansı | `C:\xampp\htdocs\WordNerd-referans` (`Emirhan-Ozz/WordNerd` klonu, yalnızca okunur) |
 | Eski yerel site | `C:\xampp\htdocs\WordNerd` (dokunulmaz) |
 | Canlı yedek | `C:\xampp\htdocs\WordNerd\data\backups\canli-2026-12-22\` (tek yedek, yalnızca okunur) |
@@ -172,10 +172,37 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - Eklenen ya da değiştirilen kelime listenin sonuna eklenir ve zamanlı moda girmez (ilk 1.200 sıra). Listeden çıkarılan kelimenin sırası boş kalır. Bu yüzden panel işlemlerinden sonra `build_timed_clues` çalıştırmak gerekmez.
 - Panelden günlük skoru silinen oyuncu o günü yeniden oynayamaz; PHP'de oynayabiliyordu.
 - Kelime aramasında öneri kutusu yerine liste yazdıkça süzülür.
-- Hakkında sayfasındaki "Nasıl yapıldı?" bölümü yeni altyapıya göre yazıldı. GitHub bağlantısı hâlâ eski repoya gider; yayında karar verilmeli.
+- Hakkında sayfasındaki "Nasıl yapıldı?" bölümü yeni altyapıya göre yazıldı. GitHub bağlantıları Aşama 8'de yeni repoya çevrildi.
 - Aşama 8'de `definitions.json` aktarılırken `checked_at` → `fetched_at`, `reviewed` → `reviewed` kolonuna yazılır; `data` içinde bırakılmaz.
 
-Skor ve diğer canlı veriler henüz aktarılmadı.
+**Aşama 8** (hazırlık; gerçek veri henüz aktarılmadı, site yayında değil)
+
+- `20261223140721_import.sql`: `public.import_live(jsonb)`. Yalnızca `service_role` çağırabilir, tek işlemdir (hata olursa hiçbir şey yazılmaz) ve oyun, skor, mesaj gibi tablolardan biri doluysa çalışmaz. Yayından sonra silinecek.
+- `scripts/import_live.mjs`: panelden inen yedeği ya da `data/` klasörünü okur. Yeni üyeleri açar, değişen şifreleri, avatarları ve kurtarma kodlarını günceller, kalan her şeyi `import_live` ile gönderir. `--dry-run` hiçbir şey yazmaz ve anahtar istemez.
+- `scripts/compare_old.php` (eski kod, yedekten) ile `supabase/tests/live_compare.sql` (yeni veritabanı) aynı sekiz özet satırı üretir. Aktarımdan sonra ikisi aynı olmalı.
+- `.github/workflows/pages.yml`: `main` dalına gelen `web/` değişikliklerini GitHub Pages'te yayınlar. `web/404.html` bulunamayan adresler içindir.
+- `docs/eski-site/.htaccess`: eski sitedeki bütün adresleri yeni siteye yönlendirir (`challenge.php?id=…` → `challenge.html?id=…`).
+- Testler: `npm test` içindeki `import_live.test.mjs` (sahte sunucuyla uçtan uca); `supabase/tests/import.sql` (geri alınır, yalnızca tablolar boşken çalışır, sohbet mesajı sayacını değiştirir).
+
+**Aşama 8 sapmaları ve notları**
+
+- 22 Aralık yedeğiyle deneme: 22 üye, 24 takip, 158 skor, 8 zamanlı oyun, 16 seri, 85 bildirim, 69 defter kaydı, 7 mesaj, 152 anlam; atlanan kayıt yok.
+- `timed.json` (eski puanlama, 4 kayıt), silinmiş mesajlar, giriş denemeleri ve PHP oturumundaki yarım günlük/sınırsız oyunlar taşınmaz. Yarım meydan okuma turları taşınır.
+- Geçiş günü eski sitede günlüğü bitiren üye yeni sitede yeniden oynayamaz; o günün kelimesi de aynı kalır (o gün en az bir kişi bitirdiyse).
+- Aktarılmış bir üye yeni yedekte yoksa (ad değiştirme ya da hesap silme) betik hiçbir şey yazmadan durur; önce karar verilir.
+- Yedekteki kelime listesi repodakinden farklıysa betik yalnızca farkı yazar, uygulamaz.
+- Yeni yedekte bırakılmış takipler silinmez; betiğin yazdığı takip sayısı yedektekinden büyükse elle bakılır.
+
+### Geçiş günü sırası
+
+1. `npm test` ve `import_live.mjs --dry-run` çalışıyor mu bakılır. Yeni sitede deneme oyunu kalmadığı doğrulanır.
+2. Emirhan: GitHub → Settings → Pages → Source: **GitHub Actions**.
+3. Emirhan: eski panel → Yedekleme → yedeği indirir; hemen ardından `docs/eski-site/.htaccess` dosyasını eski sitenin kök klasörüne yükler (orada `.htaccess` varsa önce adını değiştirir). Yönlendirmeden sonra eski panele girilemez.
+4. Yeni yedekle `--dry-run`; çıktı uygunsa gerçek aktarımı Emirhan kendi terminalinde çalıştırır.
+5. `compare_old.php` ile `live_compare.sql` karşılaştırılır.
+6. Onayla `asama-0-1` dalı `main`'e alınır; Pages yayınlar. Site gerçek adreste denenir.
+7. Yeni bir migration ile `private.settings.registration_open = true` yapılır, `private.settle_seasons()` için `pg_cron` görevi açılır ve `import_live` silinir.
+8. Emirhan yönetici şifresini değiştirir. InfinityFree 1–2 hafta sonra kapatılır.
 
 ## 5. Dosyalar
 
@@ -189,7 +216,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 | `supabase/tests/rls_authenticated.sql` | MCP ile çalıştırılan, sonunda geri alınan SQL testi |
 | `tests/rls_anon.test.mjs` | `npm test` ile çalışan anon testi |
 | `scripts/build_seed.mjs` | JSON listelerinden seed üretir |
-| `scripts/import_users.mjs` | Kullanıcı aktarımı; şu ana kadar yalnızca `--dry-run` ile çalıştırıldı |
+| `scripts/import_users.mjs` | İlk kullanıcı aktarımı (2026-12-22'de çalıştırıldı) |
+| `scripts/import_live.mjs` | Geçiş günündeki asıl aktarım |
 
 ## 6. Şema: bilinmesi gerekenler
 
@@ -215,8 +243,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 **Verilecek kararlar**
 
-- Aşama 7 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
-- Aşama 8'e başlansın mı?
+- Aşama 8 hazırlık commit'i push edilsin mi?
+- Geçiş ne zaman yapılsın? (Öneri: 27 Aralık akşamı; S0 sezonu 28 Aralık'ta başlıyor.)
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -234,7 +262,7 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0–7 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0–7 ve Aşama 8'in hazırlığı bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 8 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Sonra brief'teki "Geçiş günü sırası"nı benimle adım adım uygula; aktarım, main ve yayın için ayrıca onayımı al.
 ```
