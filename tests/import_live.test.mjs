@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { convert } from '../scripts/import_live.mjs';
+import { convert, problems } from '../scripts/import_live.mjs';
 import { backup } from './fixtures/old_backup.mjs';
 
 const uuid = n => `00000000-0000-4000-8000-0000000000e${n}`;
@@ -71,6 +71,20 @@ test('komut: yeni üyeyi açar, eşlemeyi yazar, tek istekte gönderir', async t
   assert.match(done.stdout, /AKTARIM TAMAM: \{"scores":10\}/);
   assert.deepEqual(calls.map(c => c.path), ['/rest/v1/rpc/import_live']);
   assert.deepEqual(calls[0].body.data, JSON.parse(JSON.stringify(convert(backup.files, ids).data)));
+});
+
+test('sırası bozuk ya da sezonu kapanmış yedekte durur', async () => {
+  assert.deepEqual(problems(backup.files), []);
+  const swap = f => ({ ...backup.files, [f]: [...backup.files[f]].reverse() });
+  assert.deepEqual(problems(swap('scores.json')), ['scores.json zaman sırasında değil']);
+  const list = [{ at: '2026-12-19T20:00:00+03:00' }, { at: '2026-12-19T21:00:00+03:00' }];
+  assert.deepEqual(problems({ 'notifications.json': { a: list } }), ['notifications.json zaman sırasında değil']);
+  assert.deepEqual(problems({ 'seasons.json': { settled: -1 } }), []);
+  const dir = folder(ids);
+  writeFileSync(join(dir, 'yedek.json'), JSON.stringify({ ...backup, files: { ...backup.files, 'seasons.json': { settled: 0 } } }));
+  const res = await run(dir, ['yedek.json', '--dry-run']);
+  assert.equal(res.code, 1);
+  assert.match(res.stderr, /kapanmış sezon/);
 });
 
 test('aktarılmış üye yedekte yoksa durur', async () => {

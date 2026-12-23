@@ -190,19 +190,21 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - `timed.json` (eski puanlama, 4 kayıt), silinmiş mesajlar, giriş denemeleri ve PHP oturumundaki yarım günlük/sınırsız oyunlar taşınmaz. Yarım meydan okuma turları taşınır.
 - Geçiş günü eski sitede günlüğü bitiren üye yeni sitede yeniden oynayamaz; o günün kelimesi de aynı kalır (o gün en az bir kişi bitirdiyse).
 - Aktarılmış bir üye yeni yedekte yoksa (ad değiştirme ya da hesap silme) betik hiçbir şey yazmadan durur; önce karar verilir.
+- Betik, kayıtlar zaman sırasında değilse ya da eski sitede kapanmış sezon varsa da durur (sıra seriyi, sezon ödülleri etkiler).
+- `import.sql` testinde `live_compare.sql`'in "kisi" sorgusuna `and p.username like 'zz%'` eklenir; yoksa gerçek üyelerin takipleri de sayılır.
 - Yedekteki kelime listesi repodakinden farklıysa betik yalnızca farkı yazar, uygulamaz.
 - Yeni yedekte bırakılmış takipler silinmez; betiğin yazdığı takip sayısı yedektekinden büyükse elle bakılır.
 
 ### Geçiş günü sırası
 
-1. `npm test` ve `import_live.mjs --dry-run` çalışıyor mu bakılır. Yeni sitede deneme oyunu kalmadığı doğrulanır.
+1. `npm test` ve `import_live.mjs --dry-run` çalışıyor mu bakılır. Yeni sitede oyun kaydı kalmadığı doğrulanır: `index.html` açılır açılmaz oyun başlatır, giriş yapmak bile `games` satırı bırakıp aktarımı durdurur. Satır varsa Emirhan'ın onayıyla silinir. O güne kadar giriş denemesi yalnızca `login.html?admin=1&next=admin.html` ile yapılmalı.
 2. Emirhan: GitHub → Settings → Pages → Source: **GitHub Actions**.
 3. Emirhan: eski panel → Yedekleme → yedeği indirir; hemen ardından `docs/eski-site/.htaccess` dosyasını eski sitenin kök klasörüne yükler (orada `.htaccess` varsa önce adını değiştirir). Yönlendirmeden sonra eski panele girilemez.
 4. Yeni yedekle `--dry-run`; çıktı uygunsa gerçek aktarımı Emirhan kendi terminalinde çalıştırır.
-5. `compare_old.php` ile `live_compare.sql` karşılaştırılır.
+5. `compare_old.php` ile `live_compare.sql` karşılaştırılır. Aynı değilse yayına ve kayıtlara geçilmez; `-v` ile farklı satır bulunur. Aktarım ikinci kez çalışmaz; yeniden aktarmak için dolan tabloların boşaltılması gerekir, bu da Emirhan'ın ayrı onayını ister.
 6. Onayla `asama-0-1` dalı `main`'e alınır; Pages yayınlar. Site gerçek adreste denenir.
 7. Yeni bir migration ile `private.settings.registration_open = true` yapılır, `private.settle_seasons()` için `pg_cron` görevi açılır ve `import_live` silinir.
-8. Emirhan yönetici şifresini değiştirir. InfinityFree 1–2 hafta sonra kapatılır.
+8. Emirhan yönetici şifresini yeni sitede değiştirir (aktarımdan önce değiştirirse aktarım eskisini geri yazar). InfinityFree 1–2 hafta sonra kapatılır.
 
 ## 5. Dosyalar
 

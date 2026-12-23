@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
-const FILES = ['users.json', 'scores.json', 'timed_v2.json', 'challenges.json', 'notifications.json', 'notebook.json', 'chat.json', 'definitions.json'];
+const FILES = ['users.json', 'scores.json', 'timed_v2.json', 'challenges.json', 'notifications.json', 'notebook.json', 'chat.json', 'definitions.json', 'seasons.json'];
 const MAP_FILE = 'user_id_map.json';
 const DEMO = 'goncahocam';
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -102,6 +102,19 @@ export function convert(files, ids) {
   };
 }
 
+// Aktarımın dayandığı varsayımlar. Biri tutmazsa sonuçlar eskisinden farklı çıkar; aktarım başlamadan durulur.
+export function problems(files) {
+  const found = [];
+  const ordered = (name, list, time, dir = 1) => {
+    if (list.some((x, i) => i && (Date.parse(time(x)) - Date.parse(time(list[i - 1]))) * dir < 0)) found.push(`${name} zaman sırasında değil`);
+  };
+  for (const f of ['scores.json', 'timed_v2.json', 'notebook.json']) ordered(f, files[f] ?? [], x => x.created_at);
+  for (const list of Object.values(files['notifications.json'] ?? {})) ordered('notifications.json', list, x => x.at, -1); // en yeni başta
+  // Eski site bir sezonu kapattıysa ödülleri vermiştir; settle_seasons aynı sezonu ikinci kez ödüllendirirdi.
+  if ((files['seasons.json']?.settled ?? -1) >= 0) found.push('eski sitede kapanmış sezon var (seasons.json)');
+  return [...new Set(found)];
+}
+
 // Yedekteki kelime listesi, eski panelden değiştirildiyse repodakinden farklı olabilir.
 export function wordDiff(files, lang) {
   const old = files[`words/words_${lang}_5.json`];
@@ -132,6 +145,8 @@ async function main() {
     // Ad değiştirmiş ya da hesabını silmiş olabilir; ikisinde de önce karar gerekir.
     throw new Error(`Aktarılmış olup yedekte bulunmayan üye var: ${gone.join(', ')}. Hiçbir şey yazılmadı.`);
   }
+  const wrong = problems(files);
+  if (wrong.length) throw new Error(`${wrong.join('; ')}. Hiçbir şey yazılmadı.`);
   const summary = ({ data, skipped }) => {
     console.log(Object.entries(data).map(([k, v]) => `${k}: ${v.length}`).join(' | '));
     console.log(`Sahibi bulunamadığı için atlanan: ${JSON.stringify(skipped)}`);
