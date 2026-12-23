@@ -1,3 +1,4 @@
+// Giriş: kullanıcı ve admin sekmesi, misafir girişi.
 (function () {
   const params = new URLSearchParams(location.search);
   const adminMode = params.has('admin');
@@ -12,8 +13,10 @@
   if (adminMode) {
     document.getElementById('loginTitle').dataset.i18n = 'login_tab_admin';
     document.getElementById('userOnly').hidden = true;
+    document.getElementById('guestForm').hidden = true;
+    WN.applyI18n(document.getElementById('authBox'));
   }
-  WN.guestForm(document.getElementById('guestForm'), message);
+  else WN.guestForm(document.getElementById('guestForm'), message);
 
   WN.onSubmit(document.getElementById('loginForm'), async f => {
     let error = await WN.signIn(f.username, f.password);
@@ -22,6 +25,6 @@
       error = adminMode ? 'err_admin_login' : 'err_use_admin_login';
     }
     if (error) return WN.show(message, error === 'err_login' && adminMode ? 'err_admin_login' : error);
-    location.href = WN.landing();
+    WN.go(WN.landing());
   });
 })();

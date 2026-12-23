@@ -1,43 +1,59 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="classic">
+<html lang="tr" data-theme="classic" data-title="nav_play" data-need>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WordNerd</title>
-    <script>
-        try {
-            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
-            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
-            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
-        } catch (e) {}
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Oyna · WordNerd</title>
+    <script src="assets/js/boot.js?v=2"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WordNerd">
+    <meta property="og:title" content="WordNerd · Türkçe ve İngilizce Wordle">
+    <meta property="og:description" content="5 harfli kelimeyi 6 denemede bul. Günlük kelime, zamanlı mod, sezonlar ve canlı meydan okumalar.">
+    <meta property="og:image" content="https://emirhan-ozz.github.io/WordNerdRevolution/assets/img/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script defer src="assets/js/i18n.js?v=2"></script>
+    <script defer src="assets/js/avatar.js?v=2"></script>
+    <script defer src="assets/js/common.js?v=2"></script>
+    <script defer src="assets/js/page.js?v=2"></script>
+    <script defer src="assets/js/themefx.js?v=2"></script>
+    <script defer src="assets/js/config.js?v=2"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=2"></script>
+    <script defer src="assets/js/auth.js?v=2"></script>
+    <script defer src="assets/js/social.js?v=2"></script>
+    <script defer src="assets/js/suggest.js?v=2"></script>
+    <script defer src="assets/js/play.js?v=2"></script>
+    <script defer src="assets/js/challenge.js?v=2"></script>
+    <script defer src="assets/js/game.js?v=2"></script>
+    <script defer src="assets/js/sohbet.js?v=2"></script>
 </head>
-<body>
-<main class="page">
-<h1 class="sr-only" data-i18n="nav_play">WordNerd</h1>
+<body class="p-index page-play">
+<script src="assets/js/layout.js?v=2"></script>
+<main class="page" id="main">
+<h1 class="sr-only" data-i18n="nav_play">Oyna</h1>
 <div id="messages"></div>
+<div class="play">
 <section class="game-controls">
-    <div class="seg" id="langSeg" role="group" aria-label="Kelime dili">
-        <button type="button" data-value="tr">Türkçe</button>
-        <button type="button" data-value="en">English</button>
+    <div class="seg" id="langSeg" role="group" aria-label="Kelime dili" data-i18n-aria="word_lang">
+        <button type="button" data-value="tr" aria-label="Türkçe"><span class="long">Türkçe</span><span class="short">TR</span></button>
+        <button type="button" data-value="en" aria-label="English"><span class="long">English</span><span class="short">EN</span></button>
     </div>
-    <div class="seg" id="modeSeg" role="group">
+    <div class="seg" id="modeSeg" role="group" aria-label="Mod" data-i18n-aria="mode">
         <button type="button" data-value="daily" data-i18n="mode_daily">Günlük</button>
         <button type="button" data-value="unlimited" data-i18n="mode_unlimited">Sınırsız</button>
     </div>
     <div class="hard-wrap" id="hardWrap">
-        <label class="hard-switch">
+        <label class="chip-btn hard-switch">
             <input type="checkbox" id="hardToggle" role="switch" aria-describedby="hardTip">
-            <span class="track"><span class="knob"></span></span>
-            <span class="hard-label" data-i18n="hard_mode">Zor mod</span>
-            <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                <rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/>
-            </svg>
+            <svg class="ico when-open" width="17" height="17" aria-hidden="true"><use href="assets/img/icons.svg#unlock"/></svg><svg class="ico when-on" width="17" height="17" aria-hidden="true"><use href="assets/img/icons.svg#lock"/></svg>
+            <span data-i18n="hard_mode">Zor mod</span>
         </label>
         <div class="tooltip" id="hardTip" role="tooltip">
             <b data-i18n="hard_mode">Zor mod</b>
@@ -45,73 +61,94 @@
             <span class="tip-locked" data-i18n="hard_locked">Zor mod sadece ilk tahminden önce değiştirilebilir.</span>
         </div>
     </div>
-    <a class="timed-chip" href="timed.html" title="1 ve 2 dakikalık zamanlı mod" data-i18n-title="timed_chip_title"><span class="tc-ico" aria-hidden="true">⏱️</span><span data-i18n="nav_timed">Zamanlı</span></a>
+    <a class="chip-btn timed-chip" href="timed.html" title="1 ve 2 dakikalık zamanlı mod" data-i18n-title="timed_chip_title"><svg class="ico" width="17" height="17" aria-hidden="true"><use href="assets/img/icons.svg#clock"/></svg><span data-i18n="nav_timed">Zamanlı</span></a>
+    <button type="button" class="chip-btn round" id="helpBtn" title="Nasıl oynanır?" data-i18n-title="ab_how_title" aria-label="Nasıl oynanır?"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#help"/></svg></button>
 </section>
 
-<p class="game-sub" id="gameSub"></p>
-<p class="prev-word" id="prevWord" hidden></p>
-<p class="result-link"><button type="button" class="btn small" id="showResultBtn" hidden><span class="bi" aria-hidden="true">📊</span><span data-i18n="show_result">Sonucu gör</span></button></p>
-
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<p class="game-sub"><span class="sub-text" id="gameSub"></span><button type="button" class="btn small" id="showResultBtn" hidden><svg class="ico" width="15" height="15" aria-hidden="true"><use href="assets/img/icons.svg#chart"/></svg><span data-i18n="show_result">Sonucu gör</span></button></p>
 
 <div class="game-area">
     <div class="board-wrap">
-        <section id="board" class="board" aria-label="Oyun tahtası"></section>
-        <span class="nerdy game-nerdy left" id="gameNerdy" data-anim="idle" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
-        <span class="nerdy game-nerdy right" id="gameNerdyR" data-anim="idle" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+        <section id="board" class="board" aria-label="Oyun tahtası" data-i18n-aria="board_label"></section>
+        <span class="nerdy game-nerdy left" id="gameNerdy" data-anim="idle" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <span class="nerdy game-nerdy right" id="gameNerdyR" data-anim="idle" aria-hidden="true"><em class="nerdy-tile"></em></span>
     </div>
-    <section id="rivals" class="live-boards rivals" hidden aria-live="polite"></section>
+    <section id="rivals" class="live-boards rivals" hidden></section>
 </div>
 
-<section id="keyboard" class="keyboard" aria-label="Klavye"></section>
-<form class="forfeit-form" id="forfeitForm" hidden><button class="btn danger small" data-i18n="forfeit_challenge">Meydan okumadan çekil</button></form>
+<section id="keyboard" class="keyboard" aria-label="Klavye" data-i18n-aria="keyboard_label"></section>
+</div>
 
-<dialog id="hardDialog" class="dialog small-dialog">
-    <h2 data-i18n="hard_cap_title">Zor mod</h2>
+<form class="forfeit-form" id="forfeitForm" data-confirm="confirm_forfeit" data-confirm-title="forfeit_title" data-confirm-ok="forfeit_ok" hidden>
+    <button class="btn danger small"><svg class="ico" width="15" height="15" aria-hidden="true"><use href="assets/img/icons.svg#flag"/></svg><span data-i18n="forfeit_challenge">Meydan okumadan çekil</span></button>
+</form>
+
+<dialog id="hardDialog" class="dialog small-dialog" aria-labelledby="hardDialogTitle">
+    <h2 id="hardDialogTitle" data-i18n="hard_cap_title">Zor mod</h2>
     <p data-i18n="hard_cap_text">Bugün bu dilde zor moddan ekstra puan almayacaksın. Yine de zor modda devam etmek istiyor musun?</p>
     <div class="dialog-actions">
-        <button type="button" class="btn primary" id="hardKeep" data-i18n="hard_cap_keep">Zor modda devam et</button>
         <button type="button" class="btn" id="hardOff" data-i18n="hard_cap_off">Normal moda geç</button>
+        <button type="button" class="btn primary" id="hardKeep" data-i18n="hard_cap_keep">Zor modda devam et</button>
     </div>
 </dialog>
 
-<dialog id="resultDialog" class="dialog">
+<dialog id="helpDialog" class="dialog help-dialog" aria-labelledby="helpTitle">
+    <button type="button" class="dialog-x" data-close title="Kapat" data-i18n-title="close" aria-label="Kapat"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#close"/></svg></button>
+    <h2 id="helpTitle" data-i18n="ab_how_title">Nasıl oynanır?</h2>
+    <p data-i18n="help_goal">5 harfli gizli kelimeyi 6 denemede bul. Her tahminden sonra renkler sana yol gösterir:</p>
+    <div class="help-row"><div class="demo-row" aria-hidden="true"><span class="tile correct">K</span><span class="tile">İ</span><span class="tile">T</span><span class="tile">A</span><span class="tile">P</span></div>
+        <p data-i18n="help_green">K kelimede var ve yeri doğru.</p></div>
+    <div class="help-row"><div class="demo-row" aria-hidden="true"><span class="tile">B</span><span class="tile">A</span><span class="tile present">L</span><span class="tile">I</span><span class="tile">K</span></div>
+        <p data-i18n="help_yellow">L kelimede var ama başka bir yerde.</p></div>
+    <div class="help-row"><div class="demo-row" aria-hidden="true"><span class="tile">D</span><span class="tile">E</span><span class="tile">N</span><span class="tile">İ</span><span class="tile absent">Z</span></div>
+        <p data-i18n="help_gray">Z kelimede yok.</p></div>
+    <ul class="help-tips">
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#keyoff"/></svg><span data-i18n="help_tip_grey">Gri harfleri yine de yazabilirsin. Kilitlensin istersen Ayarlar menüsünden "Gri harfleri kilitle"yi aç.</span></li>
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#spark"/></svg><span data-i18n="help_tip_cursor">Bir kareye dokunup o harfi değiştirebilir, ok tuşlarıyla kareler arasında gezebilirsin.</span></li>
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#calendar"/></svg><span data-i18n="help_tip_daily">Günlük kelime herkese aynıdır ve gece 00.00'da değişir. Sınırsız modda istediğin kadar oyna.</span></li>
+    </ul>
+    <button type="button" class="btn primary wide" data-close data-i18n="help_go">Anladım, oynayalım</button>
+</dialog>
+
+<dialog id="resultDialog" class="dialog result-dialog" aria-labelledby="resultTitle">
+    <button type="button" class="dialog-x" data-close title="Kapat" data-i18n-title="close" aria-label="Kapat"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#close"/></svg></button>
     <div class="result-head">
-        <span class="avatar" id="resultAvatar" style="width:72px;height:72px"></span>
+        <span class="avatar" id="resultAvatar" style="width:64px;height:64px"></span>
         <div class="result-text">
-            <h2 id="resultTitle"></h2>
-            <p><span data-i18n="the_word_was">Kelime:</span> <strong id="resultAnswer" class="answer"></strong></p>
+            <h2 id="resultTitle" tabindex="-1"></h2>
+            <div id="resultAnswer" class="demo-row answer" role="img"></div>
         </div>
-        <span class="nerdy result-nerdy" id="resultNerdy" data-anim="cheer" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+        <span class="nerdy result-nerdy" id="resultNerdy" data-anim="cheer" aria-hidden="true"><em class="nerdy-tile"></em></span>
     </div>
-    <div class="definition" id="definitionBox" aria-live="polite"></div>
-    <pre id="shareText" class="share-text"></pre>
-    <div class="dialog-actions result-actions">
-        <button type="button" class="btn primary wide" id="shareBtn"><span class="bi" aria-hidden="true">📋</span><span class="bl" data-i18n="share">Sonucu kopyala</span></button>
-        <button type="button" class="btn primary wide" id="nextRoundBtn" hidden><span class="bi" aria-hidden="true">▶️</span><span class="bl" data-i18n="next_round">Sonraki tur</span></button>
-        <button type="button" class="btn" id="cardBtn"><span class="bi" aria-hidden="true">🖼️</span><span class="bl" data-i18n="share_card">Kartı paylaş</span></button>
-        <button type="button" class="btn" id="newGameBtn"><span class="bi" aria-hidden="true">🔄</span><span class="bl" data-i18n="new_game">Yeni oyun</span></button>
-        <a class="btn" id="seriesLink" href="#" hidden><span class="bi" aria-hidden="true">🏁</span><span class="bl" data-i18n="back_to_series">Seriye dön</span></a>
-        <a class="btn" id="commentsLink" href="sohbet.html" hidden><span class="bi" aria-hidden="true">💬</span><span class="bl" data-i18n="chat_comments">Yorumlar</span></a>
-        <button type="button" class="btn" id="noteBtn"><span class="bi" aria-hidden="true">📒</span><span class="bl" data-i18n="note_add_btn">Deftere ekle</span></button>
-        <a class="btn" id="profileBtn" href="profile.html"><span class="bi" aria-hidden="true">👤</span><span class="bl" data-i18n="nav_profile">Profil</span></a>
-        <button type="button" class="btn ghost wide" id="closeDialogBtn"><span class="bi" aria-hidden="true">✖️</span><span class="bl" data-i18n="close">Kapat</span></button>
+
+    <div class="result-cols">
+        <div class="result-side">
+            <div class="definition" id="definitionBox" aria-live="polite"></div>
+            <pre id="shareText" class="share-text"></pre>
+        </div>
+        <div class="result-side">
+            <section class="result-stats" id="resultStats" hidden>
+                <div class="stat-row"></div>
+                <h3 data-i18n="distribution">Tahmin dağılımı</h3>
+                <div class="dist"></div>
+            </section>
+            <p class="result-today" id="resultToday" hidden></p>
+            <p class="result-next" id="resultNext" hidden><span data-i18n="next_word_in">Yeni kelimeye</span> <b></b></p>
+            <div class="result-actions">
+                <button type="button" class="btn primary wide" id="nextRoundBtn" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span class="bl" data-i18n="next_round">Sonraki tur</span></button>
+                <button type="button" class="btn primary wide" id="newGameBtn"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#refresh"/></svg><span class="bl" data-i18n="new_game">Yeni oyun</span></button>
+                <button type="button" class="btn primary" id="shareBtn"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#copy"/></svg><span class="bl" data-i18n="share">Sonucu kopyala</span></button>
+                <button type="button" class="btn" id="cardBtn"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#image"/></svg><span class="bl" data-i18n="share_card">Kartı paylaş</span></button>
+                <button type="button" class="btn" id="goUnlimited" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#infinity"/></svg><span class="bl" data-i18n="go_unlimited">Sınırsız oyna</span></button>
+                <a class="btn" id="seriesLink" href="#" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#flag"/></svg><span class="bl" data-i18n="back_to_series">Seriye dön</span></a>
+                <a class="btn" id="commentsLink" href="sohbet.html" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#chat"/></svg><span class="bl" data-i18n="chat_comments">Yorumlar</span></a>
+                <button type="button" class="btn" id="noteBtn"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#book"/></svg><span class="bl" data-i18n="note_add_btn">Deftere ekle</span></button>
+                <a class="btn wide" id="registerBtn" href="register.html"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#user"/></svg><span class="bl" data-i18n="register_save">Kayıt ol, skorlarını sakla</span></a>
+            </div>
+        </div>
     </div>
 </dialog>
 </main>
-<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/layout.js"></script>
-<script src="assets/js/common.js"></script>
-<script src="assets/js/avatar.js"></script>
-<script src="assets/js/themefx.js"></script>
-<script src="assets/js/social.js"></script>
-<script src="assets/js/suggest.js"></script>
-<script src="assets/js/sohbet.js"></script>
-<script src="assets/js/challenge.js"></script>
-<script src="assets/js/game.js"></script>
+<footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 </body>
 </html>

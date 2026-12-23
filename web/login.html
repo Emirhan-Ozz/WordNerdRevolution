@@ -1,63 +1,67 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="classic">
+<html lang="tr" data-theme="classic" data-title="login_title">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Giriş yap · WordNerd</title>
-    <script>
-        try {
-            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
-            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
-            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
-        } catch (e) {}
-    </script>
+    <script src="assets/js/boot.js?v=2"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WordNerd">
+    <meta property="og:title" content="WordNerd · Türkçe ve İngilizce Wordle">
+    <meta property="og:description" content="5 harfli kelimeyi 6 denemede bul. Günlük kelime, zamanlı mod, sezonlar ve canlı meydan okumalar.">
+    <meta property="og:image" content="https://emirhan-ozz.github.io/WordNerdRevolution/assets/img/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script defer src="assets/js/i18n.js?v=2"></script>
+    <script defer src="assets/js/avatar.js?v=2"></script>
+    <script defer src="assets/js/common.js?v=2"></script>
+    <script defer src="assets/js/page.js?v=2"></script>
+    <script defer src="assets/js/themefx.js?v=2"></script>
+    <script defer src="assets/js/config.js?v=2"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=2"></script>
+    <script defer src="assets/js/auth.js?v=2"></script>
+    <script defer src="assets/js/social.js?v=2"></script>
+    <script defer src="assets/js/suggest.js?v=2"></script>
+    <script defer src="assets/js/login.js?v=2"></script>
+    <script defer src="assets/js/sohbet.js?v=2"></script>
 </head>
-<body>
-<main class="page">
+<body class="p-login">
+<script src="assets/js/layout.js?v=2"></script>
+<main class="page" id="main">
 <h1 class="sr-only" data-i18n="login_title">Giriş yap</h1>
 <div id="messages"></div>
 <div class="auth-layout" id="authBox">
-<section class="card about about-side">
-    <h2 class="about-title"><span data-i18n="about_title">WordNerd hakkında</span><span class="nerdy about-nerdy" data-anim="flick" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span></h2>
-    <p class="about-lead" data-i18n="about_intro">WordNerd, Türkçe ve İngilizce oynanabilen bir kelime tahmin oyunudur. 5 harfli gizli kelimeyi 6 denemede bulmaya çalışırsın; her tahminden sonra harflerin rengi sana ipucu verir.</p>
-
-    <div class="about-demo" aria-hidden="true">
-        <span class="tile correct">K</span><span class="tile present">A</span><span class="tile absent">L</span><span class="tile absent">E</span><span class="tile correct">M</span>
-    </div>
-    <ul class="about-legend">
-        <li><span class="dot correct"></span> <span data-i18n="about_green">Yeşil: harf kelimede var ve yeri doğru.</span></li>
-        <li><span class="dot present"></span> <span data-i18n="about_yellow">Sarı: harf kelimede var ama yeri farklı.</span></li>
-        <li><span class="dot absent"></span> <span data-i18n="about_gray">Gri: harf kelimede yok.</span></li>
-    </ul>
-
-    <h3 data-i18n="about_goal_title">Amaç</h3>
-    <p data-i18n="about_goal">Kelime dağarcığını oyun oynarken geliştirmek, iki dilde pratik yapmak ve arkadaşlarınla yarışmak. Oyun bitince kelimenin anlamı gösterilir; öğrendiğin kelimeleri tek tıkla kelime defterine ekleyip sonra tekrar edebilirsin.</p>
-
-    <h3 data-i18n="about_features_title">Neler var?</h3>
-    <ul class="about-features">
-        <li><b data-i18n="mode_daily">Günlük</b> · <span data-i18n="about_f_daily">Her gün herkes için aynı kelime, gece 00.00'da yenilenir.</span></li>
-        <li><b data-i18n="mode_unlimited">Sınırsız</b> · <span data-i18n="about_f_unlimited">İstediğin kadar oyna, her oyunda yeni kelime.</span></li>
-        <li><b data-i18n="hard_mode">Zor mod</b> · <span data-i18n="about_f_hard">Bulduğun harfleri sonraki tahminlerde kullanmak zorundasın.</span></li>
-        <li><b data-i18n="nav_timed">Zamanlı</b> · <span data-i18n="about_f_timed">1 hazır tahminden yola çıkıp kelimeyi 3 hakta bul; kullanılmayan haklar ve arka arkaya bilmek ekstra puan, ilk hakta bilene +10 sn.</span></li>
-        <li><b data-i18n="challenges">Meydan okumalar</b> · <span data-i18n="about_f_challenge">2-3 kişiyle canlı seri; rakibin tahtasını renklerle anlık görürsün.</span></li>
-        <li><b data-i18n="nav_leaderboard">Liderlik</b> · <span data-i18n="about_f_leaderboard">Günlük, sınırsız, meydan okuma ve zamanlı sıralamalar; 2 haftalık sezonlar ve ilk 3'e özel unvanlar.</span></li>
-        <li><b data-i18n="rewards">Ödüller</b> · <span data-i18n="about_f_rewards">Kolay, orta ve zor başarımlarla açılan avatar parçaları ve unvanlar.</span></li>
-        <li><b data-i18n="nav_notebook">Kelime defteri</b> · <span data-i18n="about_f_notebook">Öğrendiğin kelimeleri anlamlarıyla sakla.</span></li>
-        <li><b data-i18n="theme">Tema</b> · <span data-i18n="about_f_themes">11 tema, renk körü modu, Türkçe ve İngilizce arayüz.</span></li>
-    </ul>
-
-    <h3 data-i18n="about_dev_title">Geliştirici</h3>
-    <div class="about-dev">
-        <div>
-            <b>Emirhan Öz</b> <span class="muted">(Encorist)</span>
-            <p class="muted small" data-i18n="about_dev">İzmir Ekonomi Üniversitesi Bilgisayar Programcılığı öğrencisi. WordNerd, İnternet Programcılığı II dersinin dönem projesi olarak başladı ve geliştirilmeye devam ediyor.</p>
+<section class="welcome">
+    <p class="ab-kicker" data-i18n="ab_kicker">Türkçe + İngilizce kelime oyunu</p>
+    <h2 class="welcome-title" data-i18n="wl_title">Beş harf, altı deneme, bir kelime.</h2>
+    <div class="welcome-art">
+        <span class="nerdy welcome-nerdy" data-anim="wave" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <div class="demo-board" aria-hidden="true">
+            <div class="demo-row"><span class="tile absent" style="--n: 0">C</span><span class="tile present" style="--n: 1">R</span><span class="tile absent" style="--n: 2">A</span><span class="tile present" style="--n: 3">N</span><span class="tile present" style="--n: 4">E</span></div>
+            <div class="demo-row"><span class="tile absent" style="--n: 7">T</span><span class="tile present" style="--n: 8">R</span><span class="tile present" style="--n: 9">E</span><span class="tile present" style="--n: 10">N</span><span class="tile present" style="--n: 11">D</span></div>
+            <div class="demo-row"><span class="tile correct" style="--n: 14">N</span><span class="tile correct" style="--n: 15">E</span><span class="tile correct" style="--n: 16">R</span><span class="tile correct" style="--n: 17">D</span><span class="tile correct" style="--n: 18">Y</span></div>
         </div>
-        <a class="btn small" href="https://github.com/Emirhan-Ozz/WordNerdRevolution" target="_blank" rel="noopener">GitHub</a>
     </div>
+    <p class="lead" data-i18n="ab_lead">Her gün yeni bir kelime, arkadaşlarınla canlı düellolar, zamana karşı yarış ve oynadıkça büyüyen bir kelime defteri. Hepsi tek bir sitede, iki dilde.</p>
+    <form class="guest-form" id="guestForm">
+        <button class="btn play-now"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span data-i18n="guest_continue">Misafir olarak hemen oyna</span></button>
+        <small class="muted" data-i18n="guest_hint">Kayıt olmadan oynarsın, skorların kaydedilmez.</small>
+    </form>
+    <ul class="welcome-points">
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#calendar"/></svg><span data-i18n="wl_daily">Her gün yeni kelime</span></li>
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#infinity"/></svg><span data-i18n="mode_unlimited">Sınırsız</span></li>
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#clock"/></svg><span data-i18n="nav_timed">Zamanlı</span></li>
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#swords"/></svg><span data-i18n="wl_live">Canlı düello</span></li>
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#book"/></svg><span data-i18n="nav_notebook">Kelime defteri</span></li>
+        <li><svg class="ico" width="16" height="16" aria-hidden="true"><use href="assets/img/icons.svg#palette"/></svg><span data-i18n="wl_themes">11 tema</span></li>
+    </ul>
 </section>
 <section class="card auth">
     <nav class="tabs login-tabs">
@@ -68,36 +72,17 @@
     <div id="formMessage"></div>
     <form class="form" id="loginForm">
         <label><span data-i18n="username">Kullanıcı adı</span>
-            <input name="username" required autofocus autocomplete="username"></label>
+            <input name="username" required data-autofocus autocomplete="username"></label>
         <label><span data-i18n="password">Şifre</span>
             <input name="password" type="password" required autocomplete="current-password"></label>
-        <button class="btn primary" data-i18n="login_btn">Giriş yap</button>
+        <button class="btn primary wide" data-i18n="login_btn">Giriş yap</button>
     </form>
     <p class="muted small"><a href="forgot.html" data-i18n="forgot_link">Şifremi unuttum</a></p>
-    <div id="userOnly">
-    <p class="muted"><span data-i18n="no_account">Hesabın yok mu?</span>
+    <p class="muted" id="userOnly"><span data-i18n="no_account">Hesabın yok mu?</span>
         <a href="register.html" id="registerLink" data-i18n="register_link">Kayıt ol</a></p>
-    <form class="guest-form" id="guestForm">
-        <span class="muted" data-i18n="or">veya</span>
-        <button class="btn" data-i18n="guest_continue">Misafir olarak devam et</button>
-        <small class="muted" data-i18n="guest_hint">Kayıt olmadan oynarsın, skorların kaydedilmez.</small>
-    </form>
-    </div>
 </section>
 </div>
 </main>
-<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/layout.js"></script>
-<script src="assets/js/login.js"></script>
-<script src="assets/js/common.js"></script>
-<script src="assets/js/avatar.js"></script>
-<script src="assets/js/themefx.js"></script>
-<script src="assets/js/social.js"></script>
-<script src="assets/js/suggest.js"></script>
-<script src="assets/js/sohbet.js"></script>
+<footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 </body>
 </html>

@@ -1,23 +1,40 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="classic">
+<html lang="tr" data-theme="classic" data-title="nav_about">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Hakkında · WordNerd</title>
-    <script>
-        try {
-            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
-            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
-            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
-        } catch (e) {}
-    </script>
+    <script src="assets/js/boot.js?v=2"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WordNerd">
+    <meta property="og:title" content="WordNerd · Türkçe ve İngilizce Wordle">
+    <meta property="og:description" content="5 harfli kelimeyi 6 denemede bul. Günlük kelime, zamanlı mod, sezonlar ve canlı meydan okumalar.">
+    <meta property="og:image" content="https://emirhan-ozz.github.io/WordNerdRevolution/assets/img/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script defer src="assets/js/i18n.js?v=2"></script>
+    <script defer src="assets/js/avatar.js?v=2"></script>
+    <script defer src="assets/js/common.js?v=2"></script>
+    <script defer src="assets/js/page.js?v=2"></script>
+    <script defer src="assets/js/themefx.js?v=2"></script>
+    <script defer src="assets/js/config.js?v=2"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=2"></script>
+    <script defer src="assets/js/auth.js?v=2"></script>
+    <script defer src="assets/js/social.js?v=2"></script>
+    <script defer src="assets/js/suggest.js?v=2"></script>
+    <script defer src="assets/js/about.js?v=2"></script>
+    <script defer src="assets/js/sohbet.js?v=2"></script>
 </head>
-<body>
-<main class="page">
+<body class="p-about">
+<script src="assets/js/layout.js?v=2"></script>
+<main class="page" id="main">
 <h1 class="sr-only" data-i18n="nav_about">Hakkında</h1>
 <div id="messages"></div>
 <div class="about-page">
@@ -33,11 +50,11 @@
         </div>
     </div>
     <div class="ab-hero-art">
-        <span class="nerdy ab-nerdy" data-anim="wave" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
-        <div class="ab-board" aria-hidden="true">
-            <div><span class="tile absent">C</span><span class="tile present">R</span><span class="tile absent">A</span><span class="tile present">N</span><span class="tile present">E</span></div>
-            <div><span class="tile absent">T</span><span class="tile present">R</span><span class="tile present">E</span><span class="tile present">N</span><span class="tile present">D</span></div>
-            <div><span class="tile correct">N</span><span class="tile correct">E</span><span class="tile correct">R</span><span class="tile correct">D</span><span class="tile correct">Y</span></div>
+        <span class="nerdy ab-nerdy" data-anim="wave" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <div class="demo-board" aria-hidden="true">
+            <div class="demo-row"><span class="tile absent" style="--n: 0">C</span><span class="tile present" style="--n: 1">R</span><span class="tile absent" style="--n: 2">A</span><span class="tile present" style="--n: 3">N</span><span class="tile present" style="--n: 4">E</span></div>
+            <div class="demo-row"><span class="tile absent" style="--n: 7">T</span><span class="tile present" style="--n: 8">R</span><span class="tile present" style="--n: 9">E</span><span class="tile present" style="--n: 10">N</span><span class="tile present" style="--n: 11">D</span></div>
+            <div class="demo-row"><span class="tile correct" style="--n: 14">N</span><span class="tile correct" style="--n: 15">E</span><span class="tile correct" style="--n: 16">R</span><span class="tile correct" style="--n: 17">D</span><span class="tile correct" style="--n: 18">Y</span></div>
         </div>
     </div>
 </section>
@@ -65,21 +82,21 @@
         </li>
         <li>
             <span class="ab-step-no">3</span>
-            <div><b data-i18n="ab_step3_t">Daralt ve bul</b><p data-i18n="ab_step3">Gri harfler bir daha yazılamaz, aynı kelime iki kez denenemez. Bitince kelimenin anlamını görür, istersen deftere eklersin.</p></div>
+            <div><b data-i18n="ab_step3_t">Daralt ve bul</b><p data-i18n="ab_step3">Elediğin harfleri unutma: gri harfler klavyede soluklaşır. Bitince kelimenin anlamını görür, istersen deftere eklersin.</p></div>
         </li>
     </ol>
 </section>
 
 <section class="ab-grid">
-    <article class="card ab-feature"><span class="ab-ico">📅</span><h3 data-i18n="mode_daily">Günlük</h3><p data-i18n="about_f_daily">Her gün herkes için aynı kelime, gece 00.00'da yenilenir.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">♾️</span><h3 data-i18n="mode_unlimited">Sınırsız</h3><p data-i18n="about_f_unlimited">İstediğin kadar oyna, her oyunda yeni kelime.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">🔒</span><h3 data-i18n="hard_mode">Zor mod</h3><p data-i18n="about_f_hard">Bulduğun harfleri sonraki tahminlerde kullanmak zorundasın.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">⏱️</span><h3 data-i18n="nav_timed">Zamanlı</h3><p data-i18n="about_f_timed">1 hazır tahminden yola çıkıp kelimeyi 3 hakta bul; kullanılmayan haklar ve arka arkaya bilmek ekstra puan, ilk hakta bilene +10 sn.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">⚔️</span><h3 data-i18n="challenges">Meydan okumalar</h3><p data-i18n="about_f_challenge">2-3 kişiyle canlı seri; rakibin tahtasını renklerle anlık görürsün.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">💬</span><h3 data-i18n="nav_chat">Sohbet</h3><p data-i18n="ab_f_chat">Günün kelimesi için spoiler korumalı yorumlar ve GIF paylaşılabilen genel sohbet.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">🏆</span><h3 data-i18n="nav_leaderboard">Liderlik</h3><p data-i18n="about_f_leaderboard">Günlük, sınırsız, meydan okuma ve zamanlı sıralamalar; 2 haftalık sezonlar ve ilk 3'e özel unvanlar.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">🎖️</span><h3 data-i18n="rewards">Ödüller</h3><p data-i18n="about_f_rewards">Kolay, orta ve zor başarımlarla açılan avatar parçaları ve unvanlar.</p></article>
-    <article class="card ab-feature"><span class="ab-ico">📒</span><h3 data-i18n="nav_notebook">Kelime defteri</h3><p data-i18n="about_f_notebook">Öğrendiğin kelimeleri anlamlarıyla sakla.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#calendar"/></svg></span><h3 data-i18n="mode_daily">Günlük</h3><p data-i18n="about_f_daily">Her gün herkes için aynı kelime, gece 00.00'da yenilenir.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#infinity"/></svg></span><h3 data-i18n="mode_unlimited">Sınırsız</h3><p data-i18n="about_f_unlimited">İstediğin kadar oyna, her oyunda yeni kelime.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#lock"/></svg></span><h3 data-i18n="hard_mode">Zor mod</h3><p data-i18n="about_f_hard">Bulduğun harfleri sonraki tahminlerde kullanmak zorundasın.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#clock"/></svg></span><h3 data-i18n="nav_timed">Zamanlı</h3><p data-i18n="about_f_timed">1 hazır tahminden yola çıkıp kelimeyi 3 hakta bul; kullanılmayan haklar ve arka arkaya bilmek ekstra puan, ilk hakta bilene +10 sn.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#swords"/></svg></span><h3 data-i18n="challenges">Meydan okumalar</h3><p data-i18n="about_f_challenge">2-3 kişiyle canlı seri; rakibin tahtasını renklerle anlık görürsün.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#chat"/></svg></span><h3 data-i18n="nav_chat">Sohbet</h3><p data-i18n="ab_f_chat">Günün kelimesi için spoiler korumalı yorumlar ve GIF paylaşılabilen genel sohbet.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#trophy"/></svg></span><h3 data-i18n="nav_leaderboard">Liderlik</h3><p data-i18n="about_f_leaderboard">Günlük, sınırsız, meydan okuma ve zamanlı sıralamalar; 2 haftalık sezonlar ve ilk 3'e özel unvanlar.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#spark"/></svg></span><h3 data-i18n="rewards">Ödüller</h3><p data-i18n="about_f_rewards">Kolay, orta ve zor başarımlarla açılan avatar parçaları ve unvanlar.</p></article>
+    <article class="card ab-feature"><span class="ab-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="assets/img/icons.svg#book"/></svg></span><h3 data-i18n="nav_notebook">Kelime defteri</h3><p data-i18n="about_f_notebook">Öğrendiğin kelimeleri anlamlarıyla sakla.</p></article>
 </section>
 
 <section class="card ab-themes">
@@ -89,7 +106,7 @@
 </section>
 
 <section class="card ab-nerdy-card">
-    <span class="nerdy ab-nerdy-small" data-anim="flick" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span>
+    <span class="nerdy ab-nerdy-small" data-anim="flick" aria-hidden="true"><em class="nerdy-tile"></em></span>
     <div>
         <h2 data-i18n="ab_nerdy_title">Maskotumuz Nerdy</h2>
         <p data-i18n="ab_nerdy_text">Harf karesi gövdeli, gözlüklü Nerdy Blender'da modellendi ve canlandırıldı. Sen yazarken düşünür, doğru harfte zıplar, kazanınca sevinir; rengi de seçtiğin temaya bürünür.</p>
@@ -120,18 +137,6 @@
 
 </div>
 </main>
-<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/layout.js"></script>
-<script src="assets/js/common.js"></script>
-<script src="assets/js/avatar.js"></script>
-<script src="assets/js/themefx.js"></script>
-<script src="assets/js/social.js"></script>
-<script src="assets/js/suggest.js"></script>
-<script src="assets/js/sohbet.js"></script>
-<script src="assets/js/about.js"></script>
+<footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 </body>
 </html>

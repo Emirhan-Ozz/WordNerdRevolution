@@ -311,8 +311,12 @@
   WN.avatarColors = { SKIN, HAIR, BG };
   WN.avatarBgCss = bgCss;
 
+  /** Draws every avatar under root whose settings changed. Closed editors stay empty until they are opened. */
   WN.renderAvatars = function (root = document) {
     root.querySelectorAll('.avatar[data-avatar]').forEach(el => {
+      const key = el.dataset.avatar + (el.dataset.mood || '');
+      if (el.__drawn === key || (el.classList.contains('thumb') && el.closest('[hidden]'))) return;
+      el.__drawn = key;
       try {
         el.innerHTML = svg(JSON.parse(el.dataset.avatar), el.dataset.mood || '');
       } catch (e) { }

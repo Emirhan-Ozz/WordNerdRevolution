@@ -3,78 +3,66 @@
 (function () {
   const POLL_LIVE = 20000; // kanal açıkken yedek yoklama
   const POLL_DOWN = 3000;  // kanal kapalıyken
+  const TYPING_GAP = 150;  // "yazıyor" bilgisi en sık bu arayla gönderilir
 
-  const FLIP_STEP = 90;
-  const FLIP_TIME = 320;
-
+  /** Draws the boards of a series. The elements are kept, later calls only change what is new. */
   WN.renderChallengeBoards = function (container, data, opts = {}) {
-    const first = !container.__seen;
-    const seen = container.__seen || (container.__seen = {});
-    const now = Date.now();
-    container.innerHTML = '';
-    const head = document.createElement('div');
-    head.className = 'live-head';
-    const roundText = WN.t('round_of', { r: data.round + 1, n: data.rounds === null ? '∞' : data.rounds });
-    head.textContent = data.finished
+    const shown = data.boards.filter(b => !(opts.skipMe && b.me));
+    const shape = [data.max, data.length].concat(shown.map(b => b.name)).join('|');
+    let view = container.__view;
+    if (!view || view.shape !== shape) view = container.__view = buildBoards(container, data, shown, shape);
+
+    view.head.textContent = data.finished
       ? (data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'))
-      : roundText;
-    if (data.finished) head.classList.add('done');
-    container.appendChild(head);
+      : WN.t('round_of', { r: data.round + 1, n: data.rounds === null ? '∞' : data.rounds });
+    view.head.classList.toggle('done', !!data.finished);
 
-    const grid = document.createElement('div');
-    grid.className = 'live-grid';
-    data.boards.forEach(b => {
-      if (opts.skipMe && b.me) return;
-      const card = document.createElement('div');
-      card.className = 'rival' + (b.me ? ' me' : '') + (data.winner === b.name ? ' winner' : '');
-
-      const top = document.createElement('div');
-      top.className = 'rival-head';
-      const av = document.createElement('span');
-      av.className = 'avatar';
-      av.style.width = av.style.height = '28px';
-      av.dataset.avatar = JSON.stringify(b.avatar);
-      const nm = document.createElement('b');
-      nm.textContent = '@' + b.name;
-      const wins = document.createElement('span');
-      wins.className = 'badge';
-      wins.textContent = b.wins;
-      wins.title = WN.t('ch_round_wins');
-      top.append(av, nm, wins);
-
-      const board = document.createElement('div');
-      board.className = 'rival-board';
-      board.style.setProperty('--cols', data.length);
-      const prev = seen[b.name];
-      let flip = prev && prev.round === data.round ? prev.flip : null;
-      const known = prev && prev.round === data.round ? prev.rows : 0;
-      if (!first && b.rows.length > known) flip = { from: known, at: now };
-      if (flip && now - flip.at > data.length * FLIP_STEP + FLIP_TIME) flip = null;
-      seen[b.name] = { round: data.round, rows: b.rows.length, flip };
-      for (let r = 0; r < data.max; r++) {
-        for (let c = 0; c < data.length; c++) {
-          const sq = document.createElement('i');
-          const mark = b.rows[r] ? b.rows[r][c] : '';
-          const typing = r === b.rows.length && c < (b.typing || 0);
-          sq.className = 'rb-sq ' + mark + (typing ? ' typing' : '');
-          if (flip && mark && r >= flip.from) {
-            sq.classList.add('reveal');
-            sq.style.animationDelay = (c * FLIP_STEP - (now - flip.at)) + 'ms';
-          }
-          board.appendChild(sq);
-        }
-      }
-
-      const st = document.createElement('small');
-      st.className = 'rival-status st-' + b.status;
-      st.textContent = WN.t('rv_' + b.status, { n: b.attempts, m: data.max });
-
-      card.append(top, board, st);
-      grid.appendChild(card);
+    shown.forEach((b, i) => {
+      const v = view.cards[i];
+      v.card.className = 'rival' + (b.me ? ' me' : '') + (data.winner === b.name ? ' winner' : '') + (b.typing ? ' busy' : '');
+      v.wins.textContent = b.wins;
+      v.wins.title = WN.t('ch_round_wins');
+      const fresh = v.round === data.round ? v.rows : v.round === null ? b.rows.length : 0;
+      v.squares.forEach((sq, n) => {
+        const r = Math.floor(n / data.length), c = n % data.length;
+        const mark = b.rows[r] ? b.rows[r][c] : '';
+        const flips = mark && (r >= fresh || (sq.classList.contains('reveal') && v.round === data.round));
+        const cls = 'rb-sq ' + mark + (r === b.rows.length && c < (b.typing || 0) ? ' typing' : '') + (flips ? ' reveal' : '');
+        if (sq.className !== cls) sq.className = cls;
+      });
+      v.round = data.round;
+      v.rows = b.rows.length;
+      v.status.className = 'rival-status st-' + b.status;
+      v.status.textContent = WN.t('rv_' + b.status, { n: b.attempts, m: data.max });
     });
-    container.appendChild(grid);
-    if (WN.renderAvatars) WN.renderAvatars(container);
   };
+
+  function buildBoards(container, data, shown, shape) {
+    const make = (tag, cls) => { const el = document.createElement(tag); el.className = cls; return el; };
+    const head = make('div', 'live-head'), grid = make('div', 'live-grid');
+    const cards = shown.map(b => {
+      const card = make('div', 'rival'), top = make('div', 'rival-head'), board = make('div', 'rival-board');
+      const av = make('span', 'avatar'), name = make('b', ''), wins = make('span', 'badge'), status = make('small', 'rival-status');
+      av.style.width = av.style.height = '30px';
+      av.dataset.avatar = JSON.stringify(b.avatar);
+      name.textContent = '@' + b.name;
+      name.title = '@' + b.name;
+      board.style.setProperty('--cols', data.length);
+      const squares = Array.from({ length: data.max * data.length }, (_, n) => {
+        const sq = make('i', 'rb-sq');
+        sq.style.setProperty('--i', n % data.length);
+        return sq;
+      });
+      board.append(...squares);
+      top.append(av, name, wins);
+      card.append(top, board, status);
+      return { card, wins, squares, status, round: null, rows: 0 };
+    });
+    grid.append(...cards.map(c => c.card));
+    container.replaceChildren(head, grid);
+    WN.renderAvatars(container);
+    return { shape, head, cards };
+  }
 
   // onData(data): veri değişince ya da rakip yazınca çağrılır. getRound() null ise sunucu turu seçer ve tur tablosunu da verir.
   WN.watchChallenge = function (id, getRound, onData) {
@@ -128,9 +116,20 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
     refresh();
+    let sent = { key: '', at: 0, timer: null };
     return {
       refresh,
-      typing: (round, row, n) => { if (live) channel.send({ type: 'broadcast', event: 'typing', payload: { name: WN.me.username, round, row, n } }); },
+      typing(round, row, n) {
+        const key = [round, row, n].join(':');
+        clearTimeout(sent.timer);
+        if (key === sent.key) return;
+        sent.timer = setTimeout(() => {
+          if (!live) return;
+          sent.key = key;
+          sent.at = Date.now();
+          channel.send({ type: 'broadcast', event: 'typing', payload: { name: WN.me.username, round, row, n } });
+        }, Math.max(0, TYPING_GAP - (Date.now() - sent.at)));
+      },
     };
   };
 
@@ -146,17 +145,21 @@
   let last = null;
   let drawn = '';
 
-  const t = (key, params) => `<span data-i18n="${key}"${params ? ` data-i18n-params="${esc(JSON.stringify(params))}"` : ''}></span>`;
-  const avatar = (a, mood) => `<span class="avatar" style="width:48px;height:48px" data-avatar="${esc(JSON.stringify(a))}"${mood ? ` data-mood="${mood}"` : ''}></span>`;
-  const profile = name => 'profile.html?u=' + encodeURIComponent(name);
-  const button = (action, key, cls) => `<button type="button" class="btn ${cls}" data-action="${action}" data-i18n="${key}"></button>`;
-  const CONFIRM = { cancel: 'confirm_cancel_challenge', forfeit: 'confirm_forfeit', end: 'confirm_end_series' };
+  const t = WN.text;
+  // Geri alınamayan işlemler önce sorulur: [metin, başlık, düğme, parametreler]
+  const CONFIRM = {
+    decline: d => ['confirm_decline', 'decline_title', 'decline', { u: d.creator }],
+    cancel: d => ['confirm_cancel_challenge', 'cancel_title', 'delete', { p: d.boards.concat(d.invited).map(p => '@' + p.name).join(', ') }],
+    forfeit: () => ['confirm_forfeit', 'forfeit_title', 'forfeit_ok', {}],
+    end: d => ['confirm_end_series', 'end_title', 'end_series', { s: d.boards.map(b => b.wins).join(' - ') }],
+  };
+  const button = (action, key, cls, icon) => `<button type="button" class="btn ${cls}" data-action="${action}">${WN.icon(icon)}<span class="bl" data-i18n="${key}"></span></button>`;
 
   function scoreCard(b, d) {
     const win = d.winner === b.name;
     const tag = b.guest ? 'div' : 'a';
-    return `<${tag} class="score-card ${b.me ? 'me' : ''} ${win ? 'winner' : ''}"${b.guest ? '' : ` href="${profile(b.name)}"`}>
-      ${avatar(b.avatar, win ? 'happy' : '')}<b>@${esc(b.name)}</b><span class="score-num">${b.wins}</span>
+    return `<${tag} class="score-card ${b.me ? 'me' : ''} ${win ? 'winner' : ''}"${b.guest ? '' : ` href="${WN.profileUrl(b.name)}"`}>
+      ${WN.avatarTag(b.avatar, 48, win ? 'happy' : '')}<b>@${esc(b.name)}</b><span class="score-num">${b.wins}</span>
       ${b.forfeited ? '<small class="forfeit-tag" data-i18n="rival_forfeited"></small>' : `<small class="muted">${b.played} <span data-i18n="rounds_played"></span></small>`}</${tag}>`;
   }
 
@@ -182,22 +185,22 @@
     const waiting = d.state === 'waiting';
     root.innerHTML = `<section class="card"><div class="card-head"><div>
         <h2><span class="badge accent">${d.format === 'endless' ? '∞' : d.format.toUpperCase()}</span> <span data-i18n="fmt_title_${d.format}"></span></h2>
-        <p class="muted small">${t('challenge_by')}: <a href="${profile(d.creator)}">@${esc(d.creator)}</a> · ${d.lang === 'tr' ? 'Türkçe' : 'English'}
-          · ${d.size} ${t('players')}${d.hard ? ' · ' + t('hard_mode') : ''} · ${d.created}</p></div>
+        <p class="muted small">${t('challenge_by')}: <a href="${WN.profileUrl(d.creator)}">@${esc(d.creator)}</a> · ${d.lang === 'tr' ? 'Türkçe' : 'English'}
+          · ${d.size} ${t('players')}${d.hard ? ' · ' + t('hard_mode') : ''} · ${WN.day(d.created)}</p></div>
         <span class="ch-status st-${d.status[0]}" data-i18n="${d.status[0]}" data-i18n-params="${esc(JSON.stringify(d.status[1]))}"></span></div>
       <div class="scoreboard">${d.boards.map(b => scoreCard(b, d)).join('')}
-        ${d.invited.map(p => `<div class="score-card pending">${avatar(p.avatar)}<b>@${esc(p.name)}</b><small class="muted" data-i18n="invited"></small></div>`).join('')}
+        ${d.invited.map(p => `<div class="score-card pending">${WN.avatarTag(p.avatar, 48)}<b>@${esc(p.name)}</b><small class="muted" data-i18n="invited"></small></div>`).join('')}
         ${'<div class="score-card slot"><span class="slot-plus" aria-hidden="true">+</span><small class="muted" data-i18n="ch_open_slot"></small></div>'.repeat(d.finished ? 0 : d.open)}</div>
       <div id="liveSlot"></div>
       ${waiting ? '<p class="muted small live-wait" data-i18n="ch_wait_live"></p>' : ''}
       <div class="ch-buttons">
-        ${d.can_join ? button('join', 'join_challenge', 'primary') + (d.invited_me ? button('decline', 'decline', 'ghost') : '') : ''}
-        ${d.next !== null ? `<a class="btn primary" href="index.html?challenge=${d.id}" data-i18n="play_round" data-i18n-params="${esc(JSON.stringify({ r: d.next + 1 }))}"></a>` : ''}
-        ${d.mine && waiting ? button('cancel', 'cancel_challenge', 'danger') : ''}
-        ${d.player && d.ready && !d.forfeited ? button('forfeit', 'forfeit_challenge', 'danger') : ''}
-        ${d.format === 'endless' && d.player && !d.finished ? button('end', 'end_series', '') : ''}</div>
+        ${d.can_join ? button('join', 'join_challenge', 'primary', 'swords') + (d.invited_me ? button('decline', 'decline', 'ghost', 'close') : '') : ''}
+        ${d.next !== null ? `<a class="btn primary" href="index.html?challenge=${d.id}">${WN.icon('play')}<span class="bl" data-i18n="play_round" data-i18n-params="${esc(JSON.stringify({ r: d.next + 1 }))}"></span></a>` : ''}
+        ${d.mine && waiting ? button('cancel', 'cancel_challenge', 'danger', 'trash') : ''}
+        ${d.player && d.ready && !d.forfeited && !d.finished ? button('forfeit', 'forfeit_challenge', 'danger', 'flag') : ''}
+        ${d.format === 'endless' && d.player && !d.finished ? button('end', 'end_series', '', 'flag') : ''}</div>
       ${waiting ? `<div class="challenge-share"><input type="text" readonly value="${esc(new URL('challenge.html?id=' + d.id, location.href).href)}" aria-label="${esc(WN.t('copy_link'))}">
-        <button type="button" class="btn small" id="copyChallengeBtn" data-i18n="copy_link"></button></div>` : ''}
+        <button type="button" class="btn small" id="copyChallengeBtn">${WN.icon('copy', 16)}<span class="bl" data-i18n="copy_link"></span></button></div>` : ''}
       <p class="muted small" data-i18n="${d.format === 'endless' ? 'rules_endless' : 'rules_bo'}" data-i18n-params="${esc(JSON.stringify({ n: d.rounds }))}"></p>
       ${roundsTable(d)}</section>`;
     document.getElementById('liveSlot').replaceWith(live);
@@ -206,23 +209,23 @@
       const input = copyBtn.previousElementSibling;
       input.select();
       try { await navigator.clipboard.writeText(input.value); } catch (e) { document.execCommand('copy'); }
-      copyBtn.textContent = WN.t('copied');
+      const label = copyBtn.querySelector('.bl');
+      label.textContent = WN.t('copied');
+      setTimeout(() => { label.textContent = WN.t('copy_link'); }, 1800);
     });
-    WN.applyI18n();
-    WN.renderAvatars(root);
+    WN.paint(root);
   }
 
   const watch = WN.watchChallenge(id, () => null, d => {
     if (!d.ok) {
       last = null;
-      root.innerHTML = `<section class="card"><h2 data-i18n="challenge_title"></h2><p class="muted" data-i18n="${d.error}"></p>
-        <a class="btn" href="challenges.html" data-i18n="challenges"></a></section>`;
-      WN.applyI18n();
+      root.innerHTML = `<section class="card"><h2 data-i18n="challenge_title"></h2>${WN.emptyNote(d.error, ['challenges.html', 'challenges', 'swords'], 'sad')}</section>`;
+      WN.paint(root);
       return;
     }
     // Seri beklerken doldu: doğrudan oyuna geç.
     if (last && last.state === 'waiting' && d.ready && d.player && d.next !== null) {
-      location.href = 'index.html?challenge=' + d.id;
+      WN.go('index.html?challenge=' + d.id);
       return;
     }
     last = d;
@@ -235,13 +238,17 @@
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;
-    if (CONFIRM[action] && !confirm(WN.t(CONFIRM[action]))) return;
+    if (CONFIRM[action]) {
+      if (!last) return;
+      const [text, title, ok, params] = CONFIRM[action](last);
+      if (!await WN.confirm({ title: WN.t(title, params), text: WN.t(text, params), ok: WN.t(ok), danger: true })) return;
+    }
     btn.disabled = true;
     try {
       const res = await WN.rpc('challenge_action', { challenge_id: id, action });
       if (!res) return;
-      if (res.ok && (action === 'cancel' || action === 'decline')) { location.href = 'challenges.html'; return; }
-      if (res.ok && res.ready) { location.href = 'index.html?challenge=' + id; return; }
+      if (res.ok && (action === 'cancel' || action === 'decline')) { WN.go('challenges.html'); return; }
+      if (res.ok && res.ready) { WN.go('index.html?challenge=' + id); return; }
       WN.show(messages, res.ok ? null : res.error);
       watch.refresh();
     } catch (err) {

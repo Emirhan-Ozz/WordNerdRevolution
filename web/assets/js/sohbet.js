@@ -16,7 +16,7 @@
     <form class="chat-form" data-el="form" autocomplete="off">
       <p class="chat-note muted small" data-el="note" role="status" hidden></p>
       <div class="chat-gif-preview" data-el="gifPreview" hidden><img alt="GIF" data-el="gifPreviewImg">
-        <button type="button" class="btn small ghost" data-el="gifClear" aria-label="GIF'i kaldır">✕</button></div>
+        <button type="button" class="btn small ghost" data-el="gifClear" aria-label="GIF'i kaldır" data-i18n-aria="chat_gif_remove">${WN.icon('close', 14)}</button></div>
       <div class="chat-gif-panel" data-el="gifPanel" hidden>
         <input type="text" data-el="gifInput" data-i18n-placeholder="chat_gif_placeholder">
         <div class="gif-results" data-el="gifResults"></div>
@@ -38,7 +38,7 @@
   const note = $('note'), sendBtn = $('send'), spoilerBox = $('spoiler');
   const gifBtn = $('gifBtn'), gifPanel = $('gifPanel'), gifInput = $('gifInput'), gifResults = $('gifResults');
   const gifPreview = $('gifPreview'), gifPreviewImg = $('gifPreviewImg');
-  const revealKey = () => 'wn_chat_reveal_' + lang + '_' + new Date().toISOString().slice(0, 10);
+  const revealKey = () => 'wn_chat_reveal_' + lang + '_' + new Date().toLocaleDateString('sv');
   const revealed = () => { try { return sessionStorage.getItem(revealKey()) === '1'; } catch (e) { return false; } };
   const roomName = () => (room === 'daily' ? 'daily:' + lang : 'general');
 
@@ -68,10 +68,10 @@
     el.dataset.id = m.id;
     const href = /^guest/i.test(m.u) ? '#' : WN.profileUrl(m.u);
     el.innerHTML =
-      `<a class="chat-av" href="${href}"><span class="avatar" style="width:34px;height:34px" data-avatar="${esc(JSON.stringify(m.avatar))}"></span></a>` +
+      `<a class="chat-av" href="${href}">${WN.avatarTag(m.avatar, 34)}</a>` +
       `<div class="chat-bubble">` +
         `<div class="chat-meta"><a href="${href}">@${esc(m.u)}</a><time>${fmtTime(m.at)}</time>` +
-          (m.del ? `<button type="button" class="chat-del" title="${esc(WN.t('chat_delete'))}" aria-label="${esc(WN.t('chat_delete'))}">✕</button>` : '') +
+          (m.del ? `<button type="button" class="chat-del" title="${esc(WN.t('chat_delete'))}" aria-label="${esc(WN.t('chat_delete'))}">${WN.icon('close', 13)}</button>` : '') +
         `</div>` +
         `<div class="chat-body${m.sp ? ' spoiler' : ''}" ${m.sp ? 'tabindex="0" role="button"' : ''}>` +
           (m.sp ? `<span class="spoiler-tag">${esc(WN.t('chat_spoiler_click'))}</span>` : '') +
@@ -103,7 +103,7 @@
       last = Math.max(last, m.id);
     });
     list.querySelector('.chat-empty')?.remove();
-    if (window.WN && WN.renderAvatars) WN.renderAvatars(list);
+    WN.renderAvatars(list);
     if (stick) list.scrollTop = list.scrollHeight;
     stick = false;
   }
@@ -151,7 +151,8 @@
   }
 
   async function remove(id, el) {
-    if (!confirm(WN.t('chat_delete_confirm'))) return;
+    const said = (el.querySelector('.chat-body p') || {}).textContent || 'GIF';
+    if (!await WN.confirm({ title: WN.t('chat_delete_confirm'), text: '“' + (said.length > 90 ? said.slice(0, 90) + '…' : said) + '”', ok: WN.t('delete'), danger: true })) return;
     const data = await WN.rpc('chat_delete', { message_id: id }).catch(() => null);
     if (data && data.ok) { el.remove(); conn?.refresh(); } else toast(WN.t(data ? data.error : 'err_network'));
   }
@@ -295,7 +296,7 @@
         <a href="sohbet.html?room=daily&lang=${lang}" class="${room === 'daily' ? 'active' : ''}" data-i18n="chat_daily"></a>
         <a href="sohbet.html?room=general" class="${room === 'general' ? 'active' : ''}" data-i18n="chat_general"></a></nav></div>
       ${room === 'daily' ? `<div class="chat-sub"><p class="muted small" data-i18n="chat_daily_hint"></p><div class="seg chat-lang" role="group">${seg('tr')}${seg('en')}</div></div>` : ''}${UI}`;
-    WN.applyI18n();
+    WN.paint(page);
     WN.chat(page).start();
     return;
   }
@@ -306,17 +307,16 @@
       <div class="cw-head">
         <select data-el="room" aria-label="Oda" data-i18n-title="chat_room"><option value="general" data-i18n="chat_general"></option>
           <option value="daily:tr" data-i18n="chat_daily_tr"></option><option value="daily:en" data-i18n="chat_daily_en"></option></select>
-        <a class="cw-icon cw-expand" href="sohbet.html?room=general" data-i18n-title="chat_open_page" aria-label="Sohbet sayfasında aç"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <button type="button" class="cw-icon cw-close" data-i18n-title="close" aria-label="Kapat">✕</button>
+        <a class="cw-icon cw-expand" href="sohbet.html?room=general" data-i18n-title="chat_open_page" aria-label="Sohbet sayfasında aç">${WN.icon('expand', 16)}</a>
+        <button type="button" class="cw-icon cw-close" data-i18n-title="close" aria-label="Kapat">${WN.icon('close', 16)}</button>
       </div>
       <div class="chat-ui cw-body" data-room="general" data-lang="tr">${UI}</div>
     </div>
-    <button type="button" class="cw-launch" aria-expanded="false" data-i18n-title="nav_chat"><span class="cw-bubble" aria-hidden="true">💬</span><span class="cw-label" data-i18n="nav_chat"></span></button>
+    <button type="button" class="cw-launch" aria-expanded="false" data-i18n-title="nav_chat">${WN.icon('chat', 20)}<span class="cw-label" data-i18n="nav_chat"></span></button>
   </aside>`);
-  WN.applyI18n();
-  const widget = document.getElementById('chatWidget');
+  const widget = WN.paint(document.getElementById('chatWidget'));
   const ui = widget.querySelector('.chat-ui');
-    const chat = WN.chat(ui);
+  const chat = WN.chat(ui);
   const roomSel = widget.querySelector('[data-el="room"]');
   const expand = widget.querySelector('.cw-expand');
   const syncExpand = () => {
@@ -342,6 +342,8 @@
     if (saved && [...roomSel.options].some(o => o.value === saved)) { roomSel.value = saved; const [r, l] = saved.split(':'); chat.setRoom(r, l || 'tr'); }
   } catch (e) {}
   syncExpand();
-  try { if (sessionStorage.getItem('wn_cw_open') === '1') setOpen(true); } catch (e) {}
+  // Açık bırakılan pencere, içeriğin yanında boş yer varsa sonraki sayfada da açık gelir.
+  const roomy = window.innerWidth - (document.body.classList.contains('page-play') ? 640 : 990) >= 800;
+  try { if (roomy && sessionStorage.getItem('wn_cw_open') === '1') setOpen(true); } catch (e) {}
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && widget.classList.contains('open')) setOpen(false); });
 })();

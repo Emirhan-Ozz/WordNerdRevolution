@@ -1,23 +1,40 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="classic">
+<html lang="tr" data-theme="classic" data-title="settings" data-need>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Ayarlar · WordNerd</title>
-    <script>
-        try {
-            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
-            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
-            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
-        } catch (e) {}
-    </script>
+    <script src="assets/js/boot.js?v=2"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WordNerd">
+    <meta property="og:title" content="WordNerd · Türkçe ve İngilizce Wordle">
+    <meta property="og:description" content="5 harfli kelimeyi 6 denemede bul. Günlük kelime, zamanlı mod, sezonlar ve canlı meydan okumalar.">
+    <meta property="og:image" content="https://emirhan-ozz.github.io/WordNerdRevolution/assets/img/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script defer src="assets/js/i18n.js?v=2"></script>
+    <script defer src="assets/js/avatar.js?v=2"></script>
+    <script defer src="assets/js/common.js?v=2"></script>
+    <script defer src="assets/js/page.js?v=2"></script>
+    <script defer src="assets/js/themefx.js?v=2"></script>
+    <script defer src="assets/js/config.js?v=2"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=2"></script>
+    <script defer src="assets/js/auth.js?v=2"></script>
+    <script defer src="assets/js/social.js?v=2"></script>
+    <script defer src="assets/js/suggest.js?v=2"></script>
+    <script defer src="assets/js/settings.js?v=2"></script>
+    <script defer src="assets/js/sohbet.js?v=2"></script>
 </head>
-<body>
-<main class="page">
+<body class="p-settings">
+<script src="assets/js/layout.js?v=2"></script>
+<main class="page" id="main">
 <h1 class="sr-only" data-i18n="settings">Ayarlar</h1>
 <div id="messages"></div>
 <section class="card auth" id="demoBox" hidden>
@@ -28,59 +45,65 @@
 <aside class="card settings-nav">
     <h2 data-i18n="settings">Ayarlar</h2>
     <p class="muted" data-i18n="settings_intro">Hesabınla ilgili her şey burada. Bir bölüme gitmek için listeden seç.</p>
-    <nav>
+    <nav aria-label="Ayarlar">
+        <a href="#prefs"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#gear"/></svg><span data-i18n="prefs_title">Tercihler</span></a>
         <small data-i18n="settings_account">Hesap</small>
-        <a href="#username" data-not-admin>👤 <span data-i18n="change_username">Kullanıcı adını değiştir</span></a>
-        <a href="profile.html">🎨 <span data-i18n="edit_avatar">Avatarı düzenle</span></a>
+        <a href="#username" data-not-admin><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#user"/></svg><span data-i18n="change_username">Kullanıcı adını değiştir</span></a>
+        <a href="profile.html"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#palette"/></svg><span data-i18n="edit_avatar">Avatarı düzenle</span></a>
         <small data-i18n="settings_security">Güvenlik</small>
-        <a href="#password">🔑 <span data-i18n="change_password">Şifre değiştir</span></a>
-        <a href="#recovery">🛟 <span data-i18n="recovery_title">Kurtarma kodu</span></a>
-        <a href="#sessions">💻 <span data-i18n="sessions_title">Diğer cihazlar</span></a>
+        <a href="#password"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#key"/></svg><span data-i18n="change_password">Şifre değiştir</span></a>
+        <a href="#recovery"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#life"/></svg><span data-i18n="recovery_title">Kurtarma kodu</span></a>
+        <a href="#sessions"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#laptop"/></svg><span data-i18n="sessions_title">Diğer cihazlar</span></a>
         <small data-i18n="settings_danger" data-not-admin>Tehlikeli bölge</small>
-        <a class="danger" href="#delete" data-not-admin>🗑️ <span data-i18n="delete_account">Hesabı sil</span></a>
+        <a class="danger" href="#delete" data-not-admin><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#trash"/></svg><span data-i18n="delete_account">Hesabı sil</span></a>
     </nav>
 </aside>
 <div class="settings-grid">
-<section id="username" class="card" data-not-admin="">
-    <h2><span class="s-ico" aria-hidden="true">👤</span><span data-i18n="change_username">Kullanıcı adını değiştir</span></h2>
+<section id="prefs" class="card wide">
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#gear"/></svg></span><span data-i18n="prefs_title">Tercihler</span></h2>
+    <p class="muted small" data-i18n="prefs_hint">Bu tercihler hesabında değil, bu tarayıcıda saklanır ve hemen geçerli olur.</p>
+    <div class="pref-list" id="prefList"></div>
+</section>
+<section id="username" class="card" data-not-admin>
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#user"/></svg></span><span data-i18n="change_username">Kullanıcı adını değiştir</span></h2>
     <p class="muted small"><span data-i18n="current_username">Şu anki kullanıcı adın</span>: <b id="myName"></b></p>
-    <form class="form" data-action="username">
+    <form class="form" data-action="username" data-guard>
         <label><span data-i18n="new_username">Yeni kullanıcı adı</span>
             <input name="username" data-username required pattern="[A-Za-z0-9_]{3,20}" maxlength="20" autocomplete="username">
             <small class="muted" data-i18n="username_hint">3-20 karakter: İngilizce harf, rakam, alt çizgi (_). Boşluk ve Türkçe karakter (ç, ğ, ı, ö, ş, ü) kullanılamaz.</small></label>
         <label><span data-i18n="current_password">Mevcut şifre</span>
-            <input name="current" type="password" required autocomplete="current-password"></label>
+            <input type="password" name="current" required autocomplete="current-password"></label>
         <button class="btn primary" data-i18n="save">Kaydet</button>
     </form>
 </section>
 
 <section id="password" class="card">
-    <h2><span class="s-ico" aria-hidden="true">🔑</span><span data-i18n="change_password">Şifre değiştir</span></h2>
-    <form class="form" data-action="password">
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#key"/></svg></span><span data-i18n="change_password">Şifre değiştir</span></h2>
+    <form class="form" data-action="password" data-guard>
         <label><span data-i18n="current_password">Mevcut şifre</span>
-            <input name="current" type="password" required autocomplete="current-password"></label>
+            <input type="password" name="current" required autocomplete="current-password"></label>
         <label><span data-i18n="new_password">Yeni şifre</span>
-            <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+            <input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
         <label><span data-i18n="password_again">Şifre (tekrar)</span>
-            <input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+            <input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
         <button class="btn primary" data-i18n="save">Kaydet</button>
     </form>
 </section>
 
 <section id="recovery" class="card">
-    <h2><span class="s-ico" aria-hidden="true">🛟</span><span data-i18n="recovery_title">Kurtarma kodu</span></h2>
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#life"/></svg></span><span data-i18n="recovery_title">Kurtarma kodu</span></h2>
     <p class="muted" data-i18n="recovery_hint">Şifreni unutursan "Şifremi unuttum" sayfasında bu kodla yeni şifre belirlersin. Yeni kod oluşturunca eski kod geçersiz olur.</p>
-    <form class="form" data-action="recovery">
+    <form class="form" data-action="recovery" data-guard data-confirm="confirm_recovery" data-confirm-title="recovery_new_title" data-confirm-ok="recovery_new_ok" data-confirm-soft>
         <label><span data-i18n="current_password">Mevcut şifre</span>
-            <input name="current" type="password" required autocomplete="current-password"></label>
+            <input type="password" name="current" required autocomplete="current-password"></label>
         <button class="btn" data-i18n="recovery_new_btn">Yeni kurtarma kodu oluştur</button>
     </form>
 </section>
 
 <section id="sessions" class="card">
-    <h2><span class="s-ico" aria-hidden="true">💻</span><span data-i18n="sessions_title">Diğer cihazlar</span></h2>
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#laptop"/></svg></span><span data-i18n="sessions_title">Diğer cihazlar</span></h2>
     <p class="muted" data-i18n="sessions_hint">Hesabın başka bir telefonda veya bilgisayarda açık kaldıysa oradan çıkış yaptırır. Bu cihazda girişin açık kalır. Şifreni değiştirdiğinde de diğer cihazlardan otomatik çıkış yapılır.</p>
-    <form class="form" data-action="sessions">
+    <form class="form" data-action="sessions" data-confirm="confirm_sessions" data-confirm-title="sessions_btn" data-confirm-ok="sessions_ok">
         <button class="btn" data-i18n="sessions_btn">Diğer cihazlardan çıkış yap</button>
     </form>
 </section>
@@ -88,30 +111,19 @@
 <section class="card wide" id="adminHint" hidden>
     <p class="muted" data-i18n="admin_settings_hint">Yönetici hesabının adı değiştirilemez ve hesap silinemez. Şifresini buradan değiştirebilirsin.</p>
 </section>
-<section id="delete" class="card wide danger-zone" data-not-admin="">
-    <h2><span class="s-ico" aria-hidden="true">🗑️</span><span data-i18n="delete_account">Hesabı sil</span></h2>
+
+<section id="delete" class="card wide danger-zone" data-not-admin>
+    <h2><span class="s-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#trash"/></svg></span><span data-i18n="delete_account">Hesabı sil</span></h2>
     <p class="muted" data-i18n="delete_account_hint">Hesabın, skorların, takiplerin, bildirimlerin ve meydan okumaların kalıcı olarak silinir.</p>
-    <form class="form" data-action="delete">
+    <form class="form" data-action="delete" data-confirm="confirm_delete_account" data-confirm-title="delete_account_title" id="deleteForm">
         <label><span data-i18n="current_password">Mevcut şifre</span>
-            <input name="current" type="password" required autocomplete="current-password"></label>
+            <input type="password" name="current" required autocomplete="current-password"></label>
         <button class="btn danger" data-i18n="delete_account">Hesabı sil</button>
     </form>
 </section>
 </div>
 </div>
 </main>
-<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/layout.js"></script>
-<script src="assets/js/settings.js"></script>
-<script src="assets/js/common.js"></script>
-<script src="assets/js/avatar.js"></script>
-<script src="assets/js/themefx.js"></script>
-<script src="assets/js/social.js"></script>
-<script src="assets/js/suggest.js"></script>
-<script src="assets/js/sohbet.js"></script>
+<footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 </body>
 </html>

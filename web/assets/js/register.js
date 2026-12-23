@@ -1,3 +1,4 @@
+// Kayıt; başarılı olunca kurtarma kodu bir sonraki sayfada bir kez gösterilir.
 (function () {
   if (WN.alreadyIn('register.html')) return;
   const message = document.getElementById('formMessage');
@@ -12,6 +13,6 @@
     WN.flash({ key: 'msg_registered', code: res.code });
     const error = await WN.signIn(f.username, f.password);
     if (error) WN.flash({ key: error, type: 'error', code: res.code });
-    location.href = error ? 'login.html' : WN.landing();
+    WN.go(error ? 'login.html' : WN.landing());
   });
 })();

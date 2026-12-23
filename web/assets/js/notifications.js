@@ -9,9 +9,8 @@
     root.innerHTML = d.items.length ? `<ul class="user-list notif-list">${d.items.map(n => {
       const v = WN.notification(n, 36);
       return `<li class="${n.read ? '' : 'unread'}"><a class="player" href="${v.href}">${v.avatar}${v.text}</a><small class="muted">${v.day}.${v.year} ${v.time}</small></li>`;
-    }).join('')}</ul>` : '<p class="muted" data-i18n="no_notifications"></p>';
-    WN.applyI18n();
-    WN.renderAvatars(root);
+    }).join('')}</ul>` : WN.emptyNote('no_notifications', ['challenges.html', 'nav_challenges', 'swords']);
+    WN.paint(root);
   };
   const run = () => load().catch(() => WN.show(document.getElementById('messages'), 'err_network'));
   document.addEventListener('wn:notified', run);

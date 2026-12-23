@@ -31,7 +31,7 @@ Bugünkü uygulama 23 sayfa PHP, 8 API ucu, 21 `includes/` modülü (yaklaşık 
 | `login_attempts.json` | giriş denemesi kilidi | gerek yok, Supabase Auth hız sınırı |
 | `words/words_{tr,en}_5.json` | kelime listeleri | `words` (gizli) + istemcide geçerli kelime listesi |
 
-Korunması gereken davranışlar: zor mod kuralları, olmayan harf ve tekrar kelime engeli (`repeat_rule_error`), yasaklı kelime filtresi, günlük ve zamanlı puanlama, meydan okumadan çekilme ve seri hesabı (`challenge_series`), sezonlar (S0 test sezonu, başlangıç 2026-12-28), ödüller ve avatarlar, sohbet kuralları (2 sn bekleme, 400 karakter, kelime geçerse otomatik spoiler, günlüğü çözmeden yazamama), bildirimler, yönetim paneli ve yedekleme.
+Korunması gereken davranışlar: zor mod kuralları, tekrar kelime engeli (`repeat_rule_error`; olmayan harf engeli kalktı, isteyen ayarlardan kendi tarayıcısında açar), yasaklı kelime filtresi, günlük ve zamanlı puanlama, meydan okumadan çekilme ve seri hesabı (`challenge_series`), sezonlar (S0 test sezonu, başlangıç 2026-12-28), ödüller ve avatarlar, sohbet kuralları (2 sn bekleme, 400 karakter, kelime geçerse otomatik spoiler, günlüğü çözmeden yazamama), bildirimler, yönetim paneli ve yedekleme.
 
 ## Hedef mimari ve güvenlik ilkeleri
 

@@ -1,390 +1,257 @@
+// Oyun sayfası: günlük, sınırsız ve düello turları.
 (function () {
   if (!WN.requireLogin()) return;
-  const ALPHABET = {
-    tr: 'abcçdefgğhıijklmnoöprsştuüvyz',
-    en: 'abcdefghijklmnopqrstuvwxyz',
-  };
-  const KEYBOARD = {
-    tr: ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'],
-    en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-  };
-  const EMOJI = { correct: '🟩', present: '🟨', absent: '⬜' };
-
   const $ = id => document.getElementById(id);
-  const board = $('board'), keyboard = $('keyboard'), toast = $('toast'), sub = $('gameSub');
+  const board = $('board'), keyboard = $('keyboard'), sub = $('gameSub');
   const dialog = $('resultDialog');
-  if (!WN.isMember()) { $('profileBtn').remove(); $('noteBtn').remove(); }
+  const guest = !WN.isMember();
+  $(guest ? 'noteBtn' : 'registerBtn').remove();
 
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
 
   const challengeId = new URLSearchParams(location.search).get('challenge');
   const seriesUrl = 'challenge.html?id=' + encodeURIComponent(challengeId || '');
-  let watch = null; // canlı rakip tahtaları
+  let watch = null; // live boards of the rivals
   if (challengeId) document.body.classList.add('challenge-mode');
 
   let state = null;
-  let revealed = false;
-  const REVEAL_STEP = 140;
-  let current = '';
+  let revealed = false; // the answer of a lost game is shown on the page once the result was closed
   let busy = false;
+  let frozen = false; // the series ended while this round was open
+  let closing = 0;
 
-  const locale = () => (settings.lang === 'tr' ? 'tr-TR' : 'en-US');
-  const up = s => s.toLocaleUpperCase(locale());
-  const low = s => s.toLocaleLowerCase(locale());
+  const play = WN.playground({
+    board, keyboard,
+    ready: () => !!state && state.status === 'playing' && !busy && !frozen,
+    onSubmit: submit,
+    onChange: count => { reportTyping(count); mood(); },
+  });
+  const up = play.up;
+  /* ---------- Settings above the board ---------- */
 
-  function showToast(text, ms = 1800) {
-    toast.textContent = text;
-    toast.classList.add('show');
-    clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(() => toast.classList.remove('show'), ms);
+  function change(field, value) {
+    if (busy || settings[field] === value) return;
+    const before = Object.assign({}, settings);
+    settings[field] = value;
+    start(false, before);
   }
-
-  function bindSegment(id, field, parse = v => v) {
-    const seg = $(id);
-    seg.querySelectorAll('button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.blur();
-        if (busy) return;
-        settings[field] = parse(btn.dataset.value);
-        saveSettings();
-        start();
-      });
+  for (const [id, field] of [['langSeg', 'lang'], ['modeSeg', 'mode']]) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) change(field, b.dataset.value);
     });
   }
   function syncControls() {
     for (const [id, field] of [['langSeg', 'lang'], ['modeSeg', 'mode']]) {
       $(id).querySelectorAll('button').forEach(b => {
-        b.classList.toggle('active', b.dataset.value === String(settings[field]));
+        const on = b.dataset.value === settings[field];
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
       });
     }
     $('hardToggle').checked = settings.hard;
-    updateLock();
-  }
-  function updateLock() {
-    const locked = !!(state && state.rows.length > 0);
+    const locked = !!state && state.rows.length > 0;
     $('hardWrap').classList.toggle('locked', locked);
-    $('hardToggle').setAttribute('aria-disabled', locked ? 'true' : 'false');
-  }
-  function saveSettings() { WN.store.set('wn_game_settings', settings); }
-
-  function hardAckKey() {
-    return 'wn_hard_ack_' + settings.lang + '_' + new Date().toLocaleDateString('sv');
+    $('hardToggle').setAttribute('aria-disabled', String(locked));
   }
 
+  const hardAckKey = () => 'wn_hard_ack_' + settings.lang + '_' + new Date().toLocaleDateString('sv');
   function checkHardCap() {
-    if (!state || state.mode !== 'unlimited' || !state.hard || !state.hard_capped) return;
-    if (state.status !== 'playing' || state.rows.length > 0) return;
-    if (WN.store.get(hardAckKey(), false)) return;
-    const dlg = $('hardDialog');
-    if (dlg && !dlg.open) dlg.showModal();
+    if (state.mode !== 'unlimited' || !state.hard || !state.hard_capped || state.status !== 'playing' || state.rows.length) return;
+    if (!WN.store.get(hardAckKey(), false) && !$('hardDialog').open) $('hardDialog').showModal();
   }
-
-  bindSegment('langSeg', 'lang');
-  bindSegment('modeSeg', 'mode');
-
   $('hardKeep').addEventListener('click', () => {
     WN.store.set(hardAckKey(), true);
     $('hardDialog').close();
   });
   $('hardOff').addEventListener('click', () => {
     $('hardDialog').close();
-    settings.hard = false;
-    saveSettings();
-    start();
+    change('hard', false);
   });
-
   $('hardToggle').addEventListener('change', e => {
-    e.target.blur();
-    if (state && state.status === 'playing' && state.rows.length > 0) {
+    if (state && state.rows.length > 0) {
       e.target.checked = state.hard;
       const wrap = $('hardWrap');
       wrap.classList.remove('nope');
       void wrap.offsetWidth;
       wrap.classList.add('nope');
-      showToast(WN.t('hard_locked'), 2500);
+      WN.toast(WN.t(state.status === 'playing' ? 'hard_locked' : 'hard_next'), 2500);
       return;
     }
-    settings.hard = e.target.checked;
-    saveSettings();
-    start();
+    change('hard', e.target.checked);
+    WN.toast(WN.t(e.target.checked ? 'hard_on' : 'hard_off'), 1600);
   });
 
-  // Two mirrored Nerdys stand on both sides of the row being filled.
-  const nerdyEls = [$('gameNerdy'), $('gameNerdyR')].filter(Boolean);
-  const nerdyEl = nerdyEls[0];
-  if (nerdyEl) WN.nerdyPreload(['think', 'hop', 'cheer', 'sad']);
-  function nerdyAll(anim, then) { nerdyEls.forEach(el => WN.nerdy(el, anim, then)); }
-  function nerdyMood() {
-    if (!nerdyEl || !state) return 'idle';
-    const mood = state.status === 'won' ? 'cheer' : state.status === 'lost' ? 'sad' : current ? 'think' : 'idle';
-    nerdyEls.forEach(el => {
-      if (el.dataset.anim !== 'hop') WN.nerdy(el, mood);
-      else el.dataset.then = mood;
-    });
-    return mood;
-  }
-  function placeNerdy() {
-    if (!nerdyEl || !state || !board.children.length) return;
-    const idx = Math.max(0, Math.min(board.children.length - 1, state.status === 'playing' ? state.rows.length : state.rows.length - 1));
-    const row = board.children[idx];
-    nerdyEls.forEach(el => {
-      const top = Math.round(row.offsetTop + row.offsetHeight - el.offsetHeight + 4);
-      const old = parseFloat(el.style.top);
-      if (!el.classList.contains('placed') || Number.isNaN(old)) {
-        el.style.top = top + 'px';
-        void el.offsetWidth;
-        el.classList.add('placed');
-        return;
-      }
-      if (top === old) return;
-      el.style.top = top + 'px';
-      if (top > old) {
-        el.addEventListener('transitionend', function land(e) {
-          if (e.propertyName !== 'top') return;
-          el.removeEventListener('transitionend', land);
-          el.classList.remove('land');
-          void el.offsetWidth;
-          el.classList.add('land');
-        });
-      }
-    });
-  }
-  window.addEventListener('resize', () => nerdyEls.forEach(el => { el.classList.remove('placed'); }) || placeNerdy());
+  /* ---------- Nerdy: one on each side of the open row, the left one talks ---------- */
 
-  async function start(isNew = false) {
+  const nerdys = [$('gameNerdy'), $('gameNerdyR')];
+  const bubble = document.createElement('span');
+  bubble.className = 'say';
+  nerdys[0].append(bubble);
+  let sayTimer = null;
+  function say(key, ms = 3200) {
+    clearTimeout(sayTimer);
+    bubble.textContent = WN.pick(key);
+    bubble.classList.add('show');
+    sayTimer = setTimeout(() => bubble.classList.remove('show'), ms);
+  }
+  function mood(hop) {
+    if (!state) return;
+    const m = state.status === 'won' ? 'cheer' : state.status === 'lost' ? 'sad' : play.count ? 'think' : 'idle';
+    nerdys.forEach(el => {
+      if (hop) WN.nerdy(el, 'hop', m);
+      else if (el.dataset.anim !== 'hop') WN.nerdy(el, m);
+    });
+  }
+  function placeNerdys() {
+    if (!state || !board.children.length) return;
+    const r = Math.min(board.children.length - 1, Math.max(0, state.status === 'playing' ? state.rows.length : state.rows.length - 1));
+    const row = play.row(r);
+    nerdys.forEach(el => el.style.setProperty('--y', Math.round(row.offsetTop + row.offsetHeight - el.offsetHeight + 4) + 'px'));
+  }
+  new ResizeObserver(placeNerdys).observe(board);
+
+  /* ---------- Playing ---------- */
+
+  async function start(isNew = false, before = null) {
     busy = true;
-    current = '';
     syncControls();
+    let data = null, error = 'err_network';
     try {
-      const data = challengeId ? await WN.rpc('challenge_start', { challenge_id: challengeId })
+      data = challengeId ? await WN.rpc('challenge_start', { challenge_id: challengeId })
         : await WN.rpc('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
       if (!data) return;
-      if (['err_challenge_join', 'err_challenge_wait', 'err_challenge_not_found'].includes(data.error)) { location.replace(seriesUrl); return; }
-      if (!data.ok) { showToast(WN.t(data.error)); return; }
-      state = data.state;
-      revealed = state.status === 'lost';
-      settings.hard = state.hard;
-      checkHardCap();
-      if (challengeId) { settings.lang = state.lang; watch.refresh(); }
+      if (['err_challenge_join', 'err_challenge_wait', 'err_challenge_not_found'].includes(data.error)) { WN.go(seriesUrl, true); return; }
+      if (!data.ok) error = data.error;
+    } catch (e) { }
+    busy = false;
+    if (!data || !data.ok) {
+      // keep showing the game that is still on the board
+      if (before) Object.assign(settings, before);
       syncControls();
-      if (board.children.length) WN.smoothly(() => render());
-      else render();
-      nerdyMood();
-      requestAnimationFrame(() => setTimeout(placeNerdy, 30));
-    } catch (err) {
-      showToast(WN.t('err_network'));
-    } finally {
-      busy = false;
+      WN.toast(WN.t(error), 2600);
+      return;
     }
+    const first = !state;
+    state = data.state;
+    frozen = false;
+    revealed = state.status === 'lost';
+    settings.hard = state.hard;
+    if (challengeId) { settings.lang = state.lang; watch.refresh(); }
+    else WN.store.set('wn_game_settings', settings);
+    if (first) render();
+    else WN.smoothly(render);
+    checkHardCap();
+    if (state.status === 'playing' && !state.rows.length) say('say_start');
   }
 
-  async function submit() {
-    if (busy || !state || state.status !== 'playing') return;
-    if ([...current].length !== state.length) {
-      shake();
-      showToast(WN.t('err_length', { n: state.length }));
-      return;
-    }
-    if (state.rows.some(r => r.word === current)) {
-      shake();
-      showToast(WN.t('err_repeat_word'));
-      return;
-    }
+  async function submit(word) {
+    if (state.rows.some(r => r.word === word)) { play.refuse('err_repeat_word'); return; }
     busy = true;
+    const row = play.row(play.open);
+    row.classList.add('sending');
+    let data = null;
     try {
-      const data = challengeId ? await WN.rpc('challenge_guess', { challenge_id: challengeId, round: state.round, word: current })
-        : await WN.rpc('submit_guess', { game_id: state.id, word: current });
-      if (!data) return;
-      if (!data.ok) {
-        shake();
-        showToast(WN.t(data.error, data.params));
-        return;
-      }
-      state = data.state;
-      current = '';
-      render(true);
-      setTimeout(() => {
-        nerdyMood();
-        placeNerdy();
-        const last = state.rows[state.rows.length - 1];
-        if (state.status === 'playing' && last && last.marks.includes('correct')) setTimeout(() => nerdyAll('hop', 'idle'), 450);
-      }, state.length * REVEAL_STEP + 200);
-      if (state.status !== 'playing') {
-        setTimeout(openResult, state.length * REVEAL_STEP + 450);
-      }
-    } catch (err) {
-      showToast(WN.t('err_network'));
-    } finally {
-      busy = false;
+      data = challengeId ? await WN.rpc('challenge_guess', { challenge_id: challengeId, round: state.round, word })
+        : await WN.rpc('submit_guess', { game_id: state.id, word });
+    } catch (e) {
+      WN.toast(WN.t('err_network'));
     }
+    row.classList.remove('sending');
+    busy = false;
+    if (!data) return;
+    if (!data.ok) {
+      play.refuse(data.error, data.params);
+      if (['err_new_day', 'err_no_game', 'err_finished'].includes(data.error)) start();
+      return;
+    }
+    state = data.state;
+    busy = true;
+    const mine = state, at = state.rows.length - 1, last = state.rows[at];
+    syncControls();
+    await play.reveal(at, last);
+    if (state !== mine) return;
+    busy = false;
+    play.colour(state.rows);
+    if (state.status === 'playing') {
+      play.render(view());
+      placeNerdys();
+      const green = last.marks.filter(m => m === 'correct').length, yellow = last.marks.filter(m => m === 'present').length;
+      mood(green > 0);
+      say(state.rows.length === state.max - 1 ? 'say_last' : green + yellow >= 4 ? 'say_close' : green + yellow ? 'say_some' : 'say_none');
+      return;
+    }
+    finished(at);
   }
 
-  function press(key) {
-    if (!state || state.status !== 'playing' || busy) return;
-    if (key === 'enter') return submit();
-    if (key === 'back') {
-      current = [...current].slice(0, -1).join('');
-    } else if ([...current].length < state.length && ALPHABET[settings.lang].includes(key)) {
-      if (WN.absentLetters(state.rows).has(key)) {
-        shake();
-        showToast(WN.t('err_absent_letter', { l: up(key) }));
-        return;
-      }
-      current += key;
+  async function finished(at) {
+    const won = state.status === 'won', mine = state;
+    countGuestGame();
+    mood();
+    placeNerdys();
+    say(won ? 'say_win' : 'say_lose', 6000);
+    WN.sound(won ? 'win' : 'lose');
+    $('showResultBtn').hidden = false;
+    if (won) {
+      play.wave(at);
+      WN.confetti(play.row(at), up(state.answer));
     }
-    renderCurrentRow();
-    nerdyMood();
+    await WN.pause(won ? 1500 : 900);
+    if (state === mine) openResult();
   }
 
-  document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const tag = document.activeElement.tagName;
-    if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag) && e.key === 'Enter') return;
-    if (['SELECT', 'TEXTAREA'].includes(tag) || (tag === 'INPUT' && document.activeElement.type !== 'checkbox')) return;
-    if (dialog.open) return;
-    if (e.key === 'Enter') { e.preventDefault(); press('enter'); }
-    else if (e.key === 'Backspace') { e.preventDefault(); press('back'); }
-    else if ([...e.key].length === 1) press(low(e.key));
-  });
+  const view = () => ({ lang: state.lang, rows: state.max, cols: state.length, done: state.rows, playing: state.status === 'playing' });
 
-  function render(animateLast = false) {
-    renderSub(false);
-
-    board.style.setProperty('--cols', state.length);
-    board.innerHTML = '';
-    for (let r = 0; r < state.max; r++) {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const done = state.rows[r];
-      const letters = done ? [...done.word] : [];
-      for (let c = 0; c < state.length; c++) {
-        const tile = document.createElement('div');
-        tile.className = 'tile';
-        if (done) {
-          tile.textContent = up(letters[c]);
-          tile.classList.add('filled', done.marks[c]);
-          if (animateLast && r === state.rows.length - 1) {
-            tile.classList.add('reveal');
-            tile.style.animationDelay = (c * REVEAL_STEP) + 'ms';
-          }
-        }
-        row.appendChild(tile);
-      }
-      board.appendChild(row);
-    }
-    renderCurrentRow();
-    renderKeyboard();
-    updateLock();
+  function render() {
+    play.render(view());
+    renderSub();
+    syncControls();
     $('showResultBtn').hidden = state.status === 'playing';
+    mood();
+    placeNerdys();
   }
 
-  function renderSub(animate) {
+  function renderSub() {
     const parts = [];
-    if (state.mode === 'challenge') parts.push(WN.t('sub_challenge', { u: '@' + state.creator }) + ' · ' + roundLabel());
-    if (state.mode === 'daily') parts.push(WN.t('sub_daily'));
-    sub.innerHTML = '';
-    parts.forEach(p => sub.append(p));
+    if (state.mode === 'challenge') {
+      parts.push(WN.t('sub_challenge', { u: '@' + state.creator }) + ' · ' + roundLabel(), (state.lang === 'tr' ? 'Türkçe' : 'English') + (state.hard ? ' · ' + WN.t('hard_mode') : ''));
+    } else if (state.mode === 'daily') {
+      parts.push(WN.t('sub_daily') + ' · ' + state.date.split('-').reverse().join('.'));
+    }
+    const nodes = parts.map(p => { const s = document.createElement('span'); s.textContent = p; return s; });
     if (state.status === 'lost' && revealed) {
-      const ans = document.createElement('span');
-      ans.className = 'sub-answer' + (animate ? ' rise' : '');
-      ans.textContent = up(state.answer);
-      ans.setAttribute('aria-label', WN.t('the_word_was') + ' ' + up(state.answer));
-      if (parts.length) sub.append(' · ');
-      sub.append(ans);
+      const s = document.createElement('span'), b = document.createElement('b');
+      b.className = 'sub-answer';
+      b.textContent = up(state.answer);
+      s.append(WN.t('the_word_was') + ' ', b);
+      nodes.push(s);
+    } else if (state.previous && state.mode !== 'challenge') {
+      const s = document.createElement('span'), b = document.createElement('b');
+      b.textContent = up(state.previous);
+      s.append(WN.t(state.mode === 'daily' ? 'prev_daily' : 'prev_unlimited') + ': ', b);
+      nodes.push(s);
     }
-    if (state.mode === 'daily') sub.append(' · ' + state.date);
-    if (state.mode === 'challenge') sub.append(' · ' + (state.lang === 'tr' ? 'Türkçe' : 'English') + (state.hard ? ' · ' + WN.t('hard_mode') : ''));
-    sub.hidden = !sub.childNodes.length;
-    const prev = $('prevWord');
-    if (prev) {
-      prev.hidden = !state.previous || state.mode === 'challenge';
-      prev.textContent = '';
-      if (!prev.hidden) {
-        const word = document.createElement('b');
-        word.textContent = up(state.previous);
-        prev.append(WN.t(state.mode === 'daily' ? 'prev_daily' : 'prev_unlimited') + ': ', word);
-      }
-    }
+    sub.replaceChildren(...nodes);
   }
 
-  function roundLabel() {
-    return WN.t('round_of', { r: state.round, n: state.rounds === null ? '∞' : state.rounds });
+  const roundLabel = () => WN.t('round_of', { r: state.round, n: state.rounds === null ? '∞' : state.rounds });
+
+  // Rivals see how many letters are typed; challenge.js limits how often it is sent.
+  function reportTyping(n) {
+    if (watch && state && state.status === 'playing' && state.round) watch.typing(state.round - 1, state.rows.length, n);
   }
 
-  function renderCurrentRow() {
-    if (!state || state.status !== 'playing') return;
-    reportTyping();
-    const row = board.children[state.rows.length];
-    if (!row) return;
-    const letters = [...current];
-    [...row.children].forEach((tile, i) => {
-      tile.textContent = letters[i] ? up(letters[i]) : '';
-      tile.classList.toggle('filled', !!letters[i]);
-    });
-  }
-
-  const typing = { sent: null, timer: null, last: 0 };
-  function reportTyping() {
-    if (!challengeId || !state || state.status !== 'playing' || !state.round) return;
-    const now = [state.round - 1, state.rows.length, [...current].length];
-    const key = now.join(':');
-    if (key === typing.sent) return;
-    clearTimeout(typing.timer);
-    const wait = Math.max(0, 150 - (Date.now() - typing.last));
-    typing.timer = setTimeout(() => {
-      typing.sent = key;
-      typing.last = Date.now();
-      watch.typing(...now);
-    }, wait);
-  }
-
-  function renderKeyboard() {
-    const rank = { absent: 1, present: 2, correct: 3 };
-    const best = {};
-    state.rows.forEach(r => [...r.word].forEach((ch, i) => {
-      const m = r.marks[i];
-      if (!best[ch] || rank[m] > rank[best[ch]]) best[ch] = m;
-    }));
-
-    keyboard.innerHTML = '';
-    KEYBOARD[settings.lang].forEach((line, i) => {
-      const row = document.createElement('div');
-      row.className = 'kb-row';
-      if (i === KEYBOARD[settings.lang].length - 1) row.appendChild(keyButton('enter', WN.t('enter'), 'wide'));
-      [...line].forEach(ch => {
-        const btn = keyButton(ch, up(ch), best[ch] || '');
-        if (!ALPHABET[settings.lang].includes(ch)) btn.disabled = true;
-        row.appendChild(btn);
-      });
-      if (i === KEYBOARD[settings.lang].length - 1) row.appendChild(keyButton('back', '⌫', 'wide'));
-      keyboard.appendChild(row);
-    });
-  }
-
-  function keyButton(key, label, cls) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'key ' + cls;
-    b.textContent = label;
-    b.addEventListener('click', () => { press(key); b.blur(); });
-    return b;
-  }
-
-  function shake() {
-    const row = board.children[state ? state.rows.length : 0];
-    if (!row) return;
-    row.classList.remove('shake');
-    void row.offsetWidth;
-    row.classList.add('shake');
-  }
+  /* ---------- Sharing ---------- */
 
   function shareText() {
+    const cb = document.documentElement.dataset.colorblind === 'on';
+    const emoji = { correct: cb ? '🟧' : '🟩', present: cb ? '🟦' : '🟨', absent: '⬜' };
     const kind = { daily: `${WN.t('share_daily')} ${state.date}`, unlimited: WN.t('share_unlimited'), challenge: state.mode === 'challenge' ? `${WN.t('share_challenge')} · ${roundLabel()}` : '' };
-    const head = `WordNerd ${state.lang.toUpperCase()} ${state.length} · ${kind[state.mode]}`;
     const score = (state.status === 'won' ? state.rows.length : 'X') + '/' + state.max + (state.hard ? '*' : '');
-    const grid = state.rows.map(r => r.marks.map(m => EMOJI[m]).join('')).join('\n');
-    return `${head} · ${score}\n\n${grid}`;
+    return `WordNerd ${state.lang.toUpperCase()} · ${kind[state.mode]} · ${score}\n\n`
+      + state.rows.map(r => r.marks.map(m => emoji[m]).join('')).join('\n')
+      + `\n\n${WN.siteName}`;
   }
 
   function cssVar(name, fallback) {
@@ -481,7 +348,7 @@
 
     g.font = `500 26px ${font}`;
     g.fillStyle = colors.muted;
-    g.fillText(location.host, W / 2, H - 118);
+    g.fillText(WN.siteName, W / 2, H - 118);
     return canvas;
   }
 
@@ -502,7 +369,7 @@
       }
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast(WN.t('card_copied'), 2600);
+        WN.toast(WN.t('card_copied'), 2600);
         return;
       } catch (e) { }
       const a = document.createElement('a');
@@ -512,7 +379,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      showToast(WN.t('card_downloaded'));
+      WN.toast(WN.t('card_downloaded'));
     } finally {
       btn.disabled = false;
     }
@@ -520,11 +387,7 @@
 
   const definitions = {};
 
-  function esc(t) {
-    const d = document.createElement('div');
-    d.textContent = t;
-    return d.innerHTML;
-  }
+  const esc = WN.esc;
 
   function renderDefinition(def) {
     const box = $('definitionBox');
@@ -537,7 +400,7 @@
       return;
     }
     const items = def.meanings.map(m => `<li>${m.pos ? `<em>${esc(m.pos)}</em> ` : ''}${esc(m.text)}${m.example ? `<br><span class="example">“${esc(m.example)}”</span>` : ''}</li>`).join('');
-    const audio = def.audio ? `<button type="button" class="btn small" id="playAudio" aria-label="${esc(WN.t('listen'))}">🔊 ${esc(WN.t('listen'))}</button>` : '';
+    const audio = def.audio ? `<button type="button" class="btn small" id="playAudio" aria-label="${esc(WN.t('listen'))}">${WN.icon('sound', 16)}<span>${esc(WN.t('listen'))}</span></button>` : '';
     box.innerHTML = `<div class="def-head"><b>${esc(WN.t('meaning'))}</b>${def.phonetic ? `<span class="muted">${esc(def.phonetic)}</span>` : ''}${audio}</div>
       <ol>${items}</ol>
       <small class="muted">${esc(WN.t('source'))}: <a href="${esc(def.url)}" target="_blank" rel="noopener">${esc(def.source)}</a></small>`;
@@ -564,26 +427,24 @@
     if (dialog.open && key === state.lang + ':' + state.answer) renderDefinition(def);
   }
 
+  /* ---------- Notebook ---------- */
+
   const noteBtn = $('noteBtn');
   const noteResults = {};
-
   function setNoteButton(textKey, disabled) {
     if (!noteBtn) return;
     const label = noteBtn.querySelector('.bl');
     label.dataset.i18n = textKey;
     label.textContent = WN.t(textKey);
-    noteBtn.querySelector('.bi').textContent = textKey === 'note_add_btn' ? '📒' : (disabled ? '✅' : '📒');
     noteBtn.disabled = disabled;
   }
-
   async function addToNotebook() {
-    const word = state.answer;
-    const lang = state.lang;
+    const { answer: word, lang } = state;
     const key = lang + ':' + word;
     setNoteButton('note_adding', true);
     const def = await fetchDefinition(lang, word);
     if (!def || !def.found) {
-      location.href = 'notebook.html?lang=' + lang + '&word=' + encodeURIComponent(word);
+      WN.go('notebook.html?lang=' + lang + '&word=' + encodeURIComponent(word));
       return;
     }
     let result = 'err_network';
@@ -597,20 +458,109 @@
     if (key === state.lang + ':' + state.answer) setNoteButton(result, done);
   }
 
+  /* ---------- Result ---------- */
+
+  const GUEST_STATS = 'wn_guest_stats';
+  const emptyStats = () => ({ played: 0, wins: 0, streak: 0, best: 0, dist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 } });
+
+  /** Guests have no account on the server, so their numbers stay in this browser. */
+  function countGuestGame() {
+    if (!guest || state.mode === 'challenge') return;
+    const all = WN.store.get(GUEST_STATS, {}), s = Object.assign(emptyStats(), all[state.mode]);
+    s.played++;
+    if (state.status === 'won') { s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); s.dist[state.rows.length]++; }
+    else s.streak = 0;
+    all[state.mode] = s;
+    WN.store.set(GUEST_STATS, all);
+  }
+
+  // Personal numbers of this mode and today's players in this language, asked for when a game ends.
+  const summaries = {};
+  async function loadSummary() {
+    if (state.mode === 'challenge') return;
+    const mine = state, box = $('resultStats');
+    if (!summaries[mine.id]) {
+      box.classList.add('loading');
+      const ask = (fn, args) => WN.rpc(fn, args).then(d => (d && d.ok ? d : null), () => null);
+      const [profile, board] = await Promise.all([
+        guest ? null : ask('get_profile', { username: null, tab: mine.mode, lang: mine.lang }),
+        mine.mode === 'daily' ? ask('leaderboard', { board: 'daily', lang: mine.lang, period: 'today', scope: '' }) : null,
+      ]);
+      const wins = board ? board.rows.reduce((n, r) => n + r.wins, 0) : 0;
+      summaries[mine.id] = {
+        stats: profile && Object.assign(profile.stats, { dist: Object.fromEntries(profile.stats.dist.map((n, i) => [i + 1, n])) }),
+        today: board && {
+          players: board.rows.length, rate: Math.round(wins / Math.max(1, board.rows.length) * 100),
+          avg: wins ? (board.rows.reduce((n, r) => n + (r.avg || 0) * r.wins, 0) / wins).toLocaleString(WN.uiLang(), { maximumFractionDigits: 1 }) : '-',
+        },
+      };
+      box.classList.remove('loading');
+    }
+    if (state === mine) renderSummary(summaries[mine.id]);
+  }
+
+  const text = (el, t) => { el.textContent = t; return el; };
+  const make = (tag, cls, t) => { const el = document.createElement(tag); if (cls) el.className = cls; if (t !== undefined) el.textContent = t; return el; };
+
+  function renderSummary(sum) {
+    const box = $('resultStats');
+    const stats = guest && state.mode !== 'challenge' ? WN.store.get(GUEST_STATS, {})[state.mode] : sum && sum.stats;
+    box.hidden = !stats;
+    if (stats) {
+      const rate = stats.played ? Math.round(stats.wins / stats.played * 100) : 0;
+      box.querySelector('.stat-row').replaceChildren(...[[stats.played, 'played'], [rate + '%', 'win_rate'], [stats.streak, 'streak'], [stats.best, 'best_streak']].map(([n, k]) => {
+        const d = make('div', 'stat');
+        d.append(make('b', '', n), make('span', '', WN.t(k)));
+        return d;
+      }));
+      const top = Math.max(1, ...Object.values(stats.dist));
+      box.querySelector('.dist').replaceChildren(...Object.entries(stats.dist).map(([n, count]) => {
+        const li = make('div', 'dist-row' + (state.status === 'won' && Number(n) === state.rows.length ? ' now' : ''));
+        const bar = make('i', '', count);
+        bar.style.setProperty('--w', count / top);
+        li.append(make('span', '', n), bar);
+        return li;
+      }));
+    }
+    const today = $('resultToday');
+    today.hidden = !(sum && sum.today && sum.today.players > 1);
+    if (!today.hidden) today.textContent = WN.t('today_line', { n: sum.today.players, p: sum.today.rate, a: sum.today.avg });
+  }
+
+  /* The next daily word: a clock in the result, and a fresh board at midnight. */
+  let nextAt = 0, clockTimer = null;
+  function runClock() {
+    clearInterval(clockTimer);
+    const line = $('resultNext');
+    line.hidden = state.mode !== 'daily';
+    if (line.hidden) return;
+    nextAt = Date.parse(state.date + 'T00:00:00+03:00') + 24 * 60 * 60 * 1000; // the day changes at midnight in Istanbul
+    const tick = () => {
+      const s = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
+      text(line.querySelector('b'), [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'));
+      if (s > 0) return;
+      clearInterval(clockTimer);
+      if (dialog.open) dialog.close();
+      start().then(() => WN.toast(WN.t('new_day'), 2600));
+    };
+    tick();
+    clockTimer = setInterval(tick, 1000);
+  }
+
   function openResult() {
     if (!state || state.status === 'playing') return;
-    $('resultTitle').textContent = state.status === 'won'
-      ? WN.t('win_titles')[state.rows.length - 1]
-      : WN.t('lose_title');
-    $('resultAnswer').textContent = up(state.answer);
+    const won = state.status === 'won';
+    text($('resultTitle'), won ? WN.t('win_titles')[state.rows.length - 1] : WN.t('lose_title'));
+    $('resultAnswer').replaceChildren(...[...up(state.answer)].map(ch => make('span', 'tile ' + (won ? 'correct' : 'absent'), ch)));
+    $('resultAnswer').setAttribute('aria-label', up(state.answer));
     const av = $('resultAvatar');
     av.dataset.avatar = JSON.stringify(WN.me.avatar || {});
-    av.dataset.mood = state.status === 'won' ? 'happy' : 'sad';
-    av.classList.toggle('bounce', state.status === 'won');
-    WN.nerdy($('resultNerdy'), state.status === 'won' ? 'cheer' : 'sad');
+    av.dataset.mood = won ? 'happy' : 'sad';
+    WN.nerdy($('resultNerdy'), won ? 'cheer' : 'sad');
     WN.renderAvatars(dialog);
-    $('shareText').textContent = shareText() + (state.mode === 'daily' ? '\n\n' + WN.t('daily_done') : '');
+    $('shareText').textContent = shareText();
     $('newGameBtn').hidden = state.mode !== 'unlimited';
+    $('goUnlimited').hidden = state.mode !== 'daily';
     $('nextRoundBtn').hidden = !(state.mode === 'challenge' && state.next);
     const series = $('seriesLink');
     series.hidden = state.mode !== 'challenge';
@@ -618,88 +568,105 @@
     const comments = $('commentsLink');
     comments.hidden = state.mode !== 'daily';
     comments.href = 'sohbet.html?room=daily&lang=' + encodeURIComponent(state.lang);
-    if (!dialog.open) dialog.showModal();
+    dialog.classList.toggle('narrow', state.mode === 'challenge');   // a duel has no personal numbers to show
+    renderSummary(null);
+    runClock();
+    if (!dialog.open) { dialog.showModal(); dialog.scrollTop = 0; $('resultTitle').focus({ preventScroll: true }); }
     const noted = noteResults[state.lang + ':' + state.answer];
     setNoteButton(noted || 'note_add_btn', !!noted);
     loadDefinition();
+    loadSummary();
   }
 
-  async function copy(text) {
+  async function copy() {
+    const value = shareText();
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(value);
     } catch (e) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
+      const ta = make('textarea');
+      ta.value = value;
+      dialog.append(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
     }
-    const btn = $('shareBtn'), label = btn.querySelector('.bl'), icon = btn.querySelector('.bi');
+    const btn = $('shareBtn'), label = btn.querySelector('.bl');
     label.textContent = WN.t('copied');
-    icon.textContent = '✅';
     btn.classList.add('done');
-    clearTimeout(copy.timer);
-    copy.timer = setTimeout(() => { label.textContent = WN.t('share'); icon.textContent = '📋'; btn.classList.remove('done'); }, 1800);
+    clearTimeout(closing);
+    closing = setTimeout(() => { label.textContent = WN.t('share'); btn.classList.remove('done'); }, 1800);
   }
 
-  $('shareBtn').addEventListener('click', () => copy(shareText()));
-  $('cardBtn').addEventListener('click', e => { e.target.blur(); shareCard(); });
-  $('showResultBtn').addEventListener('click', e => { e.target.blur(); openResult(); });
+  $('shareBtn').addEventListener('click', copy);
+  $('cardBtn').addEventListener('click', shareCard);
+  $('showResultBtn').addEventListener('click', openResult);
   if (noteBtn) noteBtn.addEventListener('click', addToNotebook);
   for (const id of ['newGameBtn', 'nextRoundBtn']) {
     $(id).addEventListener('click', () => { dialog.close(); start(true); });
   }
-  $('closeDialogBtn').addEventListener('click', () => dialog.close());
+  $('goUnlimited').addEventListener('click', () => { dialog.close(); change('mode', 'unlimited'); });
+  dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
   dialog.addEventListener('close', () => {
     if (state && state.status === 'lost' && !revealed) {
       revealed = true;
-      renderSub(true);
+      renderSub();
     }
   });
 
+  /* ---------- How to play ---------- */
+
+  const help = $('helpDialog');
+  $('helpBtn').addEventListener('click', () => help.showModal());
+  help.addEventListener('click', e => { if (e.target === help || e.target.closest('[data-close]')) help.close(); });
+  help.addEventListener('close', () => WN.store.set('wn_help_seen', true));
+  if (!WN.store.get('wn_help_seen', false) && !challengeId) help.showModal();
+
   document.addEventListener('wn:langchange', () => {
-    if (!state) return;
-    render();
+    if (!state || busy) return;
+    play.colour(state.rows);
+    renderSub();
     if (dialog.open) openResult();
   });
 
+  /* ---------- Live challenge ---------- */
+
   if (challengeId) {
     const rivals = $('rivals');
-    let lastLive = null;
-    let finishShown = false;
+    let lastLive = null, endShown = false;
     rivals.hidden = false;
-    // On narrow screens the rivals sit below the keyboard, so your own board and keys stay together.
+    // On narrow screens the rivals shrink to a slim column, so both boards stay in sight above the keys.
     const narrow = window.matchMedia('(max-width: 1099px)');
-    const area = rivals.parentElement;
-    const placeRivals = () => {
-      if (narrow.matches) keyboard.after(rivals);
-      else area.appendChild(rivals);
-      rivals.classList.toggle('below', narrow.matches);
+    const slimRivals = () => rivals.classList.toggle('slim', narrow.matches);
+    slimRivals();
+    narrow.addEventListener('change', slimRivals);
+
+    const seriesOver = async data => {
+      const yes = await WN.confirm({
+        title: data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'), text: WN.t('series_over_text'),
+        ok: WN.t('back_to_series'), cancel: WN.t('close'),
+      });
+      if (yes) WN.go(seriesUrl);
     };
-    placeRivals();
-    narrow.addEventListener('change', placeRivals);
     watch = WN.watchChallenge(challengeId, () => (state && state.round ? state.round - 1 : null), data => {
       if (!data.ok) return;
       lastLive = data;
       WN.renderChallengeBoards(rivals, data, { skipMe: true });
-      const leftOver = data.finished && (data.boards || []).some(b => b.status === 'forfeit');
-      if (leftOver && state && state.status === 'playing') busy = true; // series is over: freeze the round
-      if (data.finished && !finishShown && state && (state.status !== 'playing' || leftOver)) {
-        finishShown = true;
-        showToast(data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'), 4000);
-        $('nextRoundBtn').hidden = true;
-      }
-      $('forfeitForm').hidden = !(data.player && data.ready && !data.forfeited);
+      $('forfeitForm').hidden = !(data.player && data.ready && !data.forfeited && !data.finished);
+      if (!data.finished) return;
+      $('nextRoundBtn').hidden = true;
+      if (endShown || !state) return;
+      endShown = true;
+      if (state.status === 'playing') { frozen = true; seriesOver(data); }
+      else WN.toast(data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'), 4000);
     });
     WN.onSubmit($('forfeitForm'), async () => {
-      if (!confirm(WN.t('confirm_forfeit'))) return;
       try {
-        if (await WN.rpc('challenge_action', { challenge_id: challengeId, action: 'forfeit' })) location.href = seriesUrl;
-      } catch (e) { showToast(WN.t('err_network')); }
+        if (await WN.rpc('challenge_action', { challenge_id: challengeId, action: 'forfeit' })) WN.go(seriesUrl);
+      } catch (e) { WN.toast(WN.t('err_network')); }
     });
     document.addEventListener('wn:langchange', () => { if (lastLive) WN.renderChallengeBoards(rivals, lastLive, { skipMe: true }); });
   }
 
+  play.render({ lang: settings.lang, rows: 6, cols: 5, done: [], playing: false }); // the empty board stands while the server answers
   start();
 })();
