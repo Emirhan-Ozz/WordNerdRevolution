@@ -73,6 +73,14 @@
   </div>
 </header>`);
 
+  if (admin) {
+    const tab = (id, tr) => `<a href="admin.html?tab=${id}" data-i18n="tab_${id}">${tr}</a>`;
+    document.querySelector('.footer').insertAdjacentHTML('afterend', `<nav class="admin-fab" aria-label="Yönetim">
+  <div class="admin-fab-menu">${tab('words', 'Kelimeler')}${tab('dict', 'Sözlük kontrolü')}${tab('users', 'Kullanıcılar')}${tab('scores', 'Skorlar')}${tab('backup', 'Yedekleme')}</div>
+  <a class="admin-fab-btn" href="admin.html" title="Yönetim paneli" data-i18n-title="admin_title"><span aria-hidden="true">🛠️</span> <span data-i18n="nav_admin">Yönetim</span></a>
+</nav>`);
+  }
+
   // ---------------------------------------------------------------- mesajlar ve formlar
 
   WN.alertBox = (key, type = 'error') => `<div class="alert ${type}" data-i18n="${esc(key)}">${esc(WN.t(key))}</div>`;

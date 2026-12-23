@@ -682,7 +682,7 @@ html.fade-colors, html.fade-colors * {
 .table th { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
 .table tr.me td { background: var(--surface-2); font-weight: 700; }
 .row-actions form { display: flex; gap: 6px; flex-wrap: wrap; }
-.tabs { display: flex; gap: 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--muted); font-weight: 600; }
 .tabs a.active { background: var(--accent); color: var(--on-accent, var(--on-color, #fff)); }
 .badge { padding: 2px 8px; border-radius: 99px; background: var(--surface-2); font-size: .85rem; }

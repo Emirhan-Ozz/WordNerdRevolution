@@ -1,0 +1,20 @@
+{
+  "tr": [
+    [{ "anlamlarListe": [
+      { "anlam": " Uydurma <b>birinci</b> anlam ", "ozelliklerListe": [{ "tam_adi": "isim" }, { "tam_adi": "eskimiş" }], "orneklerListe": [{ "ornek": "\"Örnek <i>cümle</i>.\"" }, { "ornek": "ikinci" }] },
+      { "anlam": "a < b ve c > d <br/>son" } ] },
+     { "anlamlarListe": [{ "anlam": "üçüncü", "orneklerListe": [] }, { "anlam": "dördüncü alınmaz" }] }],
+    [{ "madde": "anlamsız" }],
+    [{ "madde": "boş", "anlamlarListe": [] }, { "anlamlarListe": [{ "anlam": "\r\n\tikinci maddeden\u00a0", "ozelliklerListe": [] }] }],
+    [{ "anlamlarListe": [{ "ozelliklerListe": [{ "tam_adi": "sıfat" }] }] }],
+    { "error": "Sonuç bulunamadı" },
+    []
+  ],
+  "en": [
+    [{ "phonetics": [{ "text": "", "audio": "" }, { "text": "/a/", "audio": "//ornek.test/a.mp3" }, { "text": "/b/", "audio": "https://ornek.test/b.mp3" }],
+       "meanings": [{ "partOfSpeech": "noun", "definitions": [{ "definition": "first", "example": "one <b>x</b>" }, { "definition": "skipped" }] }, { "partOfSpeech": "verb", "definitions": [] }] },
+     { "phonetic": "/c/", "meanings": [{ "partOfSpeech": "verb", "definitions": [{ "definition": "second" }] }, { "definitions": [{ "definition": "third" }] }, { "partOfSpeech": "adj", "definitions": [{ "definition": "fourth" }] }] }],
+    [{ "phonetic": "/x/", "phonetics": [{ "text": "/y/" }], "meanings": [{ "partOfSpeech": "noun", "definitions": [{}] }] }],
+    [{ "word": "none", "meanings": [] }]
+  ]
+}

@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-23 · Durum: Aşama 0–6 bitti, Aşama 7 onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: Aşama 0–7 bitti, Aşama 8 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -30,7 +30,7 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 1. Claude Code'da yerel klasör olarak `C:\xampp\htdocs\WordNerdRevolution` klasörünü aç. Bulut oturumu uygun değildir: canlı yedek ve PHP referansı yalnızca bu bilgisayarda.
 2. Dalın `asama-0-1` olduğunu doğrula. Uygulama ayrı bir worktree açarsa orada `npm install` yeniden gerekir.
 3. `/mcp` ile `supabase` sunucusunun bağlı olduğunu kontrol et; değilse yeniden giriş yap.
-4. `npm install`, ardından `npm test` çalıştır; 40 testin 40'ı geçmeli.
+4. `npm install`, ardından `npm test` çalıştır; 41 testin 41'i geçmeli.
 
 ## 3. Kesin kurallar
 
@@ -110,7 +110,7 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 **Aşama 4** (zamanlı mod, liderlik, profil)
 
 - `20261222211659_timed.sql`, `20261222212033_board.sql`, `20261222212601_timed_best_fix.sql`.
-- Zamanlı mod RPC'leri: `timed_start`, `timed_state`, `timed_guess`, `timed_finish`. Hazır tahminler `private.timed_clues` tablosunda önceden hesaplıdır (yaklaşık 90.700 satır). Kelime listesi değişirse `private.build_timed_clues('tr')` ve `('en')` yeniden çalıştırılmalıdır.
+- Zamanlı mod RPC'leri: `timed_start`, `timed_state`, `timed_guess`, `timed_finish`. Hazır tahminler `private.timed_clues` tablosunda önceden hesaplıdır (yaklaşık 90.700 satır). Listenin ilk 1.200 sırası değişirse `private.build_timed_clues('tr')` ve `('en')` yeniden çalıştırılmalıdır.
 - `leaderboard`, `get_profile`, `save_avatar`, `set_unlock_all`. Sıralamalar `private.board_rows`, başarımlar `private.achievements` içindedir. Avatar kataloğunun tek kaynağı `private.avatar_items` tablosudur.
 - Sayfalar: `timed.html`, `leaderboard.html`, `profile.html` (`?u=ad` ile başkasının profili). Ortak RPC çağrısı `WN.rpc` (`auth.js`).
 - Testler: `supabase/tests/board.sql` (geri alınır); `tests/board_parity.php` ile `supabase/tests/board_parity.sql` aynı gün çalıştırılmalı, çıktıları satır satır aynı olmalıdır (96 tablo, 9 profil, sezon, zamanlı puanlama).
@@ -152,9 +152,28 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - Silinen mesajın içeriği silinir, kimliği açık ekranlardan da kalksın diye bir süre tutulur.
 - Takip ve defter işlemlerinde dakikada 30 işlem sınırı vardır.
 - GIF yalnızca Giphy/Tenor linkiyle eklenir. Arama için `config.js` içine `giphyKey` yazmak yeterlidir.
-- "Deftere ekle", tanım gelene kadar (Aşama 7) kelimeyi yazılı hâlde defter sayfasını açar. `game.js` içindeki `fetchDefinition`, `#definitionBox` sayfaya eklenince çalışmaya başlar; hâlâ `api/define.php` adresini çağırdığı için o aşamada değiştirilmelidir.
-- `suggest.js` içindeki kelime önerisi (`data-suggest="words"`) yönetim paneliyle birlikte bağlanacak.
+- "Deftere ekle", kelimenin anlamı bulunamazsa kelimeyi yazılı hâlde defter sayfasını açar.
 - Aşama 8'de bildirim aktarılırken `wn_notifications_added` tetikleyicisi kişi başına son 50 kaydı bırakır.
+
+**Aşama 7** (sözlük, yönetim paneli, yedek)
+
+- `20261223112301_admin.sql`. Yönetim RPC'leri: `admin_words`, `admin_word_save`, `admin_word_remove`, `admin_dictionary`, `admin_dictionary_review`, `admin_users`, `admin_user_delete`, `admin_scores`, `admin_score_delete`, `admin_backups`, `admin_backup_now`, `admin_backup_get`. Her biri yetkiyi `private.admin_error()` ile kendisi denetler (`profiles.role`).
+- `define` Edge Function'ı anlamı TDK'den ya da Free Dictionary API'den alır, `definitions` tablosunda saklar. Çevrim kodu `supabase/functions/_shared/dictionary.ts` içindedir. Kesin yanıt gelmezse hiçbir şey saklanmaz. Kullanıcı başına 10 dakikada 60 soruş sınırı vardır.
+- Yedekler `private.backups` tablosundadır; `pg_cron` görevi `wn_weekly_backup` her pazar 05.00'te alır, son 10 yedek kalır.
+- Sayfalar: `admin.html` (`?tab=words|dict|users|backup|scores`), `about.html`. Yöneticide sağ altta "Yönetim" düğmesi çıkar.
+- `.github/workflows/keepalive.yml` projenin duraklatılmasını önlemek için günde üç istek atar. Yalnızca `main` dalında çalışır; depoda 60 gün hareket olmazsa GitHub kapatır.
+- Testler: `supabase/tests/admin.sql` (geri alınır); `npm test` içindeki `dictionary.test.mjs` (PHP ile karşılaştırır); `npm run test:define` (canlı projede misafir hesabı açıp siler, `definitions` tablosuna iki kelime yazar).
+
+**Aşama 7 sapmaları ve notları**
+
+- Ana plandaki `admin` Edge Function'ı yazılmadı; aynı işi RPC'ler yapıyor.
+- `definitions` istemciye tamamen kapatıldı: herkese açık kalsaydı yeni eklenen satır, o gün oynanan kelimeyi ele verirdi.
+- Yedekte şifre, kurtarma kodu ve deneme kayıtları yoktur; panelde geri yükleme yoktur. Sunucudaki yedekler projenin kendi veritabanındadır, proje silinirse onlar da gider. Asıl yedek indirilen dosyadır.
+- Eklenen ya da değiştirilen kelime listenin sonuna eklenir ve zamanlı moda girmez (ilk 1.200 sıra). Listeden çıkarılan kelimenin sırası boş kalır. Bu yüzden panel işlemlerinden sonra `build_timed_clues` çalıştırmak gerekmez.
+- Panelden günlük skoru silinen oyuncu o günü yeniden oynayamaz; PHP'de oynayabiliyordu.
+- Kelime aramasında öneri kutusu yerine liste yazdıkça süzülür.
+- Hakkında sayfasındaki "Nasıl yapıldı?" bölümü yeni altyapıya göre yazıldı. GitHub bağlantısı hâlâ eski repoya gider; yayında karar verilmeli.
+- Aşama 8'de `definitions.json` aktarılırken `checked_at` → `fetched_at`, `reviewed` → `reviewed` kolonuna yazılır; `data` içinde bırakılmaz.
 
 Skor ve diğer canlı veriler henüz aktarılmadı.
 
@@ -163,7 +182,7 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 | Yol | Görev |
 | --- | --- |
 | `docs/supabase-gecis.md` | Ana plan |
-| `web/` | Yayınlanacak statik site. Henüz taşınmayan özelliklerin JS dosyaları eski `api/*.php` adreslerini çağırıyor |
+| `web/` | Yayınlanacak statik site |
 | `supabase/migrations/20261221230108_schema.sql` | Şema, RLS, yetkiler |
 | `supabase/words/*.json` | Kelime listelerinin kaynağı |
 | `supabase/seed.sql` | `npm run seed:build` ile üretilir, elle düzenlenmez |
@@ -174,9 +193,9 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 ## 6. Şema: bilinmesi gerekenler
 
-- **Gizli tablolar** (istemciye GRANT ve policy yok): `words`, `daily_words`, `user_recovery`, `challenge_rounds`.
-- **Gizli kolonlar:** `games.answer`, `scores.answer`, `scores.words`, `timed_runs.answer`, `challenge_boards.words`, `definitions.fetched_at`. Bu tablolarda `select('*')` hata verir; kolon adları yazılmalıdır.
-- **Herkese açık okuma:** `profiles`, `follows`, `scores`, `seasons`, `season_awards`, `definitions`.
+- **Gizli tablolar** (istemciye GRANT ve policy yok): `words`, `daily_words`, `user_recovery`, `challenge_rounds`, `definitions`.
+- **Gizli kolonlar:** `games.answer`, `scores.answer`, `scores.words`, `timed_runs.answer`, `challenge_boards.words`. Bu tablolarda `select('*')` hata verir; kolon adları yazılmalıdır.
+- **Herkese açık okuma:** `profiles`, `follows`, `scores`, `seasons`, `season_awards`.
 - **Girişle okuma:** `games`, `timed_runs`, `notifications`, `notebook_entries` (sahibi); `challenges`, `challenge_players`, `challenge_boards` (oyuncular ve davetliler).
 - `private.in_challenge(text)`, meydan okuma policy'lerinin kullandığı `security definer` fonksiyondur; `private` şeması API'ye açık değildir.
 - `profiles.role` değerleri: `user`, `admin`, `guest`.
@@ -196,8 +215,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 **Verilecek kararlar**
 
-- Aşama 6 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
-- Aşama 7'ye başlansın mı?
+- Aşama 7 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
+- Aşama 8'e başlansın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -215,7 +234,7 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0–6 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0–7 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 7 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 8 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```

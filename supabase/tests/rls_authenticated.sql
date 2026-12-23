@@ -42,14 +42,14 @@ begin
        or has_any_column_privilege(r.role, r.oid, 'insert, update, references') then
       raise exception '% yazabiliyor: %', r.role, r.relname;
     end if;
-    if r.relname in ('words', 'daily_words', 'user_recovery', 'challenge_rounds')
+    if r.relname in ('words', 'daily_words', 'user_recovery', 'challenge_rounds', 'definitions')
        and has_any_column_privilege(r.role, r.oid, 'select') then
       raise exception '% gizli tabloyu okuyabiliyor: %', r.role, r.relname;
     end if;
   end loop;
   for r in
     select * from (values ('games', 'answer'), ('scores', 'answer'), ('scores', 'words'),
-      ('timed_runs', 'answer'), ('challenge_boards', 'words'), ('definitions', 'fetched_at')) as v(tbl, col)
+      ('timed_runs', 'answer'), ('challenge_boards', 'words')) as v(tbl, col)
   loop
     if has_column_privilege('authenticated', 'public.' || r.tbl, r.col, 'select') then
       raise exception 'gizli kolon okunabiliyor: %.%', r.tbl, r.col;

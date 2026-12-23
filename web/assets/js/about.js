@@ -20,3 +20,10 @@
   document.addEventListener('wn:langchange', draw);
   document.addEventListener('wn:themechange', draw);
 })();
+
+// Rakamlar: girişsiz de okunur, yalnızca dört toplam döner.
+(async function () {
+  const { data } = await WN.sb.rpc('site_stats');
+  if (!data) return;
+  document.querySelectorAll('[data-stat]').forEach(el => { el.textContent = data[el.dataset.stat].toLocaleString('tr-TR'); });
+})();

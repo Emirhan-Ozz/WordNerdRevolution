@@ -548,11 +548,9 @@
 
   function fetchDefinition(lang, word) {
     const key = lang + ':' + word;
-    if (!$('definitionBox')) return Promise.resolve(null); // Aşama 7: sözlük bağlanınca kalkacak
     if (key in definitions) return Promise.resolve(definitions[key]);
-    pendingDefs[key] ??= fetch(`api/define.php?lang=${lang}&word=${encodeURIComponent(word)}`)
-      .then(res => res.json())
-      .then(data => data.ok ? data.definition : null)
+    pendingDefs[key] ??= WN.call('define', { lang, word })
+      .then(data => data.definition || null)
       .catch(() => null)
       .then(def => { definitions[key] = def; delete pendingDefs[key]; return def; });
     return pendingDefs[key];
@@ -623,7 +621,7 @@
     if (!dialog.open) dialog.showModal();
     const noted = noteResults[state.lang + ':' + state.answer];
     setNoteButton(noted || 'note_add_btn', !!noted);
-    if ($('definitionBox')) loadDefinition(); // Aşama 7
+    loadDefinition();
   }
 
   async function copy(text) {

@@ -1,7 +1,6 @@
-// Yazarken öneri: üye adları search_users ile; kelimeler (type=words) yönetim paneliyle Aşama 7'de bağlanacak.
+// Yazarken öneri: üye adları search_users ile.
 (function () {
   document.querySelectorAll('input[data-suggest]').forEach(input => {
-    const type = input.dataset.suggest;
     const box = document.createElement('div');
     box.className = 'suggest-box';
     box.hidden = true;
@@ -15,13 +14,7 @@
     let lastQuery = null;
 
     function choose(item) {
-      if (type === 'users') {
-        location.href = WN.profileUrl(item.value);
-        return;
-      }
-      input.value = item.value;
-      box.hidden = true;
-      if (input.form) input.form.submit();
+      location.href = WN.profileUrl(item.value);
     }
 
     function render() {
@@ -46,7 +39,7 @@
       if (!items.length) {
         const empty = document.createElement('div');
         empty.className = 'suggest-empty';
-        empty.textContent = WN.t(type === 'users' ? 'no_results' : 'words_no_match');
+        empty.textContent = WN.t('no_results');
         box.appendChild(empty);
       }
       box.hidden = false;

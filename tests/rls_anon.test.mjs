@@ -23,7 +23,7 @@ function assertDenied({ status, body }) {
   assert.equal(body.code, '42501');
 }
 
-const HIDDEN = ['words', 'daily_words', 'user_recovery', 'challenge_rounds'];
+const HIDDEN = ['words', 'daily_words', 'user_recovery', 'challenge_rounds', 'definitions'];
 const SIGNED_IN_ONLY = ['games', 'timed_runs', 'challenges', 'challenge_players', 'challenge_boards',
   'chat_messages', 'notifications', 'notebook_entries'];
 const PUBLIC = {
@@ -32,7 +32,6 @@ const PUBLIC = {
   scores: 'id,user_id,lang,mode,won,attempts,date',
   seasons: 'id,starts_on,ends_on',
   season_awards: 'season,board,rank,title',
-  definitions: 'lang,word,data',
 };
 
 for (const table of HIDDEN) {
@@ -46,8 +45,6 @@ for (const column of ['answer', 'words']) {
 }
 test('gizli kolonla süzme yapılamıyor: scores.answer', async () =>
   assertDenied(await rest('scores?select=id&answer=eq.kalem&limit=1')));
-test('gizli kolon okunamıyor: definitions.fetched_at', async () =>
-  assertDenied(await rest('definitions?select=word&order=fetched_at.desc&limit=1')));
 
 for (const [table, columns] of Object.entries(PUBLIC)) {
   test(`herkese açık tablo okunuyor: ${table}`, async () => {
