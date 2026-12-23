@@ -95,10 +95,11 @@ begin
   for r in
     select p.oid, p.proname, role from pg_proc p cross join unnest(array['anon', 'authenticated']) role
     where p.pronamespace = 'public'::regnamespace
-      and not (role = 'authenticated' and p.proname in ('start_game', 'submit_guess', 'timed_start', 'timed_state', 'timed_guess',
+      and p.proname <> 'site_stats' -- Hakkında sayfası, girişsiz de açık
+      and not (role = 'authenticated' and (p.proname like 'admin\_%' or p.proname in ('start_game', 'submit_guess', 'timed_start', 'timed_state', 'timed_guess',
         'timed_finish', 'leaderboard', 'get_profile', 'save_avatar', 'set_unlock_all',
         'challenge_create', 'challenge_action', 'challenge_start', 'challenge_guess', 'challenge_view', 'challenge_list',
-        'notifications_list', 'set_follow', 'follow_list', 'search_users', 'note_save', 'note_delete', 'chat_view', 'chat_post', 'chat_delete')) -- istemci RPC'leri
+        'notifications_list', 'set_follow', 'follow_list', 'search_users', 'note_save', 'note_delete', 'chat_view', 'chat_post', 'chat_delete'))) -- istemci RPC'leri; admin_* yetkiyi kendisi denetler (admin.sql)
   loop
     if has_function_privilege(r.role, r.oid, 'execute') then
       raise exception '% çağırabiliyor: %', r.role, r.proname; end if;
