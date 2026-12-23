@@ -19,7 +19,9 @@
     document.getElementById('searchForm').elements.q.value = q;
     if (!q) return empty('search_hint');
     const d = await WN.rpc('search_users', { q });
-    return d && (d.items.length ? rows(d.items, u => `<small class="muted"><span data-count="${esc(u.username)}">${u.followers}</span> <span data-i18n="followers"></span></small>`) : empty('no_results'));
+    if (!d) return null;
+    if (!d.ok) return `<div class="alert error" data-i18n="${d.error}"></div>`;
+    return (d.items.length ? rows(d.items, u => `<small class="muted"><span data-count="${esc(u.username)}">${u.followers}</span> <span data-i18n="followers"></span></small>`) : empty('no_results'));
   }
 
   async function follows() {

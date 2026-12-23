@@ -28,6 +28,8 @@ begin
   perform pg_temp.err(public.chat_post('general', 'selam'), 'err_chat_guest');
   perform pg_temp.err(public.set_follow('zz_test_a', true), 'msg_guest_only');
   perform pg_temp.err(public.note_save('x', 'y'), 'msg_guest_only');
+  if public.search_users('@ZZ_TEST_a') -> 'items' -> 0 ->> 'username' is distinct from 'zz_test_a'
+     or not (public.follow_list('zz_test_a', 'followers') ->> 'ok')::boolean then raise exception 'misafir arayamıyor'; end if;
 
   -- genel oda, bekleme süresi, oda adı
   perform pg_temp.login(a);
