@@ -2,7 +2,7 @@
 
 ## Şu anki durum (24.12.2026)
 
-**Dal:** `tasarim-yenileme` (main'e birleştirilmedi). Deniz'in eski PHP reposunda hazırladığı yeni görünüm bu siteye taşındı.
+**Dal:** `tasarim-yenileme` (main'e birleştirilmedi), PR: https://github.com/Emirhan-Ozz/WordNerdRevolution/pull/1. Deniz'in eski PHP reposunda hazırladığı yeni görünüm bu siteye taşındı.
 
 **Ne değişti**
 - Bütün sayfaların görünümü yenilendi; 11 tema, renk körü modu, telefon düzeni ve Nerdy korunuyor.
