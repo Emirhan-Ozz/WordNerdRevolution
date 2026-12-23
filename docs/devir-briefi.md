@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-23 · Durum: Aşama 0–7 bitti, Aşama 8'in hazırlığı bitti; geçiş günü (gerçek aktarım ve yayın) onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: bütün aşamalar bitti; site 2026-12-23 akşamı yayına alındı.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -175,7 +175,12 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - Hakkında sayfasındaki "Nasıl yapıldı?" bölümü yeni altyapıya göre yazıldı. GitHub bağlantıları Aşama 8'de yeni repoya çevrildi.
 - Aşama 8'de `definitions.json` aktarılırken `checked_at` → `fetched_at`, `reviewed` → `reviewed` kolonuna yazılır; `data` içinde bırakılmaz.
 
-**Aşama 8** (hazırlık; gerçek veri henüz aktarılmadı, site yayında değil)
+**Aşama 8** (2026-12-23'te tamamlandı)
+
+- **Geçiş sonucu:** 23 Aralık 21.52 yedeği aktarıldı: 22 üye, 159 skor, 8 zamanlı oyun, 16 seri, 85 bildirim, 69 defter kaydı, 7 mesaj, 153 anlam. `compare_old.php` ile `live_compare.sql` sekiz satırda da aynı çıktı.
+- `20261223192659_golive.sql`: kayıtlar açıldı, `wn_settle_seasons` görevi eklendi, `import_live` silindi. Bu yüzden `import_live.mjs` ve `import.sql` artık çalışmaz; kayıt olarak durur.
+- Eski sitede özgün `.htaccess`, `.htaccess-eski` adıyla saklanıyor. Geri dönmek için yeni dosyanın adı değiştirilip bu dosya `.htaccess` yapılır.
+- Aşağıdaki maddeler ve geçiş sırası, geçişten önce yazılmış kayıtlardır.
 
 - `20261223140721_import.sql`: `public.import_live(jsonb)`. Yalnızca `service_role` çağırabilir, tek işlemdir (hata olursa hiçbir şey yazılmaz) ve oyun, skor, mesaj gibi tablolardan biri doluysa çalışmaz. Yayından sonra silinecek.
 - `scripts/import_live.mjs`: panelden inen yedeği ya da `data/` klasörünü okur. Yeni üyeleri açar, değişen şifreleri, avatarları ve kurtarma kodlarını günceller, kalan her şeyi `import_live` ile gönderir. `--dry-run` hiçbir şey yazmaz ve anahtar istemez.
@@ -245,8 +250,8 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 
 **Verilecek kararlar**
 
-- Aşama 8 hazırlık commit'i push edilsin mi?
-- Geçiş ne zaman yapılsın? (Öneri: 27 Aralık akşamı; S0 sezonu 28 Aralık'ta başlıyor.)
+- Yönetici şifresi yeni sitede değiştirilecek.
+- InfinityFree 1–2 hafta sonra kapatılsın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
