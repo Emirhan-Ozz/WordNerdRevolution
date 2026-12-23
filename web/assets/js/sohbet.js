@@ -1,25 +1,49 @@
-// Daily-word comments and general chat: polling list, spoilers, GIFs.
-// WN.chat(root) runs one chat inside `root` (the chat page or the corner window).
+// Günün kelimesi yorumları ve genel sohbet: canlı liste, spoiler, GIF. Bütün kuralları sunucu uygular (chat_post).
+// WN.chat(root) sohbeti root içinde çalıştırır: sohbet sayfası (sohbet.html) ya da köşedeki pencere.
 (function () {
+  const page = document.getElementById('chat');
+  if (!WN.me) { if (page) WN.requireLogin(); return; }
+  const esc = WN.esc;
+
+  const UI = `<div class="chat-wrap">
+      <div class="chat-list" data-el="list" aria-live="polite"></div>
+      <div class="chat-gate" data-el="gate" hidden>
+        <div class="chat-gate-box"><b data-i18n="chat_spoiler_title"></b><p data-i18n="chat_spoiler_text"></p>
+          <div class="chat-gate-actions"><a class="btn primary" href="index.html" data-i18n="chat_play_first"></a>
+            <button type="button" class="btn" data-el="reveal" data-i18n="chat_show_anyway"></button></div></div>
+      </div>
+    </div>
+    <form class="chat-form" data-el="form" autocomplete="off">
+      <p class="chat-note muted small" data-el="note" role="status" hidden></p>
+      <div class="chat-gif-preview" data-el="gifPreview" hidden><img alt="GIF" data-el="gifPreviewImg">
+        <button type="button" class="btn small ghost" data-el="gifClear" aria-label="GIF'i kaldır">✕</button></div>
+      <div class="chat-gif-panel" data-el="gifPanel" hidden>
+        <input type="text" data-el="gifInput" data-i18n-placeholder="chat_gif_placeholder">
+        <div class="gif-results" data-el="gifResults"></div>
+        <p class="muted small" data-el="gifHelp" data-i18n="chat_gif_help"></p>
+      </div>
+      <div class="chat-row">
+        <button type="button" class="btn small chat-gif-btn" data-el="gifBtn" aria-expanded="false">GIF</button>
+        <textarea data-el="text" rows="1" maxlength="400" data-i18n-placeholder="chat_placeholder"></textarea>
+        <label class="chat-spoiler" data-i18n-title="chat_spoiler_label"><input type="checkbox" data-el="spoiler"> <span data-i18n="chat_spoiler_short"></span></label>
+        <button class="btn primary" data-el="send" data-i18n="chat_send"></button>
+      </div>
+    </form>`;
+
   WN.chat = function (root) {
   const $ = name => root.querySelector('[data-el="' + name + '"]');
   let room = root.dataset.room, lang = root.dataset.lang;
-  const giphy = root.dataset.giphy || '';
+  const giphy = WN_CONFIG.giphyKey || ''; // boşsa GIF yalnızca link yapıştırarak eklenir
   const list = $('list'), gate = $('gate'), form = $('form'), text = $('text');
   const note = $('note'), sendBtn = $('send'), spoilerBox = $('spoiler');
   const gifBtn = $('gifBtn'), gifPanel = $('gifPanel'), gifInput = $('gifInput'), gifResults = $('gifResults');
   const gifPreview = $('gifPreview'), gifPreviewImg = $('gifPreviewImg');
-  const csrf = document.querySelector('meta[name="csrf"]').content;
   const revealKey = () => 'wn_chat_reveal_' + lang + '_' + new Date().toISOString().slice(0, 10);
+  const revealed = () => { try { return sessionStorage.getItem(revealKey()) === '1'; } catch (e) { return false; } };
+  const roomName = () => (room === 'daily' ? 'daily:' + lang : 'general');
 
-  let last = 0, gif = '', busy = false, timer = null, canPost = true, solved = true, running = false;
+  let last = 0, gif = '', busy = false, conn = null, canPost = true, solved = true, day = null;
   let seen = new Set();
-
-  const query = extra => 'api/sohbet.php?' + new URLSearchParams(Object.assign({ room, lang }, extra));
-
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
 
   function fmtTime(iso) {
     const d = new Date(iso);
@@ -42,7 +66,7 @@
     const el = document.createElement('div');
     el.className = 'chat-msg' + (m.mine ? ' mine' : '');
     el.dataset.id = m.id;
-    const href = /^guest/i.test(m.u) ? '#' : 'profile.php?u=' + encodeURIComponent(m.u);
+    const href = /^guest/i.test(m.u) ? '#' : WN.profileUrl(m.u);
     el.innerHTML =
       `<a class="chat-av" href="${href}"><span class="avatar" style="width:34px;height:34px" data-avatar="${esc(JSON.stringify(m.avatar))}"></span></a>` +
       `<div class="chat-bubble">` +
@@ -63,15 +87,16 @@
     }
     const del = el.querySelector('.chat-del');
     if (del) del.addEventListener('click', () => remove(m.id, el));
+    const keep = stick; // GIF yüklenince liste en altta kalsın
     const img = el.querySelector('img.chat-gif');
-    if (img) img.addEventListener('load', () => { if (stick) list.scrollTop = list.scrollHeight; }, { once: true });
+    if (img) img.addEventListener('load', () => { if (keep) list.scrollTop = list.scrollHeight; }, { once: true });
     return el;
   }
 
   let stick = true;
   function add(msgs) {
     if (!msgs.length) return;
-    stick = nearBottom() || last === 0;
+    stick = stick || nearBottom() || last === 0;
     msgs.forEach(m => {
       const el = render(m);
       if (el) list.appendChild(el);
@@ -80,11 +105,11 @@
     list.querySelector('.chat-empty')?.remove();
     if (window.WN && WN.renderAvatars) WN.renderAvatars(list);
     if (stick) list.scrollTop = list.scrollHeight;
+    stick = false;
   }
 
   function applyGate() {
-    const reveal = (() => { try { return sessionStorage.getItem(revealKey()) === '1'; } catch (e) { return false; } })();
-    const hidden = room === 'daily' && !solved && !reveal;
+    const hidden = room === 'daily' && !solved && !revealed();
     gate.hidden = !hidden;
     list.classList.toggle('gated', hidden);
   }
@@ -99,34 +124,23 @@
     [text, sendBtn, gifBtn, spoilerBox].forEach(x => { x.disabled = off; });
   }
 
-  async function poll() {
-    clearTimeout(timer);
-    if (!running) return;
-    try {
-      const r = await fetch(query({ after: last }), { cache: 'no-store', credentials: 'same-origin' });
-      const data = await r.json();
-      if (data.ok) {
-        canPost = data.canPost;
-        if (room === 'daily') solved = !!data.solved;
-        add(data.messages);
-        (data.deleted || []).forEach(id => list.querySelector(`.chat-msg[data-id="${id}"]`)?.remove());
-        if (!list.children.length) list.innerHTML = `<p class="chat-empty muted">${esc(WN.t(room === 'daily' ? 'chat_empty_daily' : 'chat_empty'))}</p>`;
-        applyGate();
-        setNote();
-      }
-    } catch (e) { /* try again on the next tick */ }
-    if (running) timer = setTimeout(poll, document.hidden ? 15000 : 4000);
-  }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && running) poll(); });
+  function clear() { last = 0; seen = new Set(); list.innerHTML = ''; }
 
-  async function post(body) {
-    const r = await fetch('api/sohbet.php', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf },
-      body: JSON.stringify(Object.assign({ room, lang }, body)),
-    });
-    return r.json();
+  async function poll() {
+    const asked = roomName();
+    const data = await WN.rpc('chat_view', { room: asked, after_id: last, reveal: revealed() });
+    if (!data || !data.ok || asked !== roomName()) return;
+    if (day && data.date && day !== data.date) { day = data.date; clear(); return poll(); } // gün değişti
+    day = data.date;
+    canPost = data.can_post;
+    solved = data.solved;
+    add(data.messages);
+    data.deleted.forEach(id => { seen.add(id); list.querySelector(`.chat-msg[data-id="${id}"]`)?.remove(); });
+    if (!list.children.length && !data.gated) list.innerHTML = `<p class="chat-empty muted">${esc(WN.t(room === 'daily' ? 'chat_empty_daily' : 'chat_empty'))}</p>`;
+    applyGate();
+    setNote();
   }
+  const connect = () => { conn = WN.live('chat:' + roomName(), poll, { down: 4000, up: 30000 }); };
 
   function toast(msg) {
     note.hidden = false;
@@ -138,8 +152,8 @@
 
   async function remove(id, el) {
     if (!confirm(WN.t('chat_delete_confirm'))) return;
-    const data = await post({ action: 'delete', id }).catch(() => null);
-    if (data && data.ok) el.remove();
+    const data = await WN.rpc('chat_delete', { message_id: id }).catch(() => null);
+    if (data && data.ok) { el.remove(); conn?.refresh(); } else toast(WN.t(data ? data.error : 'err_network'));
   }
 
   form.addEventListener('submit', async e => {
@@ -147,11 +161,13 @@
     if (busy) return;
     const t = text.value.trim();
     if (!t && !gif) return;
+    const sentTo = roomName();
     busy = true;
     sendBtn.disabled = true;
     try {
-      const data = await post({ action: 'send', text: t, gif, spoiler: spoilerBox.checked });
-      if (data && data.ok) {
+      const data = await WN.rpc('chat_post', { room: sentTo, message: t, gif, spoiler: spoilerBox.checked });
+      if (!data) return;
+      if (data.ok) {
         text.value = '';
         spoilerBox.checked = false;
         setGif('');
@@ -159,10 +175,10 @@
         gifBtn.setAttribute('aria-expanded', 'false');
         autosize();
         stick = true;
-        add([data.message]);
-        list.scrollTop = list.scrollHeight;
+        // Arada başkasının mesajı gelmiş olabilir; sıra bozulmasın diye liste sunucudan okunur.
+        if (sentTo === roomName()) conn?.refresh();
       } else {
-        toast(WN.t(data && data.error ? data.error : 'err_network'));
+        toast(WN.t(data.error));
       }
     } catch (err) {
       toast(WN.t('err_network'));
@@ -182,7 +198,8 @@
   $('reveal').addEventListener('click', () => {
     try { sessionStorage.setItem(revealKey(), '1'); } catch (e) {}
     applyGate();
-    list.scrollTop = list.scrollHeight;
+    stick = true;
+    conn?.refresh();
   });
 
   // ---- GIFs ----
@@ -255,51 +272,76 @@
   });
 
   return {
-    start() { if (!running) { running = true; poll(); } },
-    stop() { running = false; clearTimeout(timer); },
+    start() { if (!conn) connect(); },
+    stop() { conn?.stop(); conn = null; },
     setRoom(r, l) {
-      room = r; lang = l; root.dataset.room = r; root.dataset.lang = l;
-      last = 0; seen = new Set(); list.innerHTML = '';
-      if (running) poll();
+      const open = !!conn;
+      this.stop();
+      room = r; lang = l; day = null;
+      clear();
+      if (open) connect();
     },
   };
   };
 
-  // the full chat page starts at once
-  const page = document.getElementById('chat');
-  if (page) WN.chat(page).start();
-
-  // corner window: opens on demand, polls only while open
-  const widget = document.getElementById('chatWidget');
-  if (widget) {
-    const ui = widget.querySelector('.chat-ui');
-    const chat = WN.chat(ui);
-    const roomSel = widget.querySelector('[data-el="room"]');
-    const expand = widget.querySelector('.cw-expand');
-    const syncExpand = () => {
-      const [r, l] = roomSel.value.split(':');
-      expand.href = 'sohbet.php?room=' + r + (l ? '&lang=' + l : '');
-    };
-    const setOpen = open => {
-      widget.classList.toggle('open', open);
-      widget.querySelector('.cw-launch').setAttribute('aria-expanded', String(open));
-      try { sessionStorage.setItem('wn_cw_open', open ? '1' : '0'); } catch (e) {}
-      if (open) { chat.start(); setTimeout(() => ui.querySelector('[data-el="list"]').scrollTop = 1e6, 50); } else chat.stop();
-    };
-    widget.querySelector('.cw-launch').addEventListener('click', () => setOpen(!widget.classList.contains('open')));
-    widget.querySelector('.cw-close').addEventListener('click', () => setOpen(false));
-    roomSel.addEventListener('change', () => {
-      const [r, l] = roomSel.value.split(':');
-      chat.setRoom(r, l || 'tr');
-      syncExpand();
-      try { sessionStorage.setItem('wn_cw_room', roomSel.value); } catch (e) {}
-    });
-    try {
-      const saved = sessionStorage.getItem('wn_cw_room');
-      if (saved && [...roomSel.options].some(o => o.value === saved)) { roomSel.value = saved; const [r, l] = saved.split(':'); chat.setRoom(r, l || 'tr'); }
-    } catch (e) {}
-    syncExpand();
-    try { if (sessionStorage.getItem('wn_cw_open') === '1') setOpen(true); } catch (e) {}
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && widget.classList.contains('open')) setOpen(false); });
+  if (page) {
+    const query = new URLSearchParams(location.search);
+    const room = query.get('room') === 'general' ? 'general' : 'daily';
+    const lang = query.get('lang') === 'en' ? 'en' : 'tr';
+    page.dataset.room = room;
+    page.dataset.lang = lang;
+    const seg = l => `<a class="seg-btn ${lang === l ? 'active' : ''}" href="sohbet.html?room=daily&lang=${l}" data-i18n="lang_${l}"></a>`;
+    page.innerHTML = `<div class="card-head chat-head"><h2 data-i18n="nav_chat"></h2><nav class="tabs chat-tabs">
+        <a href="sohbet.html?room=daily&lang=${lang}" class="${room === 'daily' ? 'active' : ''}" data-i18n="chat_daily"></a>
+        <a href="sohbet.html?room=general" class="${room === 'general' ? 'active' : ''}" data-i18n="chat_general"></a></nav></div>
+      ${room === 'daily' ? `<div class="chat-sub"><p class="muted small" data-i18n="chat_daily_hint"></p><div class="seg chat-lang" role="group">${seg('tr')}${seg('en')}</div></div>` : ''}${UI}`;
+    WN.applyI18n();
+    WN.chat(page).start();
+    return;
   }
+
+  // Köşedeki pencere: açılınca bağlanır, kapanınca bağlantıyı keser.
+  document.querySelector('main').insertAdjacentHTML('afterend', `<aside class="chat-widget" id="chatWidget" aria-label="Sohbet">
+    <div class="cw-panel" role="dialog" aria-label="Sohbet">
+      <div class="cw-head">
+        <select data-el="room" aria-label="Oda" data-i18n-title="chat_room"><option value="general" data-i18n="chat_general"></option>
+          <option value="daily:tr" data-i18n="chat_daily_tr"></option><option value="daily:en" data-i18n="chat_daily_en"></option></select>
+        <a class="cw-icon cw-expand" href="sohbet.html?room=general" data-i18n-title="chat_open_page" aria-label="Sohbet sayfasında aç"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <button type="button" class="cw-icon cw-close" data-i18n-title="close" aria-label="Kapat">✕</button>
+      </div>
+      <div class="chat-ui cw-body" data-room="general" data-lang="tr">${UI}</div>
+    </div>
+    <button type="button" class="cw-launch" aria-expanded="false" data-i18n-title="nav_chat"><span class="cw-bubble" aria-hidden="true">💬</span><span class="cw-label" data-i18n="nav_chat"></span></button>
+  </aside>`);
+  WN.applyI18n();
+  const widget = document.getElementById('chatWidget');
+  const ui = widget.querySelector('.chat-ui');
+    const chat = WN.chat(ui);
+  const roomSel = widget.querySelector('[data-el="room"]');
+  const expand = widget.querySelector('.cw-expand');
+  const syncExpand = () => {
+    const [r, l] = roomSel.value.split(':');
+    expand.href = 'sohbet.html?room=' + r + (l ? '&lang=' + l : '');
+  };
+  const setOpen = open => {
+    widget.classList.toggle('open', open);
+    widget.querySelector('.cw-launch').setAttribute('aria-expanded', String(open));
+    try { sessionStorage.setItem('wn_cw_open', open ? '1' : '0'); } catch (e) {}
+    if (open) { chat.start(); setTimeout(() => ui.querySelector('[data-el="list"]').scrollTop = 1e6, 50); } else chat.stop();
+  };
+  widget.querySelector('.cw-launch').addEventListener('click', () => setOpen(!widget.classList.contains('open')));
+  widget.querySelector('.cw-close').addEventListener('click', () => setOpen(false));
+  roomSel.addEventListener('change', () => {
+    const [r, l] = roomSel.value.split(':');
+    chat.setRoom(r, l || 'tr');
+    syncExpand();
+    try { sessionStorage.setItem('wn_cw_room', roomSel.value); } catch (e) {}
+  });
+  try {
+    const saved = sessionStorage.getItem('wn_cw_room');
+    if (saved && [...roomSel.options].some(o => o.value === saved)) { roomSel.value = saved; const [r, l] = saved.split(':'); chat.setRoom(r, l || 'tr'); }
+  } catch (e) {}
+  syncExpand();
+  try { if (sessionStorage.getItem('wn_cw_open') === '1') setOpen(true); } catch (e) {}
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && widget.classList.contains('open')) setOpen(false); });
 })();

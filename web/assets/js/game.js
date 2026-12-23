@@ -13,7 +13,7 @@
   const $ = id => document.getElementById(id);
   const board = $('board'), keyboard = $('keyboard'), toast = $('toast'), sub = $('gameSub');
   const dialog = $('resultDialog');
-  if (!WN.isMember()) $('profileBtn').remove();
+  if (!WN.isMember()) { $('profileBtn').remove(); $('noteBtn').remove(); }
 
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
@@ -548,6 +548,7 @@
 
   function fetchDefinition(lang, word) {
     const key = lang + ':' + word;
+    if (!$('definitionBox')) return Promise.resolve(null); // Aşama 7: sözlük bağlanınca kalkacak
     if (key in definitions) return Promise.resolve(definitions[key]);
     pendingDefs[key] ??= fetch(`api/define.php?lang=${lang}&word=${encodeURIComponent(word)}`)
       .then(res => res.json())
@@ -584,20 +585,13 @@
     setNoteButton('note_adding', true);
     const def = await fetchDefinition(lang, word);
     if (!def || !def.found) {
-      location.href = 'notebook.php?lang=' + lang + '&word=' + encodeURIComponent(word);
+      location.href = 'notebook.html?lang=' + lang + '&word=' + encodeURIComponent(word);
       return;
     }
     let result = 'err_network';
     try {
-      const res = await fetch('api/notebook.php', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF': document.querySelector('meta[name="csrf"]').content,
-        },
-        body: JSON.stringify({ word, lang, meaning: [...def.meanings[0].text].slice(0, 200).join('') }),
-      });
-      const data = await res.json();
+      const data = await WN.rpc('note_save', { word, lang, meaning: [...def.meanings[0].text].slice(0, 200).join(''), only_new: true });
+      if (!data) return;
       result = data.ok ? 'note_added' : data.error;
     } catch (e) { }
     const done = result === 'note_added' || result === 'note_exists';
@@ -624,10 +618,8 @@
     series.hidden = state.mode !== 'challenge';
     if (state.mode === 'challenge') series.href = seriesUrl;
     const comments = $('commentsLink');
-    if (comments) { // Aşama 6
-      comments.hidden = state.mode !== 'daily';
-      comments.href = 'sohbet.html?room=daily&lang=' + encodeURIComponent(state.lang);
-    }
+    comments.hidden = state.mode !== 'daily';
+    comments.href = 'sohbet.html?room=daily&lang=' + encodeURIComponent(state.lang);
     if (!dialog.open) dialog.showModal();
     const noted = noteResults[state.lang + ':' + state.answer];
     setNoteButton(noted || 'note_add_btn', !!noted);

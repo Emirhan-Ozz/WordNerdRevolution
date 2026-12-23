@@ -68,7 +68,10 @@ begin
   if (select count(*) from public.challenges where id = 'rlstest00001') <> 1 then raise exception 'davetli meydan okumayı görmeli'; end if;
   if (select count(*) from public.challenge_players where challenge_id = 'rlstest00001') <> 2 then raise exception 'davetli oyuncuları görmeli'; end if;
   if (select count(marks) from public.challenge_boards where challenge_id = 'rlstest00001') <> 1 then raise exception 'davetli tahtayı görmeli'; end if;
-  if (select count(*) from public.chat_messages where text like 'rls_test%') <> 1 then raise exception 'silinen mesaj görünmemeli'; end if;
+  begin
+    perform id from public.chat_messages;
+    raise exception 'chat_messages okundu'; -- sohbet yalnızca chat_view ile okunur
+  exception when insufficient_privilege then null; end;
   begin
     perform answer from public.games;
     raise exception 'games.answer okundu';

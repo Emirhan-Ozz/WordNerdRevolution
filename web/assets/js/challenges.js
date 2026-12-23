@@ -48,8 +48,7 @@
     }
   }
   load();
-  // Bildirim zili gelene kadar (Aşama 6) yeni davetler sayfa açıkken kendiliğinden görünsün.
-  setInterval(() => { if (!document.hidden) load(); }, 15000);
+  document.addEventListener('wn:notified', load); // yeni davet, katılan ya da biten seri
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
   $('lists').addEventListener('click', async e => {

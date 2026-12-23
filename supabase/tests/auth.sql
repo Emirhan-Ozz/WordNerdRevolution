@@ -97,7 +97,8 @@ begin
     where p.pronamespace = 'public'::regnamespace
       and not (role = 'authenticated' and p.proname in ('start_game', 'submit_guess', 'timed_start', 'timed_state', 'timed_guess',
         'timed_finish', 'leaderboard', 'get_profile', 'save_avatar', 'set_unlock_all',
-        'challenge_create', 'challenge_action', 'challenge_start', 'challenge_guess', 'challenge_view', 'challenge_list')) -- istemci RPC'leri
+        'challenge_create', 'challenge_action', 'challenge_start', 'challenge_guess', 'challenge_view', 'challenge_list',
+        'notifications_list', 'set_follow', 'follow_list', 'search_users', 'note_save', 'note_delete', 'chat_view', 'chat_post', 'chat_delete')) -- istemci RPC'leri
   loop
     if has_function_privilege(r.role, r.oid, 'execute') then
       raise exception '% çağırabiliyor: %', r.role, r.proname; end if;

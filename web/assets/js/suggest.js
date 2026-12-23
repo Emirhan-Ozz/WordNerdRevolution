@@ -1,3 +1,4 @@
+// Yazarken öneri: üye adları search_users ile; kelimeler (type=words) yönetim paneliyle Aşama 7'de bağlanacak.
 (function () {
   document.querySelectorAll('input[data-suggest]').forEach(input => {
     const type = input.dataset.suggest;
@@ -15,7 +16,7 @@
 
     function choose(item) {
       if (type === 'users') {
-        location.href = 'profile.php?u=' + encodeURIComponent(item.value);
+        location.href = WN.profileUrl(item.value);
         return;
       }
       input.value = item.value;
@@ -57,13 +58,10 @@
       if (q === lastQuery) return;
       lastQuery = q;
       if (!q) { items = []; box.hidden = true; return; }
-      const params = new URLSearchParams({ type, q });
-      if (type === 'words') params.set('lang', (input.form && input.form.elements.lang && input.form.elements.lang.value) || 'tr');
       try {
-        const res = await fetch('api/search.php?' + params);
-        const data = await res.json();
-        if (q !== lastQuery) return;
-        items = data.ok ? data.items : [];
+        const data = await WN.rpc('search_users', { q, max_rows: 8 });
+        if (!data || q !== lastQuery) return;
+        items = data.ok ? data.items.map(u => ({ value: u.username, label: '@' + u.username, avatar: u.avatar })) : [];
         active = -1;
         render();
       } catch (e) { box.hidden = true; }

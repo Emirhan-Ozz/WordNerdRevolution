@@ -17,6 +17,14 @@
   const avatarTag = (avatar, size) => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(avatar))}"></span>`;
   const box = (value, key) => `<div class="tile"><b>${value}</b><span data-i18n="${key}"></span></div>`;
 
+  function followStat(p, kind) {
+    const href = `follows.html?u=${encodeURIComponent(p.username)}&type=${kind}`;
+    const more = p[kind] > 5 ? `<a class="pop-more" href="${href}">… <span data-i18n="see_all"></span> (${p[kind]})</a>` : '';
+    return `<div class="follow-stat"><a href="${href}"><b data-count="${kind}">${p[kind]}</b> <span data-i18n="${kind}"></span></a>
+      ${p[kind] ? `<div class="follow-pop" role="tooltip">${p.people[kind].map(u => `<a class="pop-user" href="${WN.profileUrl(u.username)}">${avatarTag(u.avatar, 26)}<span>@${esc(u.username)}</span></a>`).join('')}${more}</div>` : ''}</div>`;
+  }
+  document.addEventListener('wn:follow', e => { root.querySelector('[data-count="followers"]').textContent = e.detail.followers; });
+
   function headCard(p) {
     const done = p.achievements.filter(a => a.unlocked).length;
     const stat = (value, key) => `<div><b>${value}</b><span data-i18n="${key}"></span></div>`;
@@ -26,12 +34,12 @@
       <div class="profile-info"><h2>@${esc(p.username)}</h2>
         ${p.avatar.title !== 'none' ? `<span class="badge accent" data-i18n="title_${esc(p.avatar.title)}"></span>` : ''}
         <div class="profile-stats">${stat('🔥 ' + p.streak.current, 'daily_streak')}${stat(p.streak.best, 'best_streak')}${stat(p.points, 'points')}${stat(done + '/' + p.achievements.length, 'rewards')}</div>
-        <div class="follow-stats">${['followers', 'following'].map(k => `<div class="follow-stat"><b>${p[k]}</b> <span data-i18n="${k}"></span></div>`).join('')}</div>
+        <div class="follow-stats">${followStat(p, 'followers')}${followStat(p, 'following')}</div>
       </div>
       ${p.me ? `<div class="profile-actions"><button type="button" class="btn primary" id="editAvatarBtn" data-i18n="edit_avatar"></button>
         ${p.admin ? `<button type="button" class="btn ${p.unlock_all ? 'primary' : ''}" id="unlockAllBtn" aria-pressed="${p.unlock_all}">
           <span aria-hidden="true">${p.unlock_all ? '🔓' : '🔒'}</span> <span data-i18n="${p.unlock_all ? 'unlock_all_off' : 'unlock_all_on'}"></span></button>` : ''}</div>`
-        : WN.isMember() ? `<div class="profile-actions"><a class="btn small" href="challenges.html?invite=${encodeURIComponent(p.username)}" data-i18n="challenge_friend"></a></div>` : ''}
+        : WN.isMember() ? `<div class="profile-actions">${WN.followButton(p)}<a class="btn small" href="challenges.html?invite=${encodeURIComponent(p.username)}" data-i18n="challenge_friend"></a></div>` : ''}
     </section>`;
   }
 

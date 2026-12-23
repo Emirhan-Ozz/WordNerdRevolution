@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kelime defteri · WordNerd</title>
+    <script>
+        try {
+            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
+            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
+            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
+        } catch (e) {}
+    </script>
+    <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+</head>
+<body>
+<main class="page">
+<h1 class="sr-only" data-i18n="nav_notebook">Kelime defteri</h1>
+<div id="messages"></div>
+<section class="card">
+    <h2 id="noteTitle" data-i18n="note_add_title">Yeni kelime ekle</h2>
+    <form class="form" id="noteForm">
+        <label><span data-i18n="lang">Dil</span>
+            <select name="lang"><option value="tr" data-i18n="lang_tr">Türkçe</option><option value="en" data-i18n="lang_en">İngilizce</option></select></label>
+        <label><span data-i18n="word">Kelime</span> <input name="word" required maxlength="50"></label>
+        <label><span data-i18n="meaning">Anlamı</span> <input name="meaning" required maxlength="200"></label>
+        <label><span data-i18n="note_optional">Not (isteğe bağlı)</span> <input name="note" maxlength="300"></label>
+        <div class="dialog-actions">
+            <button class="btn primary" id="noteSubmit" data-i18n="add">Ekle</button>
+            <button type="button" class="btn ghost" id="noteCancel" data-i18n="cancel" hidden>Vazgeç</button>
+        </div>
+    </form>
+</section>
+<section class="card">
+    <div class="card-head">
+        <h2 data-i18n="nav_notebook">Kelime defteri</h2>
+        <form class="filters" id="noteSearch"><input name="q" type="search" placeholder="Ara" data-i18n-placeholder="search" aria-label="Ara"></form>
+    </div>
+    <div id="notes"></div>
+</section>
+</main>
+<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/vendor/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/layout.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/avatar.js"></script>
+<script src="assets/js/themefx.js"></script>
+<script src="assets/js/social.js"></script>
+<script src="assets/js/suggest.js"></script>
+<script src="assets/js/sohbet.js"></script>
+<script src="assets/js/notebook.js"></script>
+</body>
+</html>

@@ -8,11 +8,8 @@
   const page = (location.pathname.split('/').pop() || 'index.html').replace('challenge.html', 'challenges.html');
 
   const avatar = size => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(me.avatar || {}))}"></span>`;
-  // Sonraki aşamalarda gelecek sayfalar; hazır olan listeden çıkarılınca bağlantıları görünür.
-  const SOON = ['notebook.html', 'follows.html'];
-  const soon = href => SOON.includes(href.split('#')[0]);
-  const link = (href, key, tr) => soon(href) ? '' : `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
-  const pop = (href, ico, key, tr) => soon(href) ? '' : `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;
+  const link = (href, key, tr) => `<a href="${href}" class="${page === href ? 'active' : ''}" data-i18n="${key}">${tr}</a>`;
+  const pop = (href, ico, key, tr) => `<a class="pop-link pp-link" href="${href}" role="menuitem"><span class="pp-ico" aria-hidden="true">${ico}</span><span data-i18n="${key}">${tr}</span></a>`;
   const setting = (hash, key, tr, cls = '') => `<a class="pop-link${cls}" href="settings.html#${hash}" role="menuitem" data-i18n="${key}">${tr}</a>`;
   const CB = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>';
   const EXIT = '<svg class="ico-logout" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="door" d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="arrow"><path d="M3 12h11M10 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg> <span data-i18n="logout">Çıkış</span>';
@@ -24,8 +21,17 @@
     <a class="btn small primary" href="register.html" data-i18n="register_link">Kayıt ol</a>
     <form class="logout-form" data-logout><button class="btn small ghost logout-btn" title="Çıkış" data-i18n-title="logout">${EXIT}</button></form>`;
 
-  // Bildirim zili, arama kutusu ve sohbet penceresi kendi aşamalarında (6) eklenecek.
+  // Zilin içini social.js doldurur.
+  const BELL = '<svg class="ico-bell" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.6c0 .9-.4 1.8-1 2.4l-.9 1h15l-.9-1c-.6-.6-1-1.5-1-2.4V8.8A5.6 5.6 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path class="clapper" d="M9.8 18.8a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const memberTools = () => `<div class="tool-menu">
+      <a class="icon-btn labeled" href="notifications.html" title="Bildirimler" data-i18n-title="notifications" aria-label="Bildirimler"><span class="bell" id="bell">${BELL}</span><span class="tool-label" data-i18n="notifications">Bildirimler</span></a>
+      <div class="tool-pop notif-pop" role="menu">
+        <b class="pop-title" data-i18n="notifications">Bildirimler</b>
+        <div id="bellList"></div>
+        <a class="pop-more" href="notifications.html" data-i18n="notif_more">Tümünü gör</a>
+      </div>
+    </div>
+    <div class="tool-menu">
       <a class="who" href="profile.html" title="Profil" data-i18n-title="nav_profile">${avatar(30)}<span>@${esc(me.username)}</span></a>
       <div class="tool-pop profile-pop" role="menu">
         <div class="pp-head">${avatar(40)}<div><b>@${esc(me.username)}</b></div></div>
@@ -57,7 +63,8 @@
   document.body.insertAdjacentHTML('afterbegin', `<div class="theme-fx" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
 <header class="topbar">
   <a class="brand" href="index.html"><span class="nerdy brand-nerdy" data-anim="flick" aria-hidden="true"><b></b><i></i><em class="nerdy-tile"></em></span><span class="brand-text">Word<span>Nerd</span></span></a>
-  ${me ? `<nav class="nav">${link('index.html', 'nav_play', 'Oyna')}${link('challenges.html', 'nav_challenges', 'Meydan oku')}${link('leaderboard.html', 'nav_leaderboard', 'Liderlik')}</nav>` : ''}
+  ${me ? `<nav class="nav">${link('index.html', 'nav_play', 'Oyna')}${link('challenges.html', 'nav_challenges', 'Meydan oku')}${link('leaderboard.html', 'nav_leaderboard', 'Liderlik')}</nav>
+  <form class="search-box" action="search.html" role="search"><input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-title="search_users" data-suggest="users"></form>` : ''}
   <div class="tools">
     <select id="themeSelect" title="Tema" data-i18n-title="theme">${THEMES.map(([v, tr]) => `<option value="${v}" data-i18n="theme_${v.replace('-', '_')}">${tr}</option>`).join('')}</select>
     ${member ? '' : `<button id="colorblindBtn" class="btn small" type="button" aria-pressed="false" title="Renk körü modu" data-i18n-title="colorblind_mode" aria-label="Renk körü modu">${CB}<span class="tool-label" data-i18n="cb_short">Renk körü</span></button>

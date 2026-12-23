@@ -1,6 +1,6 @@
 # WordNerdRevolution devir brief'i
 
-Son güncelleme: 2026-12-23 · Durum: Aşama 0–5 bitti, Aşama 6 onay bekliyor.
+Son güncelleme: 2026-12-23 · Durum: Aşama 0–6 bitti, Aşama 7 onay bekliyor.
 
 Bu dosya, işe yeni bir Claude Code oturumunda (masaüstü uygulaması) kaldığı yerden devam etmek içindir. Ana plan `docs/supabase-gecis.md` dosyasındadır; önce onu, sonra bu dosyayı baştan sona oku. İkisi çelişirse bu dosya geçerlidir. Kök klasördeki "WordNerd Supabase geçiş brief'i.md" eski bir kopyadır, dikkate alma.
 
@@ -135,8 +135,26 @@ Docker olmadığı için şema doğrulaması doğrudan uzak projede yapıldı.
 - Ayrılan ya da 7 gündür gelmeyen misafir `public.retire_guest` ile işlenir: süren seriden çekilir, dolmamış seriden çıkar. Adı bir seride kalıyorsa hesabı silinmez, girişi kapatılır.
 - Üye hesabını silince oynadığı bütün seriler silinir (`profiles_drop_challenges` tetikleyicisi).
 - Misafirler meydan okuma liderliğinde görünmez.
-- Bildirimler `notifications` tablosuna yazılıyor; zil Aşama 6'da eklenecek. O zamana kadar davetler yalnızca `challenges.html` sayfasında görünür.
 - Aşama 8'de seriler aktarılırken satırlar eklendikten sonra `private.challenge_sync` çağrılmalı, ardından eski `finished_at` değeri geri yazılmalıdır (fonksiyon boş olan tarihi şimdiki zamanla doldurur).
+
+**Aşama 6** (sohbet, bildirim, takip, arama, defter)
+
+- `20261223000430_social.sql`. İstemci RPC'leri: `chat_view`, `chat_post`, `chat_delete`, `notifications_list`, `set_follow`, `follow_list`, `search_users`, `note_save`, `note_delete`. Defter listesi doğrudan `notebook_entries` tablosundan okunur.
+- Sohbet odaları `general`, `daily:tr`, `daily:en`. Sunucu `chat:<oda>` ve `user:<kullanıcı kimliği>` özel kanallarına boş bir `change` yayını yapar, istemci RPC ile yeniden okur (`WN.live`, `social.js`). İstemci bu kanallara yazamaz, başkasının `user:` kanalını dinleyemez.
+- Yasaklı kelime denetimi tek yerdedir: `private.contains_banned` (kullanıcı adı, sohbet, defter).
+- Yeni sayfalar: `sohbet.html`, `notifications.html`, `follows.html`, `search.html`, `notebook.html`. Üst menüye zil ve arama, sayfalara köşe sohbet penceresi, oyun sonuna "Yorumlar" ve "Deftere ekle" eklendi. `social.js`, `suggest.js` ve `sohbet.js` her sayfada yüklenir.
+- Testler: `supabase/tests/social.sql` (geri alınır); `tests/social_parity.php` ile `supabase/tests/social_parity.sql` çıktıları satır satır aynı olmalıdır; `npm run test:social` (canlı projede hesap açar; önce kayıt anahtarı açılmalıdır).
+
+**Aşama 6 sapmaları ve notları**
+
+- Günün kelimesini bitirmeyene o odanın mesajları hiç gönderilmez; "Yine de göster" denince gönderilir. PHP mesajları gönderip bulanıklaştırıyordu.
+- `chat_messages` tablosu istemciye tamamen kapatıldı; sohbet yalnızca `chat_view` ile okunur.
+- Silinen mesajın içeriği silinir, kimliği açık ekranlardan da kalksın diye bir süre tutulur.
+- Takip ve defter işlemlerinde dakikada 30 işlem sınırı vardır.
+- GIF yalnızca Giphy/Tenor linkiyle eklenir. Arama için `config.js` içine `giphyKey` yazmak yeterlidir.
+- "Deftere ekle", tanım gelene kadar (Aşama 7) kelimeyi yazılı hâlde defter sayfasını açar. `game.js` içindeki `fetchDefinition`, `#definitionBox` sayfaya eklenince çalışmaya başlar; hâlâ `api/define.php` adresini çağırdığı için o aşamada değiştirilmelidir.
+- `suggest.js` içindeki kelime önerisi (`data-suggest="words"`) yönetim paneliyle birlikte bağlanacak.
+- Aşama 8'de bildirim aktarılırken `wn_notifications_added` tetikleyicisi kişi başına son 50 kaydı bırakır.
 
 Skor ve diğer canlı veriler henüz aktarılmadı.
 
@@ -159,7 +177,7 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 - **Gizli tablolar** (istemciye GRANT ve policy yok): `words`, `daily_words`, `user_recovery`, `challenge_rounds`.
 - **Gizli kolonlar:** `games.answer`, `scores.answer`, `scores.words`, `timed_runs.answer`, `challenge_boards.words`, `definitions.fetched_at`. Bu tablolarda `select('*')` hata verir; kolon adları yazılmalıdır.
 - **Herkese açık okuma:** `profiles`, `follows`, `scores`, `seasons`, `season_awards`, `definitions`.
-- **Girişle okuma:** `games`, `timed_runs`, `notifications`, `notebook_entries` (sahibi); `challenges`, `challenge_players`, `challenge_boards` (oyuncular ve davetliler); `chat_messages` (girenler, silinenler hariç).
+- **Girişle okuma:** `games`, `timed_runs`, `notifications`, `notebook_entries` (sahibi); `challenges`, `challenge_players`, `challenge_boards` (oyuncular ve davetliler).
 - `private.in_challenge(text)`, meydan okuma policy'lerinin kullandığı `security definer` fonksiyondur; `private` şeması API'ye açık değildir.
 - `profiles.role` değerleri: `user`, `admin`, `guest`.
 - Skor, zamanlı koşu, meydan okuma, bildirim ve defter kimlikleri metindir; eski 12 haneli kimlikler aktarımda korunabilir.
@@ -178,8 +196,8 @@ Skor ve diğer canlı veriler henüz aktarılmadı.
 
 **Verilecek kararlar**
 
-- Aşama 5 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
-- Aşama 6'ya başlansın mı?
+- Aşama 6 commit'i push edilsin mi, dal `main`'e nasıl alınsın?
+- Aşama 7'ye başlansın mı?
 - Docker Desktop kurulup yerel Supabase kullanılsın mı?
 
 ## 8. Aşama 2: giriş sistemi (tamamlandı; plan notları)
@@ -197,7 +215,7 @@ Kapsam: kayıt, giriş, çıkış, misafir modu, kurtarma kodları, `profiles` t
 
 ```text
 docs/supabase-gecis.md ve docs/devir-briefi.md dosyalarını baştan sona oku.
-Kaldığımız yerden devam ediyoruz: Aşama 0–5 bitti. Kurallar devir brief'inin 3. bölümünde.
+Kaldığımız yerden devam ediyoruz: Aşama 0–6 bitti. Kurallar devir brief'inin 3. bölümünde.
 Önce dalı, Supabase MCP bağlantısını ve npm test sonucunu kontrol edip durumu özetle.
-Aşama 6 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
+Aşama 7 için planını göster; onayımı almadan uygulamaya başlama ve push etme.
 ```
