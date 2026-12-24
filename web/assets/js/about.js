@@ -11,7 +11,7 @@
       b.className = 'ab-theme' + (opt.value === select.value ? ' active' : '');
       b.setAttribute('aria-pressed', opt.value === select.value ? 'true' : 'false');
       const cols = WN.themeColors[opt.value] || WN.themeColors.classic;
-      b.innerHTML = `<span class="ab-theme-sw" style="background:linear-gradient(135deg, ${cols[0]} 0 45%, ${cols[1]} 45% 72%, ${cols[2]} 72%)"></span>${WN.themeIcon(opt.value, 30)}<span>${opt.textContent.trim()}</span>`;
+      b.innerHTML = `<span class="ab-theme-sw" style="background:linear-gradient(135deg, ${cols[0]} 0 45%, ${cols[1]} 45% 72%, ${cols[2]} 72%)"></span><span>${opt.textContent.trim()}</span>${WN.themeIcon(opt.value, 30)}`;
       b.addEventListener('click', () => WN.setTheme(opt.value));
       list.appendChild(b);
     });

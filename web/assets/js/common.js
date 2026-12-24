@@ -357,7 +357,7 @@
 
     const label = opt => WN.t('theme_' + opt.value.replace('-', '_'));
     const draw = () => {
-      btn.innerHTML = swatch(themeSelect.value) + WN.themeIcon(themeSelect.value, 24) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.icon('down', 14);
+      btn.innerHTML = swatch(themeSelect.value) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.themeIcon(themeSelect.value, 24) + WN.icon('down', 14);
       btn.title = WN.t('theme');
       btn.setAttribute('aria-label', WN.t('theme') + ': ' + label(themeSelect.selectedOptions[0]));
       menu.replaceChildren(...[...themeSelect.options].map(opt => {
@@ -366,7 +366,7 @@
         item.className = 'theme-item' + (opt.value === themeSelect.value ? ' active' : '');
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(opt.value === themeSelect.value));
-        item.innerHTML = swatch(opt.value) + WN.themeIcon(opt.value, 32) + `<span>${label(opt)}</span>`;
+        item.innerHTML = swatch(opt.value) + `<span>${label(opt)}</span>` + WN.themeIcon(opt.value, 32);
         item.addEventListener('click', () => { close(); WN.setTheme(opt.value); btn.focus(); });
         return item;
       }));
