@@ -1094,6 +1094,9 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
     .ab-steps, .ab-grid { grid-template-columns: 1fr 1fr; }
     .search-box { display: none; }
     .search-link { display: grid !important; }
+    .topbar { gap: 8px; }
+    .nav a { padding-inline: 10px; }
+    .tools { gap: 4px; }
     .topbar > .nav + .tools, .tools { margin-left: auto; }
     /* on the play page nothing may lie on top of the keyboard */
     .page-play .chat-widget, .page-play .admin-fab { position: static; justify-items: center; margin: 0 auto 16px; }
@@ -1183,9 +1186,12 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
     .timed-streak { font-size: .8rem; padding: 4px 10px; }
 }
 @keyframes sheet-in { from { transform: translateY(60%); opacity: 0; } }
+@media (max-width: 820px) { .brand-text { display: none; } }
+@media (max-width: 680px) { .nav a:not(.active) span { display: none; } }
 @media (max-width: 420px) {
     .nav a.active span { display: none; }
-    .nav a { padding: 4px 8px; }
+    .nav a { padding: 4px 7px; }
+    .tools { gap: 1px; }
 }
 @media (max-width: 345px) { .topbar:has(.nav) .brand { display: none; } }
 @media (max-width: 360px) {
