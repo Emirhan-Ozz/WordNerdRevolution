@@ -84,8 +84,10 @@
 
   function loop() {
     clearTimeout(timer);
+    if (!isOcean()) return;
     jump();
     timer = setTimeout(loop, rand(2200, 4500));
   }
+  document.addEventListener('wn:themechange', loop);
   loop();
 })();

@@ -1,4 +1,4 @@
-// Yazarken öneri: üye adları search_users ile.
+// Kullanıcı arama kutularında (data-suggest) yazarken çıkan öneriler.
 (function () {
   document.querySelectorAll('input[data-suggest]').forEach(input => {
     const box = document.createElement('div');
@@ -14,7 +14,7 @@
     let lastQuery = null;
 
     function choose(item) {
-      location.href = WN.profileUrl(item.value);
+      WN.go(WN.profileUrl(item.username));
     }
 
     function render() {
@@ -23,16 +23,7 @@
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'suggest-item' + (i === active ? ' active' : '');
-        if (item.avatar) {
-          const av = document.createElement('span');
-          av.className = 'avatar';
-          av.style.width = av.style.height = '24px';
-          av.dataset.avatar = JSON.stringify(item.avatar);
-          row.appendChild(av);
-        }
-        const text = document.createElement('span');
-        text.textContent = item.label;
-        row.appendChild(text);
+        row.innerHTML = WN.avatarTag(item.avatar, 24) + `<span>@${WN.esc(item.username)}</span>`;
         row.addEventListener('mousedown', e => { e.preventDefault(); choose(item); });
         box.appendChild(row);
       });
@@ -43,7 +34,7 @@
         box.appendChild(empty);
       }
       box.hidden = false;
-      if (WN.renderAvatars) WN.renderAvatars(box);
+      WN.renderAvatars(box);
     }
 
     async function load() {
@@ -54,7 +45,7 @@
       try {
         const data = await WN.rpc('search_users', { q, max_rows: 8 });
         if (!data || q !== lastQuery) return;
-        items = data.ok ? data.items.map(u => ({ value: u.username, label: '@' + u.username, avatar: u.avatar })) : [];
+        items = data.ok ? data.items : [];
         active = -1;
         render();
       } catch (e) { box.hidden = true; }

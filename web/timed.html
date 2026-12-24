@@ -1,99 +1,104 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="classic">
+<html lang="tr" data-theme="classic" data-title="nav_timed" data-need>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Zamanlı · WordNerd</title>
-    <script>
-        try {
-            var t = localStorage.getItem('wn_theme'); document.documentElement.dataset.theme = t && t !== 'amethyst' ? t : 'classic';
-            if (localStorage.getItem('wn_colorblind') === 'on') { document.documentElement.dataset.colorblind = 'on'; }
-            document.documentElement.lang = localStorage.getItem('wn_ui_lang') || 'tr';
-        } catch (e) {}
-    </script>
+    <script src="assets/js/boot.js?v=2"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WordNerd">
+    <meta property="og:title" content="WordNerd · Türkçe ve İngilizce Wordle">
+    <meta property="og:description" content="5 harfli kelimeyi 6 denemede bul. Günlük kelime, zamanlı mod, sezonlar ve canlı meydan okumalar.">
+    <meta property="og:image" content="https://emirhan-ozz.github.io/WordNerdRevolution/assets/img/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script defer src="assets/js/i18n.js?v=2"></script>
+    <script defer src="assets/js/avatar.js?v=2"></script>
+    <script defer src="assets/js/common.js?v=2"></script>
+    <script defer src="assets/js/page.js?v=2"></script>
+    <script defer src="assets/js/themefx.js?v=2"></script>
+    <script defer src="assets/js/config.js?v=2"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=2"></script>
+    <script defer src="assets/js/auth.js?v=2"></script>
+    <script defer src="assets/js/social.js?v=2"></script>
+    <script defer src="assets/js/suggest.js?v=2"></script>
+    <script defer src="assets/js/play.js?v=2"></script>
+    <script defer src="assets/js/timed.js?v=2"></script>
+    <script defer src="assets/js/sohbet.js?v=2"></script>
 </head>
-<body>
-<main class="page">
+<body class="p-timed page-play">
+<script src="assets/js/layout.js?v=2"></script>
+<main class="page" id="main">
 <h1 class="sr-only" data-i18n="nav_timed">Zamanlı</h1>
 <div id="messages"></div>
 <section class="card timed-intro" id="timedIntro">
+    <div class="timed-hero"><svg class="ico" width="44" height="44" aria-hidden="true"><use href="assets/img/icons.svg#clock"/></svg></div>
     <h2 data-i18n="timed_title">Zamanlı mod</h2>
-    <p data-i18n="timed_desc">Her kelimede tahtada 1 hazır tahmin seni bekler. Renklerine bakıp gizli kelimeyi bul; her kelime için 3 hakkın var. Arka arkaya bildiğin kelimeler 1, 2, 3, 4, 5 puan getirir, kullanmadığın her hak +1 puan daha ekler. İlk hakta bilirsen süreye 10 saniye eklenir; bilemezsen seri baştan başlar.</p>
-    <ul class="timed-rules">
-        <li data-i18n="timed_rule_clue">🧩 1 hazır tahmin, en fazla 3 olası cevap bırakacak şekilde seçilir.</li>
-        <li data-i18n="timed_rule_tries">🎯 Kelime başına 3 hak; kullanmadığın her hak +1 puan, ilk hakta bilirsen +10 sn.</li>
-        <li data-i18n="timed_rule_streak">🔥 Seri puanı: 1 → 2 → 3 → 4 → 5 (en fazla 5).</li>
-        <li data-i18n="timed_rule_modes">⏱️ 1 ve 2 dakikalık iki mod, ayrı liderlik tabloları.</li>
-    </ul>
-    <p class="muted small" id="timedGuest" data-i18n="timed_guest" hidden>Misafir olarak oynayabilirsin ama skorun liderliğe yazılmaz.</p>
-    <p class="muted small" id="timedBests" hidden>
-        <span data-i18n="timed_your_best">En iyi skorların</span>:
-        <b><span data-i18n="timed_n_min" data-i18n-params='{"n":1}'>1 dk</span> · <span id="timedBest1">0</span></b>&nbsp;
-        <b><span data-i18n="timed_n_min" data-i18n-params='{"n":2}'>2 dk</span> · <span id="timedBest2">0</span></b>
-    </p>
+    <p class="lead" data-i18n="timed_lead">Tahtada bir ipucu seni bekliyor. Renklerine bak, kelimeyi bul, süre bitmeden sıradakine geç.</p>
     <div class="game-controls timed-controls">
-        <div class="seg" id="timedLang" role="group">
+        <div class="seg" id="timedLang" role="group" aria-label="Kelime dili" data-i18n-aria="word_lang">
             <button type="button" data-value="tr">Türkçe</button>
             <button type="button" data-value="en">English</button>
         </div>
         <div class="seg" id="timedMinutes" role="group">
-            <button type="button" data-value="1" data-i18n="timed_n_min" data-i18n-params='{"n":1}'>1 dk</button>
-            <button type="button" data-value="2" data-i18n="timed_n_min" data-i18n-params='{"n":2}'>2 dk</button>
+            <button type="button" data-value="1" data-i18n="timed_n_min" data-i18n-params="{&quot;n&quot;:1}">1 dk</button>
+            <button type="button" data-value="2" data-i18n="timed_n_min" data-i18n-params="{&quot;n&quot;:2}">2 dk</button>
         </div>
-        <button type="button" class="btn primary" id="timedStart" data-i18n="timed_start">Başla</button>
     </div>
+    <button type="button" class="btn primary big" id="timedStart"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span data-i18n="timed_start">Başla</span></button>
+    <p class="muted small" id="timedGuest" data-i18n="timed_guest">Misafir olarak oynayabilirsin ama skorun liderliğe yazılmaz.</p>
+    <div class="stat-row" id="timedBests">
+        <div class="stat"><b id="timedBest1">–</b><span><span data-i18n="timed_best">En iyi puan</span> · <span data-i18n="timed_n_min" data-i18n-params="{&quot;n&quot;:1}">1 dk</span></span></div>
+        <div class="stat"><b id="timedBest2">–</b><span><span data-i18n="timed_best">En iyi puan</span> · <span data-i18n="timed_n_min" data-i18n-params="{&quot;n&quot;:2}">2 dk</span></span></div>
+    </div>
+    <ul class="help-tips">
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#layers"/></svg><span data-i18n="timed_rule_clue">1 hazır tahmin, en fazla 3 olası cevap bırakacak şekilde seçilir.</span></li>
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#trophy"/></svg><span data-i18n="timed_rule_tries">Kelime başına 3 hak; kullanmadığın her hak +1 puan, ilk hakta bilirsen +10 sn.</span></li>
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#flame"/></svg><span data-i18n="timed_rule_streak">Arka arkaya bildikçe 1 → 2 → 3 → 4 → 5 puan; bilemezsen seri baştan başlar.</span></li>
+        <li><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#chart"/></svg><span data-i18n="timed_rule_modes">1 ve 2 dakikanın liderlik tabloları ayrıdır.</span></li>
+    </ul>
 </section>
 
-<div id="timedGame" hidden>
+<div class="play" id="timedGame" hidden>
     <div class="timed-bar">
-        <div class="timed-clock" id="timedClock" aria-live="off"><span id="timedTime">1:00</span><span class="timed-plus" id="timedPlus" aria-hidden="true"></span></div>
-        <div class="timed-score"><b id="timedScore">0</b> <span data-i18n="timed_points_label">puan</span></div>
+        <div class="timed-score"><b id="timedScore">0</b><span data-i18n="timed_points_label">puan</span></div>
+        <div class="timed-clock" id="timedClock" role="timer"><span id="timedTime">1:00</span><span class="timed-plus" id="timedPlus" aria-hidden="true"></span></div>
         <div class="timed-streak" id="timedStreak"></div>
     </div>
-    <p class="game-sub timed-last" id="timedLast" hidden></p>
-    <p class="timed-tries" id="timedTries" hidden></p>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <div class="timed-board-wrap">
-        <section id="board" class="board" aria-label="Oyun tahtası"></section>
-        <aside class="timed-misses" id="timedMisses" hidden aria-live="polite">
-            <p class="timed-misses-title" data-i18n="timed_misses">Denemelerin</p>
-            <div class="timed-misses-list" id="timedMissList"></div>
-        </aside>
+    <p class="game-sub"><span class="sub-text" id="timedInfo"></span></p>
+    <div class="game-area">
+        <div class="board-wrap"><section id="board" class="board" aria-label="Oyun tahtası" data-i18n-aria="board_label"></section></div>
     </div>
-    <section id="keyboard" class="keyboard" aria-label="Klavye"></section>
+    <section id="keyboard" class="keyboard" aria-label="Klavye" data-i18n-aria="keyboard_label"></section>
 </div>
 
 <div class="countdown" id="countdown" hidden aria-live="assertive"><span id="countdownText"></span></div>
 
-<dialog id="timedDialog" class="dialog">
-    <h2 data-i18n="timed_over">Süre doldu!</h2>
-    <p class="timed-result"><b id="timedFinal">0</b> <span data-i18n="timed_points_label">puan</span></p>
+<dialog id="timedDialog" class="dialog timed-dialog" aria-labelledby="timedOver">
+    <div class="timed-dialog-head">
+        <span class="nerdy result-nerdy" id="timedNerdy" data-anim="cheer" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <div>
+            <h2 id="timedOver" data-i18n="timed_over">Süre doldu!</h2>
+            <p class="timed-result"><b id="timedFinal">0</b> <span data-i18n="timed_points_label">puan</span> <span class="badge accent" id="timedRecord" hidden data-i18n="timed_record">Yeni rekor!</span></p>
+        </div>
+    </div>
     <p class="muted" id="timedSummary"></p>
-    <p class="muted small" id="timedBestLine" hidden><span data-i18n="timed_your_best">En iyi skorların</span>: <b id="timedBest"></b></p>
+    <p class="muted small" id="timedBestLine" hidden><span data-i18n="timed_best">En iyi puan</span>: <b id="timedBest"></b></p>
     <ul class="timed-words" id="timedWords"></ul>
-    <div class="dialog-actions">
-        <button type="button" class="btn primary" id="timedAgain" data-i18n="timed_again">Tekrar oyna</button>
-        <a class="btn" href="leaderboard.html?tab=timed" id="timedBoardLink" data-i18n="nav_leaderboard">Liderlik</a>
-        <button type="button" class="btn ghost" id="timedClose" data-i18n="close">Kapat</button>
+    <div class="result-actions">
+        <button type="button" class="btn primary wide" id="timedAgain"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#refresh"/></svg><span data-i18n="timed_again">Tekrar oyna</span></button>
+        <a class="btn" href="leaderboard.html?tab=timed" id="timedBoardLink"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#trophy"/></svg><span data-i18n="nav_leaderboard">Liderlik</span></a>
+        <button type="button" class="btn" id="timedClose" data-i18n="close">Kapat</button>
     </div>
 </dialog>
 </main>
-<footer class="footer"><a class="footer-link" href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/layout.js"></script>
-<script src="assets/js/common.js"></script>
-<script src="assets/js/avatar.js"></script>
-<script src="assets/js/themefx.js"></script>
-<script src="assets/js/social.js"></script>
-<script src="assets/js/suggest.js"></script>
-<script src="assets/js/sohbet.js"></script>
-<script src="assets/js/timed.js"></script>
+<footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
 </body>
 </html>

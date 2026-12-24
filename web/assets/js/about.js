@@ -1,4 +1,4 @@
-// About page: a clickable list of themes that switches the site instantly.
+// Hakkında sayfası: tıklanınca siteyi anında değiştiren tema listesi ve rakamlar.
 (function () {
   const list = document.getElementById('abThemes');
   const select = document.getElementById('themeSelect');
@@ -25,5 +25,5 @@
 (async function () {
   const { data } = await WN.sb.rpc('site_stats');
   if (!data) return;
-  document.querySelectorAll('[data-stat]').forEach(el => { el.textContent = data[el.dataset.stat].toLocaleString('tr-TR'); });
+  document.querySelectorAll('[data-stat]').forEach(el => { el.textContent = Number(data[el.dataset.stat] || 0).toLocaleString('tr-TR'); });
 })();

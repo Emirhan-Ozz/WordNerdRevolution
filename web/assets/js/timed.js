@@ -1,204 +1,109 @@
+// Zamanlı mod: 1 ya da 2 dakikada art arda kelime bulma.
 (function () {
   if (!WN.requireLogin()) return;
-  const ALPHABET = {
-    tr: 'abcçdefgğhıijklmnoöprsştuüvyz',
-    en: 'abcdefghijklmnopqrstuvwxyz',
-  };
-  const KEYBOARD = {
-    tr: ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'],
-    en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-  };
   const $ = id => document.getElementById(id);
-  const intro = $('timedIntro'), game = $('timedGame'), board = $('board'), keyboard = $('keyboard');
-  const clock = $('timedClock'), timeEl = $('timedTime'), scoreEl = $('timedScore'), streakEl = $('timedStreak');
-  const lastEl = $('timedLast'), toast = $('toast');
-  const dialog = $('timedDialog');
+  const intro = $('timedIntro'), game = $('timedGame'), dialog = $('timedDialog');
+  const clock = $('timedClock'), timeEl = $('timedTime'), scoreEl = $('timedScore'), streakEl = $('timedStreak'), infoEl = $('timedInfo');
 
   const stored = WN.store.get('wn_timed_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', minutes: stored.minutes === 2 ? 2 : 1 };
 
   let state = null;
-  let current = '';
   let busy = false;
-  let endsAt = 0;
-  let tick = null;
-  let lastCompleted = null;
+  let endsAt = 0, total = 60000, tick = null, warned = 0;
+  let last = null; // the word before this one
 
-  const locale = () => (state && state.lang === 'en') || (!state && settings.lang === 'en') ? 'en-US' : 'tr-TR';
-  const up = s => s.toLocaleUpperCase(locale());
-  const low = s => s.toLocaleLowerCase(locale());
-  const lang = () => (state ? state.lang : settings.lang);
+  const play = WN.playground({
+    board: $('board'), keyboard: $('keyboard'), step: 70, flip: 300,
+    ready: () => !!state && state.status === 'playing' && !busy && !game.hidden,
+    onSubmit: submit,
+  });
+  const up = play.up;
+  const running = () => !!state && state.status === 'playing' && !game.hidden;
+  // Leaving does not stop the clock, so it is always asked first.
+  WN.leaveCheck = () => (running() ? () => WN.confirm({ title: WN.t('timed_leave_title'), text: WN.t('timed_leave_text'), ok: WN.t('leave_ok'), cancel: WN.t('leave_stay'), danger: true }) : null);
 
-  function showToast(text, ms = 1600) {
-    toast.textContent = text;
-    toast.classList.add('show');
-    clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(() => toast.classList.remove('show'), ms);
+  $(WN.isMember() ? 'timedGuest' : 'timedBests').remove();
+  function showBests(best) {
+    if (!WN.isMember() || !best) return;
+    for (const m of [1, 2]) if (best[m] !== undefined) $('timedBest' + m).textContent = best[m] ?? '–';
   }
 
-  function showBest(best) {
-    $('timedGuest').hidden = WN.isMember();
-    $('timedBests').hidden = !WN.isMember();
-    for (const m of [1, 2]) $('timedBest' + m).textContent = best[m];
-  }
-
-  function bindSeg(id, field, parse) {
+  for (const [id, field, parse] of [['timedLang', 'lang', v => v], ['timedMinutes', 'minutes', Number]]) {
     const seg = $(id);
-    const sync = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', parse(b.dataset.value) === settings[field]));
-    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const sync = () => seg.querySelectorAll('button').forEach(b => {
+      const on = parse(b.dataset.value) === settings[field];
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
       settings[field] = parse(b.dataset.value);
       WN.store.set('wn_timed_settings', settings);
       sync();
-    }));
+    });
     sync();
-  }
-  bindSeg('timedLang', 'lang', v => v);
-  bindSeg('timedMinutes', 'minutes', v => Number(v));
-
-  function fmt(ms) {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
   function startClock() {
     clearInterval(tick);
     const draw = () => {
-      const left = endsAt - Date.now();
-      timeEl.textContent = fmt(left);
+      const left = Math.max(0, endsAt - Date.now()), s = Math.ceil(left / 1000);
+      const text = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      if (timeEl.textContent !== text) timeEl.textContent = text;
+      clock.style.setProperty('--left', Math.min(1, left / total).toFixed(3));
       clock.classList.toggle('low', left <= 10000);
+      if (s <= 5 && s > 0 && s !== warned) { warned = s; WN.sound('tick'); }
       if (left <= 0) {
         clearInterval(tick);
         finish();
       }
     };
     draw();
-    tick = setInterval(draw, 200);
+    tick = setInterval(draw, 100);
   }
 
-  function renderBoard(clues, shown, final = false) {
-    board.style.setProperty('--cols', state.length);
-    board.innerHTML = '';
-    const all = clues.map(r => Object.assign({ clue: true }, r)).concat(shown ? [shown] : []);
-    const total = clues.length + 1;
-    for (let r = 0; r < total; r++) {
-      const row = document.createElement('div');
-      row.className = 'row' + (r < clues.length ? ' clue-row' : '');
-      const done = all[r];
-      for (let c = 0; c < state.length; c++) {
-        const tile = document.createElement('div');
-        tile.className = 'tile';
-        if (done) {
-          tile.textContent = up([...done.word][c]);
-          tile.classList.add('filled', done.marks[c]);
-          if (final && r === clues.length) {
-            tile.classList.add('reveal');
-            tile.style.animationDelay = (c * 90) + 'ms';
-          }
-        }
-        row.appendChild(tile);
-      }
-      board.appendChild(row);
-    }
-  }
-
-  // Wrong tries for the current word, as small rows next to the board.
-  function renderMisses() {
-    const box = $('timedMisses');
-    const list = $('timedMissList');
-    if (!box || !list) return;
-    list.innerHTML = '';
-    state.rows.forEach(r => {
-      const row = document.createElement('div');
-      row.className = 'mini-row';
-      [...r.word].forEach((ch, i) => {
-        const t = document.createElement('span');
-        t.className = 'mini-tile ' + r.marks[i];
-        t.textContent = up(ch);
-        row.appendChild(t);
-      });
-      list.appendChild(row);
-    });
-    box.hidden = state.rows.length === 0;
-  }
-
-  function renderCurrentRow() {
-    const row = board.children[state.clues.length];
-    if (!row) return;
-    const letters = [...current];
-    [...row.children].forEach((tile, i) => {
-      tile.textContent = letters[i] ? up(letters[i]) : '';
-      tile.classList.toggle('filled', !!letters[i]);
-    });
-  }
-
-  function renderKeyboard() {
-    const rank = { absent: 1, present: 2, correct: 3 };
-    const best = {};
-    state.clues.concat(state.rows).forEach(r => [...r.word].forEach((ch, i) => {
-      const m = r.marks[i];
-      if (!best[ch] || rank[m] > rank[best[ch]]) best[ch] = m;
-    }));
-    keyboard.innerHTML = '';
-    KEYBOARD[lang()].forEach((line, i, all) => {
-      const row = document.createElement('div');
-      row.className = 'kb-row';
-      if (i === all.length - 1) row.appendChild(keyButton('enter', WN.t('enter'), 'wide'));
-      [...line].forEach(ch => row.appendChild(keyButton(ch, up(ch), best[ch] || '')));
-      if (i === all.length - 1) row.appendChild(keyButton('back', '⌫', 'wide'));
-      keyboard.appendChild(row);
-    });
-  }
-
-  function keyButton(key, label, cls) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'key ' + cls;
-    b.textContent = label;
-    b.addEventListener('click', () => { press(key); b.blur(); });
-    return b;
-  }
-
-  function renderLast() {
-    if (!lastCompleted) { lastEl.hidden = true; return; }
-    lastEl.hidden = false;
-    lastEl.textContent = '';
-    const word = document.createElement('b');
-    word.textContent = up(lastCompleted.answer);
-    lastEl.append(WN.t('timed_prev') + ': ', word, lastCompleted.won ? ' ✅ +' + lastCompleted.points : ' ❌');
-  }
+  const view = (s, playing) => ({
+    lang: state.lang, rows: s.clues.length + state.tries, cols: state.length, playing,
+    done: s.clues.map(r => Object.assign({ clue: true }, r)).concat(s.rows),
+  });
 
   function renderStatus() {
     scoreEl.textContent = state.score;
-    streakEl.textContent = state.streak > 0
-      ? WN.t('timed_streak', { n: state.streak, p: state.next })
-      : WN.t('timed_next_worth', { p: state.next });
+    streakEl.textContent = state.streak > 0 ? WN.t('timed_streak', { n: state.streak, p: state.next }) : WN.t('timed_next_worth', { p: state.next });
     streakEl.classList.toggle('hot', state.streak >= 2);
+    const left = state.tries - state.rows.length;
+    const nodes = [];
+    if (state.rows.length) {
+      const s = document.createElement('span');
+      s.className = 'tries' + (left <= 1 ? ' last' : '');
+      s.textContent = left <= 1 ? WN.t('timed_last_try') : WN.t('timed_tries_left', { n: left });
+      nodes.push(s);
+    } else if (last) {
+      const s = document.createElement('span'), b = document.createElement('b');
+      b.textContent = up(last.answer);
+      s.append(WN.t('timed_prev') + ': ', b, last.won ? ' · +' + last.points : '');
+      s.className = last.won ? 'won' : 'lost';
+      nodes.push(s);
+    }
+    infoEl.replaceChildren(...nodes);
+  }
+
+  function bump(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
   }
 
   function render() {
-    renderBoard(state.clues, null);
-    const tries = $('timedTries');
-    if (tries) {
-      const left = (state.tries || 3) - state.rows.length;
-      tries.hidden = state.rows.length === 0;
-      tries.textContent = left <= 1 ? WN.t('timed_last_try') : WN.t('timed_tries_left', { n: left });
-    }
-    renderCurrentRow();
-    renderMisses();
-    renderKeyboard();
-    renderLast();
+    play.render(view(state, true));
     renderStatus();
   }
 
-  function flashBonus(sec) {
-    const plus = $('timedPlus');
-    plus.textContent = '+' + sec;
-    plus.classList.remove('show');
-    void plus.offsetWidth;
-    plus.classList.add('show');
-  }
-
-  function apply(next, animate) {
+  /** Shows the answer of the server. The clock follows the server, also when a bonus arrives in the last second. */
+  async function apply(next) {
+    const before = state;
     state = next;
     endsAt = Date.now() + state.remaining;
     if (state.status === 'finished') {
@@ -206,45 +111,44 @@
       showResult();
       return;
     }
-    if (state.completed) {
-      const done = state.completed;
-      lastCompleted = done;
-      renderBoard(done.clues, done.rows[done.rows.length - 1], animate);
-      renderKeyboard();
+    startClock();
+    const done = state.completed;
+    if (!before) { render(); return; }
+    busy = true;
+    const row = done ? done.rows[done.rows.length - 1] : state.rows[state.rows.length - 1];
+    if (row) await play.reveal((done || state).clues.length + (done || state).rows.length - 1, row);
+    if (done) {
+      last = done;
       renderStatus();
-      busy = true;
-      setTimeout(() => { busy = false; render(); }, animate ? 850 : 0);
       if (done.won) {
-        showToast('✓ ' + up(done.answer) + ' · +' + done.points + ' ' + WN.t('timed_points_label'), 1100);
-        if (done.bonus) flashBonus(done.bonus);
+        bump(scoreEl, 'bump');
+        play.wave(done.clues.length + done.rows.length - 1);
+        WN.sound('win');
+        WN.toast('+' + done.points + ' ' + WN.t('timed_points_label'), 900);
+        if (done.bonus) {
+          $('timedPlus').textContent = '+' + done.bonus;
+          bump($('timedPlus'), 'show');
+        }
       } else {
-        showToast(WN.t('timed_missed', { w: up(done.answer) }), 1500);
+        WN.sound('lose');
+        WN.toast(WN.t('timed_missed', { w: up(done.answer) }), 1500);
       }
-      return;
+      await WN.pause(done.won ? 480 : 750);
     }
-    if (animate && state.rows.length) {
-      renderBoard(state.clues, state.rows[state.rows.length - 1], true);
-      renderKeyboard();
-      renderStatus();
-      busy = true;
-      setTimeout(() => { busy = false; render(); }, 950);
-      return;
-    }
-    render();
+    busy = false;
+    if (state === next && state.status === 'playing') render();
   }
-
-  const wait = ms => new Promise(r => setTimeout(r, ms));
 
   async function countdown() {
     const box = $('countdown'), text = $('countdownText');
     box.hidden = false;
     for (const step of ['3', '2', '1', WN.t('timed_go')]) {
+      const go = step.length > 1;
       text.textContent = step;
-      text.classList.toggle('go', step.length > 1);
-      text.classList.remove('tick');
-      void text.offsetWidth;
-      text.classList.add('tick');
-      await wait(step.length > 1 ? 700 : 1000);
+      text.classList.toggle('go', go);
+      bump(text, 'tick');
+      WN.sound(go ? 'correct' : 'tick');
+      await WN.pause(go ? 500 : 800);
     }
     box.hidden = true;
   }
@@ -254,138 +158,112 @@
     busy = true;
     if (dialog.open) dialog.close();
     intro.hidden = true;
+    game.hidden = true;
     await countdown();
+    let data = null;
     try {
-      const data = await WN.rpc('timed_start', { lang: settings.lang, minutes: settings.minutes });
-      if (!data || !data.ok) { intro.hidden = false; showToast(WN.t((data && data.error) || 'err_network')); return; }
-      lastCompleted = null;
-      current = '';
-      intro.hidden = true;
-      game.hidden = false;
-      if (dialog.open) dialog.close();
-      apply(data.state, false);
-      startClock();
-    } catch (e) {
+      data = await WN.rpc('timed_start', { lang: settings.lang, minutes: settings.minutes });
+    } catch (e) { }
+    busy = false;
+    if (!data || !data.ok) {
       intro.hidden = false;
-      showToast(WN.t('err_network'));
-    } finally {
-      busy = false;
+      WN.toast(WN.t((data && data.error) || 'err_network'));
+      return;
     }
+    open(data.state);
   }
 
-  async function submit() {
-    if (busy || !state || state.status !== 'playing') return;
-    if ([...current].length !== state.length) {
-      shake();
-      showToast(WN.t('err_length', { n: state.length }));
-      return;
-    }
-    if (state.rows.some(r => r.word === current)) {
-      shake();
-      showToast(WN.t('err_repeat_word'));
-      return;
-    }
+  function open(next) {
+    state = last = null;
+    warned = 0;
+    total = next.minutes * 60000;
+    intro.hidden = true;
+    game.hidden = false;
+    document.body.classList.add('playing');
+    apply(next);
+  }
+
+  function close() {
+    game.hidden = true;
+    intro.hidden = false;
+    document.body.classList.remove('playing');
+  }
+
+  // Guesses and the finish run one after the other, never at the same time.
+  let sending = null;
+  async function submit(word) {
+    if (state.rows.some(r => r.word === word)) { play.refuse('err_repeat_word'); return; }
     busy = true;
     let data = null;
     try {
-      data = await WN.rpc('timed_guess', { word: current });
+      sending = WN.rpc('timed_guess', { word });
+      data = await sending;
     } catch (e) {
-      showToast(WN.t('err_network'));
+      WN.toast(WN.t('err_network'));
     }
+    sending = null;
     busy = false;
     if (!data) return;
-    if (!data.ok) {
-      shake();
-      showToast(WN.t(data.error, data.params));
-      return;
-    }
-    current = '';
-    apply(data.state, true);
+    if (data.ok) return apply(data.state);
+    if (data.error === 'err_no_game') { lostRun(data.error); return; }
+    play.refuse(data.error, data.params);
   }
 
   async function finish() {
-    if (!state || state.status === 'finished') return;
+    if (sending) await sending.catch(() => { });
+    if (!running() || Date.now() < endsAt) return;
     try {
       const data = await WN.rpc('timed_finish');
-      if (data && data.ok) apply(data.state, false);
-      else if (data && data.error === 'err_timed_running') setTimeout(finish, 800);
+      if (!data) return;
+      if (data.ok) apply(data.state);
+      else if (data.error === 'err_timed_running') setTimeout(finish, 600);
+      else lostRun(data.error);
     } catch (e) {
       setTimeout(finish, 1500);
     }
   }
 
-  function shake() {
-    const row = board.children[state ? state.clues.length : 0];
-    if (!row) return;
-    row.classList.remove('shake');
-    void row.offsetWidth;
-    row.classList.add('shake');
+  /** The run is gone on the server, for example it was finished in another tab. */
+  function lostRun(error) {
+    clearInterval(tick);
+    state = null;
+    close();
+    WN.toast(WN.t(error), 3500);
   }
-
-  function press(key) {
-    if (!state || state.status !== 'playing' || busy) return;
-    if (key === 'enter') return submit();
-    if (key === 'back') current = [...current].slice(0, -1).join('');
-    else if ([...current].length < state.length && ALPHABET[lang()].includes(key)) {
-      if (WN.absentLetters(state.clues.concat(state.rows)).has(key)) {
-        shake();
-        showToast(WN.t('err_absent_letter', { l: up(key) }));
-        return;
-      }
-      current += key;
-    }
-    renderCurrentRow();
-  }
-
-  document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || dialog.open || game.hidden) return;
-    const tag = document.activeElement.tagName;
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
-    if (e.key === 'Enter') { e.preventDefault(); press('enter'); }
-    else if (e.key === 'Backspace') { e.preventDefault(); press('back'); }
-    else if ([...e.key].length === 1) press(low(e.key));
-  });
 
   function showResult() {
+    const record = state.best !== null && state.best !== undefined && state.score > 0 && state.score >= state.best;
     $('timedFinal').textContent = state.score;
-    $('timedSummary').textContent = WN.t('timed_summary', { s: state.solved, w: state.words, b: state.bonus || 0 });
-    const bestLine = $('timedBestLine');
-    bestLine.hidden = state.best === null || state.best === undefined;
-    if (!bestLine.hidden) $('timedBest').textContent = $('timedBest' + state.minutes).textContent = state.best;
+    $('timedSummary').textContent = WN.t(state.words ? 'timed_summary' : 'timed_none', { s: state.solved, w: state.words, b: state.bonus || 0 });
+    $('timedBestLine').hidden = state.best === null || state.best === undefined;
+    $('timedBest').textContent = state.best;
+    showBests({ [state.minutes]: state.best ?? undefined });
+    $('timedRecord').hidden = !record;
     $('timedBoardLink').href = 'leaderboard.html?tab=timed&minutes=' + state.minutes;
-    const list = $('timedWords');
-    list.innerHTML = '';
-    (state.done || []).forEach(d => {
-      const li = document.createElement('li');
-      li.className = d.won ? 'won' : 'lost';
-      li.textContent = (d.won ? '✅ ' : '❌ ') + up(d.answer) + (d.won ? ' · +' + d.points : '');
-      list.appendChild(li);
-    });
-    if (state.unfinished) {
-      const li = document.createElement('li');
-      li.className = 'lost';
-      li.textContent = '⏱️ ' + up(state.unfinished);
-      list.appendChild(li);
-    }
+    const items = (state.done || []).map(d => [d.won, up(d.answer), d.won ? '+' + d.points : '']);
+    if (state.unfinished) items.push([false, up(state.unfinished), '']);
+    $('timedWords').replaceChildren(...items.map(([won, word, points]) => {
+      const li = document.createElement('li'), b = document.createElement('b');
+      li.className = won ? 'won' : 'lost';
+      b.textContent = word;
+      li.append(b, points);
+      return li;
+    }));
+    WN.nerdy($('timedNerdy'), state.score > 0 ? 'cheer' : 'sad');
+    WN.sound(state.score > 0 ? 'win' : 'lose');
     if (!dialog.open) dialog.showModal();
+    if (record) WN.confetti(clock);
   }
 
   $('timedStart').addEventListener('click', begin);
   $('timedAgain').addEventListener('click', begin);
-  $('timedClose').addEventListener('click', () => {
-    dialog.close();
-    game.hidden = true;
-    intro.hidden = false;
-  });
-
-  document.addEventListener('wn:langchange', () => { if (state && state.status === 'playing') render(); });
+  $('timedClose').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { if (state && state.status === 'finished') close(); });
+  document.addEventListener('wn:langchange', () => { if (running() && !busy) { play.colour(view(state, true).done); renderStatus(); } });
 
   WN.rpc('timed_state').then(data => {
-    if (data) showBest(data.best);
-    if (!data || !data.ok || !data.state || data.state.status !== 'playing') return;
-    intro.hidden = true;
-    game.hidden = false;
-    apply(data.state, false);
-    startClock();
-  }).catch(() => {});
+    if (!data || !data.ok) return;
+    showBests(data.best);
+    if (data.state && data.state.status === 'playing' && !busy && !state) open(data.state);
+  }).catch(() => { });
 })();

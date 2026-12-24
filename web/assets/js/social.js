@@ -39,9 +39,6 @@
     };
   };
 
-  WN.avatarTag = (avatar, size) => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(avatar || {}))}"></span>`;
-  WN.profileUrl = name => 'profile.html?u=' + encodeURIComponent(name);
-
   // ---------------------------------------------------------------- takip düğmesi
 
   const button = followed => `class="btn small ${followed ? 'ghost' : 'primary'}" data-followed="${followed}" data-i18n="${followed ? 'unfollow' : 'follow'}"`;
@@ -50,17 +47,19 @@
   document.addEventListener('click', async e => {
     const btn = e.target.closest('[data-follow]');
     if (!btn || btn.disabled) return;
+    const leaving = btn.dataset.followed === 'true', u = btn.dataset.follow;
+    if (leaving && !await WN.confirm({ title: WN.t('unfollow_title', { u }), text: WN.t('confirm_unfollow', { u }), ok: WN.t('unfollow'), danger: true })) return;
     btn.disabled = true;
     const messages = document.getElementById('messages');
     try {
-      const res = await WN.rpc('set_follow', { username: btn.dataset.follow, follow: btn.dataset.followed !== 'true' });
+      const res = await WN.rpc('set_follow', { username: u, follow: !leaving });
       if (!res) return;
       WN.show(messages, res.ok ? null : res.error);
       if (res.ok) {
         const box = document.createElement('div');
-        box.innerHTML = WN.followButton({ username: btn.dataset.follow, followed: res.followed });
+        box.innerHTML = WN.followButton({ username: u, followed: res.followed });
         btn.replaceWith(box.firstChild);
-        document.dispatchEvent(new CustomEvent('wn:follow', { detail: { ...res, username: btn.dataset.follow } }));
+        document.dispatchEvent(new CustomEvent('wn:follow', { detail: { ...res, username: u } }));
       }
     } catch (err) {
       WN.show(messages, 'err_network');
@@ -109,11 +108,10 @@
       bell.querySelector('.badge-dot')?.remove();
       if (d.unread) bell.insertAdjacentHTML('beforeend', `<span class="badge-dot">${d.unread > 9 ? '9+' : d.unread}</span>`);
       list.innerHTML = d.items.map(n => {
-        const v = WN.notification(n, 28);
-        return `<a class="pop-item${n.read ? '' : ' unread'}" href="${v.href}" role="menuitem">${v.avatar}<span class="pop-text">${v.text}<small class="muted">${v.day} ${v.time}</small></span></a>`;
+        const v = WN.notification(n, 32);
+        return `<a class="pop-item${n.read ? '' : ' unread'}" href="${v.href}">${v.avatar}<span class="pop-text">${v.text}<small class="muted">${v.day} ${v.time}</small></span></a>`;
       }).join('') || '<p class="muted small pop-empty" data-i18n="no_notifications"></p>';
-      WN.applyI18n();
-      WN.renderAvatars(list);
+      WN.paint(list);
       if (!first) document.dispatchEvent(new Event('wn:notified'));
     }, { down: 60000, up: 300000 });
   }

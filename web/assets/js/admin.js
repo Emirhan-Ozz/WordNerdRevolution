@@ -8,13 +8,13 @@
 
   if (WN.me.role !== 'admin') {
     root.innerHTML = `<section class="card denied">
-      <div class="denied-tiles" aria-hidden="true"><span class="absent">H</span><span class="present">O</span><span class="absent">P</span><span class="present">!</span></div>
-      <svg class="denied-lock" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div class="denied-tiles" aria-hidden="true"><span class="tile absent">H</span><span class="tile present">O</span><span class="tile absent">P</span><span class="tile present">!</span></div>
+      ${WN.icon('lock', 44, 'denied-lock')}
       <h2 data-i18n="denied_title"></h2><p class="muted" data-i18n="denied_text"></p>
       <div class="denied-actions"><a class="btn primary" href="index.html" data-i18n="denied_back"></a>${WN.isMember() ? '' : '<a class="btn" href="register.html" data-i18n="register_link"></a>'}
         <form><button class="btn ghost" data-i18n="denied_switch"></button></form></div></section>`;
-    WN.onSubmit(root.querySelector('form'), async () => { await WN.signOut(); location.href = 'login.html?admin=1&next=admin.html'; });
-    WN.ready.then(() => WN.applyI18n());
+    WN.onSubmit(root.querySelector('form'), async () => { await WN.signOut(); WN.go('login.html?admin=1&next=admin.html'); });
+    WN.paint(root);
     return;
   }
 
@@ -24,10 +24,13 @@
   root.innerHTML = `<section class="card"><div class="card-head"><h2 data-i18n="admin_title"></h2>
     <nav class="tabs">${TABS.map(t => `<a href="?tab=${t}" class="${t === tab ? 'active' : ''}" data-i18n="tab_${t}"></a>`).join('')}</nav></div>
     <div id="panel"></div></section>`;
+  WN.applyI18n(root);
   const panel = document.getElementById('panel');
   const $ = id => document.getElementById(id);
   const date = (iso, time) => new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', ...(time && { timeStyle: 'short' }) });
   const empty = key => `<p class="muted" data-i18n="${key}"></p>`;
+  // Her silme, neyin silineceğini yazan bir pencereyle sorulur.
+  const sure = (kind, params) => WN.confirm({ title: WN.t(`confirm_${kind}_title`, params), text: WN.t(kind === 'user' ? 'confirm_delete_user' : `confirm_${kind}_text`, params), ok: WN.t('delete'), danger: true });
   const table = (heads, rows) => `<div class="table-wrap"><table class="table"><thead><tr>${heads.map(h => (h ? `<th data-i18n="${h}"></th>` : '<th></th>')).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 
   // Hata mesajını gösterir ve null döner.
@@ -80,9 +83,9 @@
       $('wordList').innerHTML = !res.items.length ? empty('words_no_match')
         : `<div class="chips">${res.items.map(w => `<button type="button" class="chip" data-do="remove" data-word="${esc(w)}" data-i18n-title="delete">${esc(up(w, lang))} <span aria-hidden="true">×</span></button>`).join('')}</div>`
           + (res.found > res.items.length ? `<p class="muted">${res.items.length} / ${res.found} — <span data-i18n="use_search"></span></p>` : '');
-      WN.applyI18n();
+      WN.paint(panel);
     };
-    actions.remove = async ({ word }) => { if (confirm(up(word, lang) + ': ' + WN.t('confirm_delete'))) await act('admin_word_remove', { lang, word }, 'msg_word_removed'); };
+    actions.remove = async ({ word }) => { if (await sure('word', { w: up(word, lang) })) await act('admin_word_remove', { lang, word }, 'msg_word_removed'); };
     let timer;
     $('wordQuery').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 200); });
     $('wordLang').addEventListener('change', e => { lang = e.target.value; load(); });
@@ -100,10 +103,10 @@
           <td class="row-actions"><button type="button" class="btn small" data-do="keep" ${data} data-i18n="keep_word"></button>
           <button type="button" class="btn small danger" data-do="drop" ${data} data-i18n="remove_word"></button></td></tr>`;
       })));
-      WN.applyI18n();
+      WN.paint(panel);
     };
     actions.keep = ({ lang, word }) => act('admin_dictionary_review', { lang, word, keep: true }, 'msg_saved');
-    actions.drop = ({ lang, word }) => act('admin_dictionary_review', { lang, word, keep: false }, 'msg_word_removed');
+    actions.drop = async ({ lang, word }) => { if (await sure('word', { w: up(word, lang) })) await act('admin_dictionary_review', { lang, word, keep: false }, 'msg_word_removed'); };
   }
 
   if (tab === 'users') {
@@ -115,9 +118,9 @@
         <td><span class="badge ${u.role === 'admin' ? 'accent' : ''}" data-i18n="${u.role === 'guest' ? 'guest' : 'role_' + u.role}"></span></td>
         <td>${u.played}</td><td>${date(u.at)}</td>
         <td class="row-actions">${u.fixed ? '' : `<button type="button" class="btn small danger" data-do="remove" data-name="${esc(u.username)}" data-i18n="delete"></button>`}</td></tr>`));
-      WN.applyI18n();
+      WN.paint(panel);
     };
-    actions.remove = async ({ name }) => { if (confirm(WN.t('confirm_delete_user').replace('{u}', name))) await act('admin_user_delete', { username: name }, 'msg_deleted'); };
+    actions.remove = async ({ name }) => { if (await sure('user', { u: name })) await act('admin_user_delete', { username: name }, 'msg_deleted'); };
   }
 
   if (tab === 'scores') {
@@ -127,11 +130,12 @@
       panel.innerHTML = !res.items.length ? empty('no_games') : table(['date', 'player', 'mode', 'word', 'result', ''], res.items.map(s => `<tr>
         <td>${date(s.at, true)}</td><td>${esc(s.username)}</td>
         <td>${s.lang.toUpperCase()} · <span data-i18n="mode_${s.mode}"></span></td>
-        <td class="mono">${esc(s.words.map(w => up(w, s.lang)).join(' → '))}</td><td>${s.won ? '✅ ' + s.attempts : '❌'}</td>
-        <td><button type="button" class="btn small danger" data-do="remove" data-id="${esc(s.id)}" data-i18n="delete"></button></td></tr>`));
-      WN.applyI18n();
+        <td class="mono">${esc(s.words.map(w => up(w, s.lang)).join(' → '))}</td><td>${WN.resultMark(s)}</td>
+        <td><button type="button" class="btn small danger" data-do="remove" data-id="${esc(s.id)}" data-u="${esc(s.username)}" data-d="${date(s.at, true)}"
+          data-w="${esc(s.words.map(w => up(w, s.lang)).join(' → '))}" data-i18n="delete"></button></td></tr>`));
+      WN.paint(panel);
     };
-    actions.remove = async ({ id }) => { if (confirm(WN.t('confirm_delete'))) await act('admin_score_delete', { score_id: id }, 'msg_deleted'); };
+    actions.remove = async ({ id, u, d, w }) => { if (await sure('score', { u, d, w })) await act('admin_score_delete', { score_id: id }, 'msg_deleted'); };
   }
 
   if (tab === 'backup') {
@@ -145,7 +149,7 @@
       $('backups').innerHTML = !res.items.length ? empty('backup_none') : table(['date', 'size', ''], res.items.map(b => `<tr>
         <td>${date(b.at, true)}</td><td>${(b.size / 1024).toFixed(1)} KB</td>
         <td><button type="button" class="btn small" data-do="download" data-id="${b.id}" data-i18n="download"></button></td></tr>`));
-      WN.applyI18n();
+      WN.paint(panel);
     };
     actions.now = () => act('admin_backup_now', {}, 'msg_backup_saved');
     actions.download = async ({ id }) => {
@@ -159,5 +163,6 @@
     };
   }
 
+  WN.paint(panel);
   WN.ready.then(reloading => { if (!reloading) load(); });
 })();
