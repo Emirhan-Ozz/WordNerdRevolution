@@ -65,14 +65,16 @@
       });
     }
 
-    /** Draws the finished rows; the row after them is open for typing while `playing`. */
-    function render({ lang: l, rows: total, cols: width, done, playing }) {
+    /** Draws the finished rows; the row after them is open for typing while `playing`. `keep` leaves the typed letters in it. */
+    function render({ lang: l, rows: total, cols: width, done, playing, keep }) {
+      const typed = keep && !done.some(row => row.word === letters.join('')) ? [letters, cursor] : null;
       lang = l;
       build(total, width);
       open = playing && done.length < total ? done.length : -1;
       for (let r = 0; r < total; r++) fill(r, done[r] || null);
       colour(done);
       clear();
+      if (typed && open >= 0) { [letters, cursor] = typed; draw(); }
     }
 
     /** Turns the tiles of a guess one by one. Resolves when the last one lies face up. */

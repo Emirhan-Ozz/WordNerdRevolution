@@ -607,6 +607,7 @@
   next_word_in: "Yeni kelimeye",
   go_unlimited: "Sınırsız oyna",
   register_save: "Kayıt ol, yeni skorların kaydedilsin",
+  retry: "Tekrar dene",
   series_over_text: "Seri bu tur bitmeden sona erdi. Bu turun sonucu sayılmayacak.",
   today_line: "Bugün {n} kişi oynadı, %{p} kadarı bildi. Ortalama {a} deneme.",
 

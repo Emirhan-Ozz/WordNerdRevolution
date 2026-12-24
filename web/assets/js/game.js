@@ -18,6 +18,7 @@
   let state = null;
   let revealed = false; // the answer of a lost game is shown on the page once the result was closed
   let busy = false;
+  let unsure = false; // a guess got no answer, the server may have counted it
   let frozen = false; // the series ended while this round was open
   let closing = 0;
 
@@ -114,8 +115,10 @@
 
   /* ---------- Playing ---------- */
 
-  async function start(isNew = false, before = null) {
+  /** `sync` reads the open game again after a lost answer: the typed letters stay. */
+  async function start(isNew = false, before = null, sync = false) {
     busy = true;
+    $('retryBtn').disabled = true;
     syncControls();
     let data = null, error = 'err_network';
     try {
@@ -126,25 +129,51 @@
       if (!data.ok) error = data.error;
     } catch (e) { }
     busy = false;
+    $('retryBtn').disabled = false;
     if (!data || !data.ok) {
       // keep showing the game that is still on the board
       if (before) Object.assign(settings, before);
       syncControls();
       WN.toast(WN.t(error), 2600);
+      if (!state) startFailed(error);
       return;
     }
-    const first = !state;
+    const first = !state, old = state;
     state = data.state;
+    unsure = false;
     frozen = false;
+    $('retryBtn').hidden = true;
     revealed = state.status === 'lost';
     settings.hard = state.hard;
     if (challengeId) { settings.lang = state.lang; watch.refresh(); }
     else WN.store.set('wn_game_settings', settings);
+    if (sync && old.id === state.id && old.round === state.round) {
+      const over = old.status === 'playing' && state.status !== 'playing';
+      if (over) revealed = false;
+      render(true);
+      if (over) finished(state.rows.length - 1);
+      return;
+    }
     if (first) render();
-    else WN.smoothly(render);
+    else WN.smoothly(() => render());
     checkHardCap();
     if (state.status === 'playing' && !state.rows.length) say('say_start');
   }
+
+  /** No game yet: say why next to a button that tries again. */
+  function startFailed(error) {
+    const s = document.createElement('span');
+    s.dataset.i18n = error;
+    s.textContent = WN.t(error);
+    sub.replaceChildren(s);
+    $('retryBtn').hidden = false;
+  }
+  $('retryBtn').addEventListener('click', () => { if (!busy) start(); });
+  window.addEventListener('online', () => {
+    if (busy || frozen) return;
+    if (!state) start();
+    else if (unsure) start(false, null, true);
+  });
 
   async function submit(word) {
     if (state.rows.some(r => r.word === word)) { play.refuse('err_repeat_word'); return; }
@@ -156,19 +185,24 @@
       data = challengeId ? await WN.rpc('challenge_guess', { challenge_id: challengeId, round: state.round, word })
         : await WN.rpc('submit_guess', { game_id: state.id, word });
     } catch (e) {
+      unsure = true;
       WN.toast(WN.t('err_network'));
     }
     row.classList.remove('sending');
     busy = false;
     if (!data) return;
     if (!data.ok) {
+      // the server already has this word, so its answer was lost on the way
+      if (data.error === 'err_repeat_word') { start(false, null, true); return; }
       play.refuse(data.error, data.params);
-      if (['err_new_day', 'err_no_game', 'err_finished'].includes(data.error)) start();
+      if (unsure || ['err_new_day', 'err_no_game', 'err_finished'].includes(data.error)) start(false, null, unsure);
       return;
     }
     state = data.state;
+    unsure = false;
     busy = true;
     const mine = state, at = state.rows.length - 1, last = state.rows[at];
+    if (at > play.open) play.render({ ...view(), done: state.rows.slice(0, at), playing: false }); // a row whose answer was lost
     syncControls();
     await play.reveal(at, last);
     if (state !== mine) return;
@@ -203,8 +237,8 @@
 
   const view = () => ({ lang: state.lang, rows: state.max, cols: state.length, done: state.rows, playing: state.status === 'playing' });
 
-  function render() {
-    play.render(view());
+  function render(keep = false) {
+    play.render({ ...view(), keep });
     renderSub();
     syncControls();
     $('showResultBtn').hidden = state.status === 'playing';

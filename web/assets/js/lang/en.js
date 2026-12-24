@@ -607,6 +607,7 @@
   next_word_in: "Next word in",
   go_unlimited: "Play unlimited",
   register_save: "Register to save your next scores",
+  retry: "Try again",
   series_over_text: "The series ended before this round did. This round will not count.",
   today_line: "{n} people played today and {p}% solved it. The average was {a} guesses.",
 
