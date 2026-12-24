@@ -204,5 +204,96 @@ begin
      or (select banned_until from auth.users where id = g) is null then raise exception 'temizlik yanlış'; end if;
   if private.delete_idle_guests() <> 0 then raise exception 'saklanan misafir yeniden işlendi'; end if;
 end $$;
+-- "sıra sende" bildirimi. Kendi hesaplarını kullanır: n, o ve p üye, g misafir.
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000c1', 'zz_test_n@users.wordnerd.local', 'x', '{"username":"zz_test_n"}'),
+  ('00000000-0000-4000-8000-0000000000c2', 'zz_test_o@users.wordnerd.local', 'x', '{"username":"zz_test_o"}'),
+  ('00000000-0000-4000-8000-0000000000c3', 'zz_test_p@users.wordnerd.local', 'x', '{"username":"zz_test_p"}'),
+  ('00000000-0000-4000-8000-0000000000c4', 'guest0005@users.wordnerd.local', 'x', '{"username":"Guest0005"}');
+-- Oyuncunun sıradaki turunu tek denemede bitirir; finish false ise yalnızca bir yanlış tahmin yapar.
+create function pg_temp.play(cid text, who uuid, finish boolean default true) returns void language plpgsql as $$
+declare r integer; w text;
+begin
+  perform pg_temp.login(who);
+  r := (public.challenge_start(cid) -> 'state' ->> 'round')::int;
+  select answer into w from public.challenge_rounds where challenge_id = cid and round = r - 1;
+  if not finish then select word into w from public.words where lang = 'tr' and is_answer and word <> w limit 1; end if;
+  if not (public.challenge_guess(cid, r, w) ->> 'ok')::boolean then raise exception 'tahmin kabul edilmedi'; end if;
+end $$;
+-- Beklenen: toplam ve okunmamış "sıra sende" sayısı
+create function pg_temp.turns(cid text, who uuid, total integer, unread integer, step text) returns void language plpgsql as $$
+declare t integer; u integer;
+begin
+  select count(*), count(*) filter (where not read) into t, u from public.notifications
+  where user_id = who and type = 'challenge_turn' and data ->> 'id' = cid;
+  if t <> total or u <> unread then raise exception '% : beklenen %/%, gelen %/%', step, total, unread, t, u; end if;
+end $$;
+do $$
+declare
+  n uuid := '00000000-0000-4000-8000-0000000000c1';
+  o uuid := '00000000-0000-4000-8000-0000000000c2';
+  p uuid := '00000000-0000-4000-8000-0000000000c3';
+  g uuid := '00000000-0000-4000-8000-0000000000c4';
+  cid text; other text;
+begin
+  perform pg_temp.login(n);
+  cid := public.challenge_create('friend', 'tr', 'endless', false, '{zz_test_o}') ->> 'id';
+  other := public.challenge_create('friend', 'tr', 'endless', false, '{zz_test_o}') ->> 'id';
+  perform pg_temp.login(o);
+  perform public.challenge_action(cid, 'join');
+  perform public.challenge_action(other, 'join');
+
+  perform pg_temp.play(cid, n, false);
+  perform pg_temp.turns(cid, o, 0, 0, 'tur bitmeden');
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, o, 1, 1, 'ilk tur');
+  perform pg_temp.turns(cid, n, 0, 0, 'kendine');
+  if (select actor from public.notifications where user_id = o and type = 'challenge_turn') is distinct from n then raise exception 'gönderen yanlış'; end if;
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, o, 1, 1, 'okunmamış varken');
+  perform pg_temp.play(other, n);
+  perform pg_temp.turns(other, o, 1, 1, 'başka seri');
+  perform pg_temp.login(o);
+  perform public.notifications_list(50, true);
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, o, 2, 1, 'okunduktan sonra');
+  perform pg_temp.play(cid, o); -- o geride: n öndedir, ona haber gitmez; o'nun bildirimi okundu olur
+  perform pg_temp.turns(cid, o, 2, 0, 'oynayınca okundu');
+  perform pg_temp.turns(cid, n, 0, 0, 'önde olana');
+  perform pg_temp.play(cid, o, false); -- o ikinci turun ortasında
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, o, 2, 0, 'oynamakta olana');
+
+  -- 3 kişilik: başlamayan iki rakibe gider, çekilene ve misafire gitmez; seri bitince "bitti" gider
+  perform pg_temp.login(n);
+  cid := public.challenge_create('group', 'tr', 'bo3', false, '{zz_test_o,zz_test_p}') ->> 'id';
+  perform pg_temp.login(o);
+  perform public.challenge_action(cid, 'join');
+  perform pg_temp.login(p);
+  perform public.challenge_action(cid, 'join');
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, o, 1, 1, '3 kişilik o');
+  perform pg_temp.turns(cid, p, 1, 1, '3 kişilik p');
+  perform pg_temp.login(p);
+  perform public.notifications_list(50, true);
+  perform public.challenge_action(cid, 'forfeit');
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, p, 1, 0, 'çekilene');
+
+  perform pg_temp.login(n);
+  cid := public.challenge_create('link', 'tr', 'bo1') ->> 'id';
+  perform pg_temp.login(g);
+  perform public.challenge_action(cid, 'join');
+  perform pg_temp.play(cid, n);
+  perform pg_temp.turns(cid, g, 0, 0, 'misafire');
+  perform pg_temp.play(cid, g);
+  perform pg_temp.turns(cid, n, 0, 0, 'biten seride');
+  if not exists (select 1 from public.notifications where user_id = n and type = 'challenge_finished' and data ->> 'id' = cid) then
+    raise exception 'bitiş bildirimi yok'; end if;
+
+  if has_function_privilege('authenticated', 'private.challenge_notify_turn(public.challenges, integer, uuid)', 'execute')
+     or not has_function_privilege('authenticated', 'public.challenge_guess(text, integer, text)', 'execute')
+     or has_function_privilege('anon', 'public.challenge_guess(text, integer, text)', 'execute') then raise exception 'yetki yanlış'; end if;
+end $$;
 select 'meydan okuma testi geçti' as sonuc;
 rollback;

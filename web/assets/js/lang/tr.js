@@ -444,6 +444,8 @@
   st_forfeited: "Çekildin",
   rival_forfeited: "Çekildi",
   notif_challenge_forfeit: "{u} meydan okumadan çekildi.",
+  notif_challenge_turn: "Sıra sende! {u} meydan okumada turunu bitirdi.",
+  rematch: "Rövanş", msg_rematch_sent: "Rövanş daveti gönderildi. Kabul edilince ilk tur başlar.",
   rules_endless: "Turlar sınırsız devam eder. Herkes kendi hızında oynar; bir oyuncu \"Seriyi bitir\" diyene kadar tamamlanan turlar sayılır.",
   rules_bo: "Toplam {n} tur. Herkes kendi hızında oynar; bir tur bütün oyuncular oynayınca sayılır. Turu en az denemede bilen alır, berabere biten turu kimse kazanmaz.",
   rounds: "Turlar",

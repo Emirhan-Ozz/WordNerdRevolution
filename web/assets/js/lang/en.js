@@ -444,6 +444,8 @@
   st_forfeited: "You left",
   rival_forfeited: "Left",
   notif_challenge_forfeit: "{u} left the challenge.",
+  notif_challenge_turn: "Your turn! {u} finished their round in your challenge.",
+  rematch: "Rematch", msg_rematch_sent: "Rematch invitation sent. The first round starts once it is accepted.",
   rules_endless: "Rounds go on forever. Everyone plays at their own pace; completed rounds count until a player ends the series.",
   rules_bo: "{n} rounds in total. Everyone plays at their own pace; a round counts once all players have played it. Fewest guesses wins the round; nobody wins a drawn round.",
   rounds: "Rounds",
