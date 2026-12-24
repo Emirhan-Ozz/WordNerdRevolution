@@ -53,9 +53,12 @@
 
   const DOZE = 75 * 1000;
   let dozing = false, dozeTimer = 0;
+  const nap = el => WN.nerdyReact(el, 'sleep', Infinity);
+  /** Yeni hâline geçer; herkes uyuyorsa o da uyur. */
+  const pose = (el, anim) => { WN.nerdy(el, anim); if (dozing) nap(el); };
   function awake() {
     clearTimeout(dozeTimer);
-    dozeTimer = setTimeout(() => { dozing = true; everybody().forEach(el => WN.nerdyReact(el, 'sleep', Infinity)); }, DOZE);
+    dozeTimer = setTimeout(() => { dozing = true; everybody().filter(el => el.dataset.anim !== 'walk').forEach(nap); }, DOZE);
     if (!dozing) return;
     dozing = false;
     everybody().forEach(el => WN.nerdyReact(el, 'surprise', 1100));
@@ -91,7 +94,7 @@
       await wait(rnd(700, 1700));
       place();
       await wait(60);
-      WN.nerdy(el, Math.random() < .3 ? 'wave' : 'peek');
+      pose(el, Math.random() < .3 ? 'wave' : 'peek');
       shelf.classList.add('up');
     }
     if (calm.matches) return;
@@ -115,6 +118,14 @@
     const go = (x, sec) => { el.style.transition = `transform ${sec}s linear`; el.style.transform = `translateX(${Math.round(x)}px)`; };
     go(at, 0);
     WN.paint(footer);
+    // Üstüne gelince olduğu yerde durur.
+    let arrive = null;
+    el.addEventListener('pointerenter', () => {
+      if (!arrive) return;
+      at = new DOMMatrix(getComputedStyle(el).transform).m41;
+      go(at, 0);
+      arrive();
+    });
     const REST = ['idle', 'idle', 'wave', 'read', 'juggle', 'dance', 'think', 'flick'];
     while (el.isConnected && roams()) {
       await wait(rnd(3500, 8000));
@@ -128,9 +139,10 @@
         WN.nerdy(el, 'walk');
         go(to, sec);
         at = to;
-        await wait(sec * 1000);
+        await new Promise(done => { arrive = done; setTimeout(done, sec * 1000); });
+        arrive = null;
         WN.nerdyFace(el, 1);
-        WN.nerdy(el, 'idle');
+        pose(el, 'idle');
       } else {
         WN.nerdy(el, any(REST));
         if (Math.random() < .35) tip(el);
