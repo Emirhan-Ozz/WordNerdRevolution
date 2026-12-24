@@ -276,9 +276,9 @@
     const g = canvas.getContext('2d');
     const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
     const colors = {
-      text: cssVar('--text', '#1a1a1b'), muted: cssVar('--muted', '#5f6468'), accent: cssVar('--accent', '#6aaa64'),
+      text: cssVar('--text', '#1a1a1b'), muted: cssVar('--muted', '#5f6468'), accent: cssVar('--accent', '#63c05f'),
       surface: cssVar('--surface', '#ffffff'), border: cssVar('--tile-border', '#d3d6da'),
-      correct: cssVar('--correct', '#6aaa64'), present: cssVar('--present', '#c9b458'), absent: cssVar('--absent', '#787c7e'),
+      correct: cssVar('--correct', '#63c05f'), present: cssVar('--present', '#f2c14b'), absent: cssVar('--absent', '#6b7278'),
     };
 
     const bg = g.createLinearGradient(0, 0, W, H);
