@@ -21,7 +21,9 @@
 **Sıradaki**
 1. Aşağıdaki denenmeyenler canlıda denenmeli.
 
-**Karar bekleyenler:** InfinityFree ne zaman kapatılacak; yönetici şifresinin yeni sitede değiştirilmesi.
+**Karar bekleyenler:** yönetici şifresinin yeni sitede değiştirilmesi.
+
+**Eski site kapandı:** InfinityFree hesabı (`wordnerd.gamer.free`) 24.12.2026'da Emirhan'ın onayıyla silindi; `data/` yedeği alınmadı, eski adres artık yönlendirmiyor. `docs/eski-site/` yalnızca kayıt için duruyor.
 
 **Denenenler (PR #1 sırasında):** `npm test` (44 geçti, 1 atlandı). Bütün sayfalar yerel sahte sunucuyla üye, misafir ve yönetici olarak tarayıcıda gezildi. Sonraki tema commit'leri için kayıtlı bir test sonucu yok.
 **Denenmeyenler:** canlı Supabase'te girişli kullanım, Realtime (canlı düello ve sohbet), yeni SQL'in veritabanında çalışması, gerçek telefon, `test:auth|challenge|social|define` (canlıda hesap açtıkları için).
