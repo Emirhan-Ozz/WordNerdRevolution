@@ -566,7 +566,7 @@
   timed_leave_title: "Yarıştan çıkılsın mı?",
   timed_leave_text: "Süre sen yokken de işlemeye devam eder.",
   guest_logout_title: "Misafir oturumu kapatılsın mı?",
-  guest_logout_text: "Misafir adına bir daha dönemezsin. Kayıt olursan skorların ve kelime defterin seninle kalır.",
+  guest_logout_text: "Misafir adına bir daha dönemezsin. Misafirken oynadıkların kaydedilmez; kayıt olursan yeni hesabın sıfırdan başlar.",
 
   confirm_word_title: "“{w}” silinsin mi?",
   confirm_word_text: "Kelime listeden çıkarılacak ve bir daha cevap olarak gelmeyecek.",
@@ -606,7 +606,7 @@
   new_day: "Yeni gün, yeni kelime!",
   next_word_in: "Yeni kelimeye",
   go_unlimited: "Sınırsız oyna",
-  register_save: "Kayıt ol, skorlarını sakla",
+  register_save: "Kayıt ol, yeni skorların kaydedilsin",
   series_over_text: "Seri bu tur bitmeden sona erdi. Bu turun sonucu sayılmayacak.",
   today_line: "Bugün {n} kişi oynadı, %{p} kadarı bildi. Ortalama {a} deneme.",
 

@@ -384,7 +384,7 @@
   or: "or",
   guest_continue: "Play now as a guest",
   guest_hint: "Play without signing up; your scores are not saved and the guest account is gone when the session ends.",
-  msg_guest_only: "This page is for registered users. Sign up to keep your scores, profile and notifications.",
+  msg_guest_only: "This page is for registered users. Sign up to get saved scores, a profile and notifications.",
   err_username_reserved: "Usernames starting with \"Guest\" are reserved for guests.",
   notif_challenge_invite: "{u} invited you to a {n}-player {f} challenge.",
   notif_challenge_joined: "{u} joined your challenge.",
@@ -566,7 +566,7 @@
   timed_leave_title: "Leave this run?",
   timed_leave_text: "The clock keeps running while you are away.",
   guest_logout_title: "End the guest session?",
-  guest_logout_text: "You cannot come back to this guest name. If you register, your scores and word notebook stay with you.",
+  guest_logout_text: "You cannot come back to this guest name. Games you play as a guest are not saved; if you register, your new account starts from zero.",
 
   confirm_word_title: "Delete “{w}”?",
   confirm_word_text: "The word will leave the list and will not come up as an answer again.",
@@ -606,7 +606,7 @@
   new_day: "A new day, a new word!",
   next_word_in: "Next word in",
   go_unlimited: "Play unlimited",
-  register_save: "Register to keep your scores",
+  register_save: "Register to save your next scores",
   series_over_text: "The series ended before this round did. This round will not count.",
   today_line: "{n} people played today and {p}% solved it. The average was {a} guesses.",
 
