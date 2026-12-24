@@ -9,7 +9,7 @@
 - Kelimede olmadığı belli olan (gri) harfler yazılabiliyor. İsteyen Ayarlar > "Gri harfleri kilitle" ile kendi tarayıcısında kilitler.
 - Silme ve geri alınamaz işlemler, kaydedilmemiş form ve siteden çıkış onay penceresiyle soruluyor.
 - Liderlik, arama ve defter sayfa yenilenmeden çalışıyor.
-- Tema seçicisinde her temanın renkli simgesi, adın sağında (`49eb123`).
+- Tema seçicisinde ve Hakkında sayfasında her temanın resimli simgesi, adın solunda; renk şeritleri kaldırıldı.
 - Toprak, Neon, Orman, Altın, Okyanus, Granit, Yakut, Retro Dalga ve Yıldız Tozu için yeni manzaralar: `web/assets/img/scenes/`, `web/assets/css/scenery.css` (`56df448`, `652d471`).
 - Özel gün temaları: `xmas` (24-31 Aralık), `ekim29` (29 Ekim), `nisan23` (23 Nisan). Site o günlerde (Türkiye saati) herkese o temayla açılır; o gün başka tema seçenin seçimi o özel gün boyunca geçerlidir, sonra herkes kendi temasına döner. Ayarlar > "Özel gün temalarını aç" ile bütün yıl seçilebilirler. Tarihler `boot.js` `HOLIDAYS`, manzaralar `holidays.css`.
 - Üst menüdeki göz düğmesi (`.view-btn`, 404'te sağ üstte) ekrandaki her şeyi gizler, yalnızca tema kalır; yeniden basınca ya da Esc ile geri gelir. Sayfa değişince kapanır.

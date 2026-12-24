@@ -2,7 +2,7 @@
 (function () {
   const list = document.getElementById('abThemes');
   const select = document.getElementById('themeSelect');
-  if (!list || !select || !WN.themeColors) return;
+  if (!list || !select) return;
   function draw() {
     list.innerHTML = '';
     [...select.options].filter(opt => WN.themeOpen(opt.value)).forEach(opt => {
@@ -10,8 +10,7 @@
       b.type = 'button';
       b.className = 'ab-theme' + (opt.value === select.value ? ' active' : '');
       b.setAttribute('aria-pressed', opt.value === select.value ? 'true' : 'false');
-      const cols = WN.themeColors[opt.value] || WN.themeColors.classic;
-      b.innerHTML = `<span class="ab-theme-sw" style="background:linear-gradient(135deg, ${cols[0]} 0 45%, ${cols[1]} 45% 72%, ${cols[2]} 72%)"></span><span>${opt.textContent.trim()}</span>${WN.themeIcon(opt.value, 30)}`;
+      b.innerHTML = `${WN.themeIcon(opt.value, 34)}<span>${opt.textContent.trim()}</span>`;
       b.addEventListener('click', () => WN.setTheme(opt.value));
       list.appendChild(b);
     });

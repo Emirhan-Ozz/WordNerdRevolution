@@ -319,25 +319,6 @@
     [t.ready, t.finished, t.updateCallbackDone].forEach(p => p.catch(() => { }));
   };
 
-  const THEME_COLORS = {
-    classic: ['#f5f7f2', '#63c05f', '#f2c14b'],
-    'classic-dark': ['#17191d', '#57b35c', '#e0b33e'],
-    aqua: ['#05395f', '#1fd1bd', '#ffb35c'],
-    neon: ['#12121f', '#12d98b', '#ff4fdd'],
-    granite: ['#2c3135', '#6fb476', '#7fb0d0'],
-    chill: ['#2f2c29', '#8fbd78', '#e68a69'],
-    ruby: ['#331119', '#4ec295', '#ff5c7d'],
-    forest: ['#183224', '#4fc274', '#e6c04f'],
-    retro: ['#1c1240', '#2ad9ca', '#ff6bb3'],
-    gold: ['#211b0f', '#f5c518', '#58c07c'],
-    stardust: ['#590283', '#ff85c1', '#4fcb9c'],
-    ekim29: ['#7a1020', '#ff4d55', '#ffffff'],
-    nisan23: ['#8fd6ff', '#ffc53d', '#ff6b5e'],
-    xmas: ['#0f3040', '#f04e55', '#3fbf6f'],
-  };
-  const swatch = theme => '<span class="theme-swatch" aria-hidden="true">' +
-    (THEME_COLORS[theme] || THEME_COLORS.classic).map(c => `<i style="background:${c}"></i>`).join('') + '</span>';
-  WN.themeColors = THEME_COLORS;
   WN.themeIcon = (theme, size) => `<img class="theme-ico" src="${WN_SRC.theme(theme)}" width="${size}" height="${size}" alt="">`;
 
   // The eye button hides everything on the page but the scenery. It lasts until it is pressed again (or Esc), never across pages.
@@ -389,7 +370,7 @@
 
     const label = opt => WN.t('theme_' + opt.value.replace('-', '_'));
     const draw = () => {
-      btn.innerHTML = swatch(themeSelect.value) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.themeIcon(themeSelect.value, 24) + WN.icon('down', 14);
+      btn.innerHTML = WN.themeIcon(themeSelect.value, 24) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.icon('down', 14);
       btn.title = WN.t('theme');
       btn.setAttribute('aria-label', WN.t('theme') + ': ' + label(themeSelect.selectedOptions[0]));
       menu.replaceChildren(...[...themeSelect.options].filter(opt => WN.themeOpen(opt.value)).map(opt => {
@@ -398,7 +379,7 @@
         item.className = 'theme-item' + (opt.value === themeSelect.value ? ' active' : '');
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(opt.value === themeSelect.value));
-        item.innerHTML = swatch(opt.value) + `<span>${label(opt)}</span>` + WN.themeIcon(opt.value, 32);
+        item.innerHTML = WN.themeIcon(opt.value, 32) + `<span>${label(opt)}</span>`;
         item.addEventListener('click', () => { close(); WN.setTheme(opt.value); btn.focus(); });
         return item;
       }));
