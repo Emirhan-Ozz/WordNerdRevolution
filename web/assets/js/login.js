@@ -14,12 +14,13 @@
     document.getElementById('loginTitle').dataset.i18n = 'login_tab_admin';
     document.getElementById('userOnly').hidden = true;
     document.getElementById('guestForm').hidden = true;
+    document.getElementById('rememberRow').remove(); // yöneticide 30 dakika kuralı her zaman geçerli
     WN.applyI18n(document.getElementById('authBox'));
   }
   else WN.guestForm(document.getElementById('guestForm'), message);
 
   WN.onSubmit(document.getElementById('loginForm'), async f => {
-    let error = await WN.signIn(f.username, f.password);
+    let error = await WN.signIn(f.username, f.password, !!f.remember);
     if (!error && adminMode !== (WN.role === 'admin')) {
       await WN.signOut();
       error = adminMode ? 'err_admin_login' : 'err_use_admin_login';

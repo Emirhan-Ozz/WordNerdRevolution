@@ -30,6 +30,7 @@
   theme_classic: 'Klasik', theme_aqua: 'Okyanus', theme_neon: 'Neon', theme_granite: 'Granit', theme_chill: 'Toprak',
 
   login_title: 'Giriş yap', login_btn: 'Giriş yap', login_link: 'Giriş yap',
+  remember_me: 'Beni hatırla', remember_hint: 'İşaretlemezsen 30 dakika işlem yapmayınca çıkış yapılır.',
   register_title: 'Kayıt ol', register_btn: 'Kayıt ol', register_link: 'Kayıt ol',
   username: 'Kullanıcı adı', password: 'Şifre', password_again: 'Şifre (tekrar)',
   username_hint: '3-20 karakter: İngilizce harf, rakam, alt çizgi (_). Boşluk ve Türkçe karakter (ç, ğ, ı, ö, ş, ü) kullanılamaz.',
@@ -443,6 +444,8 @@
   st_forfeited: "Çekildin",
   rival_forfeited: "Çekildi",
   notif_challenge_forfeit: "{u} meydan okumadan çekildi.",
+  notif_challenge_turn: "Sıra sende! {u} meydan okumada turunu bitirdi.",
+  rematch: "Rövanş", msg_rematch_sent: "Rövanş daveti gönderildi. Kabul edilince ilk tur başlar.",
   rules_endless: "Turlar sınırsız devam eder. Herkes kendi hızında oynar; bir oyuncu \"Seriyi bitir\" diyene kadar tamamlanan turlar sayılır.",
   rules_bo: "Toplam {n} tur. Herkes kendi hızında oynar; bir tur bütün oyuncular oynayınca sayılır. Turu en az denemede bilen alır, berabere biten turu kimse kazanmaz.",
   rounds: "Turlar",
@@ -482,6 +485,11 @@
   note_adding: "Ekleniyor…",
   note_added: "Deftere eklendi ✓",
   note_exists: "Zaten defterinde ✓",
+  study_title: "Kelime çalış", study_start: "Çalışmaya başla", study_end: "Çalışmayı bitir",
+  study_hint: "Anlamı gör, kelimeyi yaz. Zorlandıkların daha sık gelir. Çalışılabilecek kelime: {n}. İlerlemen bu tarayıcıda saklanır.",
+  study_few: "Çalışmak için defterinde anlamı yazılı en az {n} kelime olmalı. Şu an {m} tane var.",
+  study_letters: "{l} · {n} harf", study_answer: "Bu anlama gelen kelime", study_check: "Kontrol et", study_skip: "Bilmiyorum", study_next: "Sonraki kelime",
+  study_right: "✓ Doğru! {w}", study_wrong: "✗ Doğrusu: {w}", study_score: "Doğru: {r} · Yanlış: {w}",
   
   err_not_found: "Kayıt bulunamadı, hiçbir şey değiştirilmedi.",
   

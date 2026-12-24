@@ -6,12 +6,12 @@
   if (new URLSearchParams(location.search).has('guest')) WN.show(message, 'msg_guest_only', 'success');
   WN.guestForm(document.getElementById('guestForm'), message);
 
-  WN.onSubmit(document.getElementById('registerForm'), async f => {
+  WN.onSubmit(document.getElementById('registerForm'), async ({ remember, ...f }) => {
     const res = await WN.call('register', f);
     if (res.error) return WN.show(message, res.error);
     // Hesap açıldı; giriş aksasa bile kod kaybolmasın.
     WN.flash({ key: 'msg_registered', code: res.code });
-    const error = await WN.signIn(f.username, f.password);
+    const error = await WN.signIn(f.username, f.password, !!remember);
     if (error) WN.flash({ key: error, type: 'error', code: res.code });
     WN.go(error ? 'login.html' : WN.landing());
   });

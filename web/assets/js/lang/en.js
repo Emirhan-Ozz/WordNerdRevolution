@@ -30,6 +30,7 @@
   theme_classic: 'Classic', theme_aqua: 'Aqua', theme_neon: 'Neon', theme_granite: 'Granite', theme_chill: 'Chill',
 
   login_title: 'Log in', login_btn: 'Log in', login_link: 'Log in',
+  remember_me: 'Remember me', remember_hint: 'If unchecked, you are logged out after 30 minutes of inactivity.',
   register_title: 'Sign up', register_btn: 'Sign up', register_link: 'Sign up',
   username: 'Username', password: 'Password', password_again: 'Password (again)',
   username_hint: '3-20 characters: English letters, digits, underscore (_). No spaces or Turkish characters (ç, ğ, ı, ö, ş, ü).',
@@ -443,6 +444,8 @@
   st_forfeited: "You left",
   rival_forfeited: "Left",
   notif_challenge_forfeit: "{u} left the challenge.",
+  notif_challenge_turn: "Your turn! {u} finished their round in your challenge.",
+  rematch: "Rematch", msg_rematch_sent: "Rematch invitation sent. The first round starts once it is accepted.",
   rules_endless: "Rounds go on forever. Everyone plays at their own pace; completed rounds count until a player ends the series.",
   rules_bo: "{n} rounds in total. Everyone plays at their own pace; a round counts once all players have played it. Fewest guesses wins the round; nobody wins a drawn round.",
   rounds: "Rounds",
@@ -482,6 +485,11 @@
   note_adding: "Adding…",
   note_added: "Added to notebook ✓",
   note_exists: "Already in your notebook ✓",
+  study_title: "Practice words", study_start: "Start practising", study_end: "Finish practice",
+  study_hint: "See the meaning, type the word. Words you struggle with come up more often. Words available: {n}. Progress is kept in this browser.",
+  study_few: "To practise, you need at least {n} words with a meaning in your notebook. You have {m} right now.",
+  study_letters: "{l} · {n} letters", study_answer: "The word with this meaning", study_check: "Check", study_skip: "I don't know", study_next: "Next word",
+  study_right: "✓ Correct! {w}", study_wrong: "✗ The answer: {w}", study_score: "Right: {r} · Wrong: {w}",
   
   err_not_found: "Entry not found, nothing was changed.",
   

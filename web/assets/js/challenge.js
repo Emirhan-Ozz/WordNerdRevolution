@@ -198,7 +198,8 @@
         ${d.next !== null ? `<a class="btn primary" href="index.html?challenge=${d.id}">${WN.icon('play')}<span class="bl" data-i18n="play_round" data-i18n-params="${esc(JSON.stringify({ r: d.next + 1 }))}"></span></a>` : ''}
         ${d.mine && waiting ? button('cancel', 'cancel_challenge', 'danger', 'trash') : ''}
         ${d.player && d.ready && !d.forfeited && !d.finished ? button('forfeit', 'forfeit_challenge', 'danger', 'flag') : ''}
-        ${d.format === 'endless' && d.player && !d.finished ? button('end', 'end_series', '', 'flag') : ''}</div>
+        ${d.format === 'endless' && d.player && !d.finished ? button('end', 'end_series', '', 'flag') : ''}
+        ${d.finished && d.player && d.boards.length > 1 && WN.isMember() ? button('rematch', 'rematch', 'primary', 'swords') : ''}</div>
       ${waiting ? `<div class="challenge-share"><input type="text" readonly value="${esc(new URL('challenge.html?id=' + d.id, location.href).href)}" aria-label="${esc(WN.t('copy_link'))}">
         <button type="button" class="btn small" id="copyChallengeBtn">${WN.icon('copy', 16)}<span class="bl" data-i18n="copy_link"></span></button></div>` : ''}
       <p class="muted small" data-i18n="${d.format === 'endless' ? 'rules_endless' : 'rules_bo'}" data-i18n-params="${esc(JSON.stringify({ n: d.rounds }))}"></p>
@@ -214,6 +215,18 @@
       setTimeout(() => { label.textContent = WN.t('copy_link'); }, 1800);
     });
     WN.paint(root);
+  }
+
+  // Aynı ayarlarla yeni seri. Misafir davet edilemez: iki kişilikte link serisi açılır, üç kişilikte yeri boş kalır. Sayfadan çıkılıyorsa true döner.
+  async function rematch(d) {
+    const invites = d.boards.filter(b => !b.me && !b.guest).map(b => b.name);
+    const kind = d.size === 3 ? 'group' : invites.length ? 'friend' : 'link';
+    const res = await WN.rpc('challenge_create', { kind, lang: d.lang, format: d.format, hard: d.hard, invites });
+    if (!res) return true;
+    if (!res.ok) { WN.show(messages, res.error, 'error', res.params); return false; }
+    WN.flash({ key: invites.length === d.size - 1 ? 'msg_rematch_sent' : 'msg_challenge_created' });
+    WN.go('challenge.html?id=' + res.id);
+    return true;
   }
 
   const watch = WN.watchChallenge(id, () => null, d => {
@@ -245,6 +258,7 @@
     }
     btn.disabled = true;
     try {
+      if (action === 'rematch') { btn.disabled = await rematch(last); return; }
       const res = await WN.rpc('challenge_action', { challenge_id: id, action });
       if (!res) return;
       if (res.ok && (action === 'cancel' || action === 'decline')) { WN.go('challenges.html'); return; }

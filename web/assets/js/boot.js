@@ -63,15 +63,17 @@ window.WN = {};
   WN.isMember = () => !!WN.me && WN.me.role !== 'guest';
 
   // 30 dakika işlem yapılmadıysa üyenin oturumu kapanır (misafirde süre yok). Süre sekmeler arasında ortaktır.
+  // Girişte "Beni hatırla" seçildiyse (wn_keep) kapanmaz; yöneticide bu seçim geçersizdir.
   WN.expired = false;
   if (WN.isMember()) {
-    if (Date.now() - (read('wn_seen') || 0) > IDLE_MS) {
+    const timed = WN.me.role === 'admin' || read('wn_keep') !== true;
+    if (timed && Date.now() - (read('wn_seen') || 0) > IDLE_MS) {
       WN.expired = true;
       WN.me = null;
       write('wn_me', null);
       WN.flash({ key: 'msg_session_timeout', type: 'error' });
     } else {
-      d.dataset.idle = String(IDLE_MS / 1000);
+      if (timed) d.dataset.idle = String(IDLE_MS / 1000);
       write('wn_seen', Date.now());
       let last = Date.now();
       const touch = () => { if (Date.now() - last > 5000) { last = Date.now(); write('wn_seen', last); } };

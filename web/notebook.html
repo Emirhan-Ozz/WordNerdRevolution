@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Kelime defteri · WordNerd</title>
-    <script src="assets/js/boot.js?v=7"></script>
+    <script src="assets/js/boot.js?v=8"></script>
     <meta name="description" content="WordNerd: Türkçe ve İngilizce kelime tahmin oyunu. Günlük kelime, sınırsız mod, zamanlı mod ve arkadaşlarınla canlı meydan okumalar.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="WordNerd">
@@ -15,29 +15,53 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preconnect" href="https://zxpyncdaylrmxkyutmkb.supabase.co" crossorigin>
-    <link rel="stylesheet" href="assets/css/style.css?v=7">
+    <link rel="stylesheet" href="assets/css/style.css?v=8">
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
-    <script defer src="assets/js/i18n.js?v=7"></script>
-    <script defer src="assets/js/avatar.js?v=7"></script>
-    <script defer src="assets/js/common.js?v=7"></script>
-    <script defer src="assets/js/page.js?v=7"></script>
-    <script defer src="assets/js/themefx.js?v=7"></script>
-    <script defer src="assets/js/config.js?v=7"></script>
-    <script defer src="assets/js/vendor/supabase.js?v=7"></script>
-    <script defer src="assets/js/auth.js?v=7"></script>
-    <script defer src="assets/js/social.js?v=7"></script>
-    <script defer src="assets/js/suggest.js?v=7"></script>
-    <script defer src="assets/js/notebook.js?v=7"></script>
-    <script defer src="assets/js/sohbet.js?v=7"></script>
+    <script defer src="assets/js/i18n.js?v=8"></script>
+    <script defer src="assets/js/avatar.js?v=8"></script>
+    <script defer src="assets/js/common.js?v=8"></script>
+    <script defer src="assets/js/page.js?v=8"></script>
+    <script defer src="assets/js/themefx.js?v=8"></script>
+    <script defer src="assets/js/config.js?v=8"></script>
+    <script defer src="assets/js/vendor/supabase.js?v=8"></script>
+    <script defer src="assets/js/auth.js?v=8"></script>
+    <script defer src="assets/js/social.js?v=8"></script>
+    <script defer src="assets/js/suggest.js?v=8"></script>
+    <script defer src="assets/js/notebook.js?v=8"></script>
+    <script defer src="assets/js/sohbet.js?v=8"></script>
 </head>
 <body class="p-notebook">
-<script src="assets/js/layout.js?v=7"></script>
+<script src="assets/js/layout.js?v=8"></script>
 <main class="page" id="main">
 <h1 class="sr-only" data-i18n="nav_notebook">Kelime defteri</h1>
 <div id="messages"></div>
-<section class="card">
+<section class="card" id="studyCard" hidden>
+    <div class="card-head">
+        <h2 id="studyTitle" data-i18n="study_title">Kelime çalış</h2>
+        <button type="button" class="btn small" id="studyEnd" data-i18n="study_end" hidden>Çalışmayı bitir</button>
+    </div>
+    <div id="studyIntro">
+        <p class="muted" id="studyHint"></p>
+        <button type="button" class="btn primary" id="studyStart"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span class="bl" data-i18n="study_start">Çalışmaya başla</span></button>
+    </div>
+    <form class="form study" id="studyForm" autocomplete="off" hidden>
+        <p class="muted small" id="studyScore"></p>
+        <div class="study-clue">
+            <small class="muted" id="studyLang"></small>
+            <p id="studyMeaning"></p>
+        </div>
+        <label><span data-i18n="study_answer">Bu anlama gelen kelime</span>
+            <input name="answer" maxlength="50" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="studyMeaning studyLang"></label>
+        <div id="studyResult" role="status"></div>
+        <div class="dialog-actions">
+            <button type="button" class="btn ghost" id="studySkip" data-i18n="study_skip">Bilmiyorum</button>
+            <button class="btn primary" id="studyNext" data-i18n="study_check">Kontrol et</button>
+        </div>
+    </form>
+</section>
+<section class="card" data-not-study>
     <h2 id="noteTitle" data-i18n="note_add_title">Yeni kelime ekle</h2>
     <form class="form note-form" id="noteForm">
         <label><span data-i18n="lang">Dil</span>
@@ -54,7 +78,7 @@
         </div>
     </form>
 </section>
-<section class="card">
+<section class="card" data-not-study>
     <div class="card-head">
         <h2 data-i18n="nav_notebook">Kelime defteri</h2>
         <form class="filters" id="noteSearch"><input name="q" type="search" placeholder="Ara" data-i18n-placeholder="search" aria-label="Ara"></form>
