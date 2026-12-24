@@ -19,8 +19,7 @@
 - Bütün migration dosyaları (`20261224140000_challenge_turn.sql` dahil) canlı veritabanında ve kayıtlı.
 
 **Sıradaki**
-1. Aşağıdaki "Yayın bekleyen iş" bölümü.
-2. Aşağıdaki denenmeyenler canlıda denenmeli.
+1. Aşağıdaki denenmeyenler canlıda denenmeli.
 
 **Karar bekleyenler:** InfinityFree ne zaman kapatılacak; yönetici şifresinin yeni sitede değiştirilmesi.
 
@@ -29,11 +28,9 @@
 
 **Taşınmayan:** oyun sonu "Nerdy'nin analizi" (gizli cevap listesini tarayıcıya vermeyi gerektirir).
 
-## Yayın bekleyen iş: dal `profil-defter-sohbet` (24.12.2026)
+## Son yayın: `profil-defter-sohbet` (24.12.2026)
 
-`main`'den (`33e1b5a`) açıldı, yalnızca yerelde. İş bitti; push edilmedi, canlı veritabanına bir şey uygulanmadı.
-
-**Yayın sırası (Emirhan'ın onayıyla):** önce veritabanı (`npx supabase db push`; `20261224150000_timed_pairs`, `20261224150100_whisper`, `20261224150200_avatar_items`), sonra dal `main`'e.
+Yayında: üç migration (`20261224150000_timed_pairs`, `20261224150100_whisper`, `20261224150200_avatar_items`) canlı veritabanında, dal `main`'e alındı (`10d8ccc`). Sonraki yayınlarda da sıra aynı: önce `npx supabase db push --remote --dry-run`, sonra `--yes`, en son `main`.
 
 **İçinde ne var**
 - Zamanlı mod: tek tahmin satırı, 2 hak, en fazla 2 aday, ilk denemede +3 puan; doğru cevabın süre ödülü +10 sn yerine +5 sn. Eski rekorlar eski kurallarla yapıldı.
@@ -44,7 +41,8 @@
 - Nerdy: `nerdy.js` SVG kukla (25 hareket, 14 kıyafet `OUTFITS`, en yakın `[data-theme]`'e göre giyinir), `nerdylife.js` davranışlar (tıklama, kart arkasından bakma, sayfa altında gezme, şifrede göz kapama, uyku, ipuçları). Ayarlar > "Nerdy gezinsin" gezinmeyi ve ipuçlarını kapatır. Eski `img/nerdy/*.webp` silindi. Yeni tema eklenince `OUTFITS`'e kıyafeti de eklenir.
 
 **Denenenler:** `npm test` (44 geçti, 1 atlandı); `supabase/tests` içinden `board`, `social`, `auth`, `admin`, `challenge`, `game`, `rls_authenticated` yerel veritabanında geçti; tr/en anahtarları eşit; yerel sunucuda masaüstü ve telefon genişliği, açık ve koyu temalar, İngilizce, misafir, "hareketi azalt".
-**Denenmeyenler:** canlı site, Realtime (fısıltının anında düşmesi dahil), gerçek telefon.
+**Canlıda bakılan:** giriş ve Hakkında sayfaları, bütün dosyaların gelmesi.
+**Denenmeyenler:** canlıda girişli kullanım (profil düzenleyici, defter, fısıltı, zamanlı mod), Realtime (fısıltının anında düşmesi dahil), gerçek telefon.
 
 **SQL injection denetimi (24.12.2026):** açık bulunmadı. İstemci yalnızca parametreli RPC çağırıyor; dinamik SQL yalnızca sabit tablo adlarıyla (`private.make_backup`, içe aktarma) ve migration sırasında çalışıyor. Yerel kopyada saldırı metinleri denendi, hepsi düz yazı sayıldı.
 
