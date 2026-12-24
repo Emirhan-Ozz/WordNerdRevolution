@@ -214,6 +214,11 @@ input[type=file]::file-selector-button:hover { border-color: var(--accent); }
 .note-form { grid-template-columns: 1fr 2fr; }
 .note-form .dialog-actions { grid-column: 1 / -1; }
 @media (max-width: 600px) { .note-form { grid-template-columns: 1fr; } }
+.study-clue { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--r-m); background: var(--surface-2); }
+.study-clue p { margin: 0; font-size: 1.2rem; font-weight: 650; overflow-wrap: anywhere; }
+.study .alert { margin: 0; max-width: none; overflow-wrap: anywhere; }
+.study .dialog-actions { margin-top: 0; }
+.study > p { margin: 0; }
 .form .check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .form .check small { flex-basis: 100%; }
 .pw-wrap { position: relative; display: flex; }

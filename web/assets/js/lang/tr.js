@@ -485,6 +485,11 @@
   note_adding: "Ekleniyor…",
   note_added: "Deftere eklendi ✓",
   note_exists: "Zaten defterinde ✓",
+  study_title: "Kelime çalış", study_start: "Çalışmaya başla", study_end: "Çalışmayı bitir",
+  study_hint: "Anlamı gör, kelimeyi yaz. Zorlandıkların daha sık gelir. Çalışılabilecek kelime: {n}. İlerlemen bu tarayıcıda saklanır.",
+  study_few: "Çalışmak için defterinde anlamı yazılı en az {n} kelime olmalı. Şu an {m} tane var.",
+  study_letters: "{l} · {n} harf", study_answer: "Bu anlama gelen kelime", study_check: "Kontrol et", study_skip: "Bilmiyorum", study_next: "Sonraki kelime",
+  study_right: "✓ Doğru! {w}", study_wrong: "✗ Doğrusu: {w}", study_score: "Doğru: {r} · Yanlış: {w}",
   
   err_not_found: "Kayıt bulunamadı, hiçbir şey değiştirilmedi.",
   

@@ -485,6 +485,11 @@
   note_adding: "Adding…",
   note_added: "Added to notebook ✓",
   note_exists: "Already in your notebook ✓",
+  study_title: "Practice words", study_start: "Start practising", study_end: "Finish practice",
+  study_hint: "See the meaning, type the word. Words you struggle with come up more often. Words available: {n}. Progress is kept in this browser.",
+  study_few: "To practise, you need at least {n} words with a meaning in your notebook. You have {m} right now.",
+  study_letters: "{l} · {n} letters", study_answer: "The word with this meaning", study_check: "Check", study_skip: "I don't know", study_next: "Next word",
+  study_right: "✓ Correct! {w}", study_wrong: "✗ The answer: {w}", study_score: "Right: {r} · Wrong: {w}",
   
   err_not_found: "Entry not found, nothing was changed.",
   
