@@ -43,7 +43,7 @@
 1. Arka planları bağla: `profile.js` içinde `headCard` ve `editorCard` arka plana dört `<i>` bassın. Profil başlığı kapak düzenine geçsin: üstte sahne (masaüstü yaklaşık 230 px, telefon 150 px), avatar alt kenara binsin, yazılar altta düz zeminde. 13 yeni adın metinleri (`item_banner_*`, tr ve en) ve veritabanı kaydı (`private.avatar_items`; hangileri kilitli olacak belli değil) eklensin.
 2. Avatarı yeniden çiz (`avatar.js`): yüz, saç, kıyafet, şapka, gözlük, manzaralı arka planlar; her türe yeni parçalar ve yeni `frame` (çerçeve) türü. Yeni tür için `private.clean_avatar` listesi de genişler. Tek migration: `20261224150200_avatar_items.sql`. Düzenleyicide sekmeler, canlı önizleme, "Rastgele" düğmesi.
 3. Kelime defteri: sayılar (toplam, TR, EN, öğrenilen), kart ızgarası, seviye çubukları, arama ve süzgeçler, sıralama, kart/liste seçimi, açılır ekleme formu, yenilenmiş çalışma ekranı.
-4. Testler: `npm test`, bütün `supabase/tests` (`board`, `social`, `auth` geçti; `admin` ve `npm test` bu dalda çalıştırılmadı), tr/en anahtar eşitliği, telefon, açık tema, İngilizce, misafir. `?v=10` → `?v=11`.
+4. Testler: `npm test`, bütün `supabase/tests` (`board`, `social`, `auth` geçti; `admin` ve `npm test` bu dalda çalıştırılmadı), tr/en anahtar eşitliği, telefon, açık tema, İngilizce, misafir. `?v=11` → `?v=11`.
 5. Emirhan'ın sorusu: "verilerimize SQL injection yapılabilir mi, veriler hangi bilgisayar parçasında, RAM'de mi?" Önce migration'lardaki dinamik SQL (`execute format`), RPC'ler, Edge Function'lar ve `scripts/` denetlenecek, sonra sade dille cevaplanacak.
 6. Yayın Emirhan'ın onayıyla: önce veritabanı (`npx supabase db push`), sonra `main`.
 

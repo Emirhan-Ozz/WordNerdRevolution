@@ -154,3 +154,23 @@ revoke all on function public.whisper_send(text, text, text, boolean), public.wh
   public.chat_view(text, bigint, boolean, bigint, boolean) from public, anon, authenticated;
 grant execute on function public.whisper_send(text, text, text, boolean), public.whisper_delete(bigint),
   public.chat_view(text, bigint, boolean, bigint, boolean) to authenticated;
+
+-- Fısıltılar da yedeğe girer.
+create or replace function private.make_backup()
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  t text;
+  rows jsonb;
+  tables jsonb := '{}';
+begin
+  foreach t in array array['profiles', 'follows', 'words', 'daily_words', 'games', 'scores', 'timed_runs', 'challenges',
+    'challenge_players', 'challenge_rounds', 'challenge_boards', 'chat_messages', 'whispers', 'notifications', 'notebook_entries',
+    'seasons', 'season_awards', 'definitions'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into rows;
+    tables := tables || jsonb_build_object(t, rows);
+  end loop;
+  return jsonb_build_object('app', 'WordNerd', 'version', 2, 'created_at', now(), 'tables', tables);
+end $$;

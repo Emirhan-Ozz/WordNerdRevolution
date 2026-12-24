@@ -76,9 +76,9 @@
     if (!first) return;
     const shelf = document.createElement('div');
     shelf.className = 'nd-ledge';
-    shelf.innerHTML = WN.nerdyTag('peek');
+    shelf.innerHTML = `<i>${WN.nerdyTag('peek')}</i>`;
     first.before(shelf);
-    const el = shelf.firstElementChild;
+    const el = shelf.querySelector('.nerdy');
     const place = () => shelf.style.setProperty('--at', rnd(.5, .9).toFixed(3));
     place();
     WN.paint(shelf);
@@ -97,7 +97,7 @@
     if (calm.matches) return;
     for (let n = 1; shelf.isConnected && roams(); n++) {
       await wait(rnd(9000, 15000));
-      if (busyScreen() || dozing || el.matches(':hover') || el.querySelector('.say.show')) continue;
+      if (busyScreen() || dozing || el.matches(':hover') || shelf.querySelector('.say.show')) continue;
       if (n % 3 === 1) tip(el); else await move();
     }
   }
@@ -122,7 +122,7 @@
       const r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) continue;
       if (Math.random() < .62) {
-        const to = rnd(0, 1) * room(), sec = Math.abs(to - at) / 62;
+        const to = rnd(.12, .88) * room(), sec = Math.abs(to - at) / 62;
         if (sec < 1) continue;
         WN.nerdyFace(el, to > at ? 1 : -1);
         WN.nerdy(el, 'walk');

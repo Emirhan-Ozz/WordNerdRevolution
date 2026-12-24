@@ -397,8 +397,9 @@
 
   /** Speech bubble over a Nerdy. */
   WN.nerdySay = function (el, text, ms = 3600) {
-    let say = el.querySelector('.say');
-    if (!say) { say = document.createElement('span'); say.className = 'say'; el.append(say); }
+    const home = el.closest('.nd-ledge') || el; // kart arkasındakinin balonu kesilmesin diye rafa konur
+    let say = home.querySelector('.say');
+    if (!say) { say = document.createElement('span'); say.className = 'say'; home.append(say); }
     clearTimeout(say.timer);
     say.textContent = text;
     void say.offsetWidth;

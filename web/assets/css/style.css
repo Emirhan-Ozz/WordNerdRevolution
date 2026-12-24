@@ -1236,7 +1236,7 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
 /* ---------- Nerdy, the mascot (an SVG puppet moved by nerdy.js) ---------- */
 
 .nerdy { position: relative; display: inline-block; flex: none; width: 120px; aspect-ratio: 160 / 154; vertical-align: middle; -webkit-tap-highlight-color: transparent; }
-.nd { display: block; width: 100%; height: 100%; overflow: visible; }
+.nd { display: block; width: 100%; height: 100%; overflow: visible; will-change: transform; } /* kendi katmanında çizilir: arkasındaki sahne yeniden boyanmaz */
 .nd-limb { fill: none; stroke: color-mix(in srgb, var(--nerdy-a) 74%, #000); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
 .nd-brow { fill: none; stroke: color-mix(in srgb, var(--nerdy-a) 38%, #000); stroke-width: 4.4; stroke-linecap: round; }
 .nd-e { display: none; }
@@ -1276,10 +1276,11 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
 @keyframes nd-orbit { from { transform: translateX(-14px) rotate(-8deg); } to { transform: translateX(14px) rotate(8deg); } }
 .nd-tile text { font-family: inherit; }
 .nerdy:not(.brand-nerdy) { cursor: pointer; }
-.nd-ledge { position: relative; height: 50px; margin: 0; clip-path: inset(-90px -300px 0 -300px); pointer-events: none; }
+.nd-ledge { position: relative; height: 50px; margin: 0; pointer-events: none; }
+.nd-ledge > i { position: absolute; inset: 0; clip-path: inset(-90px -20px 0 -20px); }
 .nd-ledge .nerdy { position: absolute; left: calc(var(--at, .7) * (100% - 84px)); bottom: -27px; width: 84px; transform: translateY(92px); transition: transform .45s cubic-bezier(.5, 0, .8, .5); pointer-events: auto; }
 .nd-ledge.up .nerdy { transform: none; transition: transform .6s var(--spring); }
-.nd-ledge .say { right: calc(100% + 2px); bottom: 42%; border-radius: 16px 16px 4px 16px; }
+.nd-ledge .say { z-index: 6; right: calc(100% - var(--at, .7) * (100% - 84px) + 2px); bottom: auto; top: -2px; max-width: min(240px, calc(var(--at, .7) * (100% - 84px) - 8px)); border-radius: 16px 4px 16px 16px; transform-origin: 100% 0; }
 .nd-path { position: relative; margin-top: 34px; }
 .nd-walker { position: absolute; left: 8px; bottom: calc(100% - 8px); z-index: 1; width: 66px; }
 .nd-walker .say { right: auto; left: 50%; translate: -50% 0; bottom: calc(100% + 12px); border-radius: 16px; transform-origin: 50% 100%; }
