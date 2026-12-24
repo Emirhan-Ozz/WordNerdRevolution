@@ -189,8 +189,9 @@
 
   WN.themeIcon = (theme, size) => `<img class="theme-ico" src="${WN_SRC.theme(theme)}" width="${size}" height="${size}" alt="">`;
 
-  // The eye button hides everything on the page but the scenery. It lasts until it is pressed again (or Esc), never across pages.
+  // The eye button hides everything on the page but the scenery and the theme list. It lasts until it is pressed again (or Esc), never across pages.
   const viewBtn = document.querySelector('.view-btn');
+  const isBare = () => root.classList.contains('only-theme');
   if (viewBtn) {
     let bare = false;
     const show = on => {
@@ -201,8 +202,9 @@
       viewBtn.dataset.i18nTitle = key;
       viewBtn.title = WN.t(key);
       viewBtn.setAttribute('aria-label', WN.t(key));
+      document.dispatchEvent(new Event('wn:viewmode'));
       if (calm.matches) return;
-      document.querySelectorAll('body > :not(.theme-fx, .topbar, .view-btn, dialog, script), .topbar > :not(.tools), .tools > :not(.view-btn)').forEach(el => {
+      document.querySelectorAll('body > :not(.theme-fx, .topbar, .view-btn, dialog, script), .topbar > :not(.tools), .tools > :not(.view-btn, .theme-picker)').forEach(el => {
         el.animate([{ offset: on ? 1 : 0, opacity: 0 }, { offset: 0, visibility: 'visible' }, { offset: 1, visibility: 'visible' }].sort((a, b) => a.offset - b.offset), { duration: 260, easing: 'ease-out' });
       });
     };
@@ -213,6 +215,7 @@
     // Nothing typed while the page is hidden may reach the game behind it.
     window.addEventListener('keydown', e => {
       if (!bare || document.querySelector('dialog[open]')) return;
+      if (/^Arrow(Up|Down)$/.test(e.key) && e.target.closest('.theme-menu')) return;
       e.stopImmediatePropagation();
       if (e.key === 'Escape') show(false);
     }, true);
@@ -241,6 +244,7 @@
       btn.innerHTML = WN.themeIcon(themeSelect.value, 24) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.icon('down', 14);
       btn.title = WN.t('theme');
       btn.setAttribute('aria-label', WN.t('theme') + ': ' + label(themeSelect.selectedOptions[0]));
+      const focused = menu.contains(document.activeElement);
       menu.replaceChildren(...[...themeSelect.options].filter(opt => WN.themeOpen(opt.value)).map(opt => {
         const item = document.createElement('button');
         item.type = 'button';
@@ -248,9 +252,13 @@
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(opt.value === themeSelect.value));
         item.innerHTML = WN.themeIcon(opt.value, 32) + `<span>${label(opt)}</span>`;
-        item.addEventListener('click', () => { close(); WN.setTheme(opt.value); btn.focus(); });
+        item.addEventListener('click', () => {
+          if (!isBare()) { close(); btn.focus(); }
+          WN.setTheme(opt.value);
+        });
         return item;
       }));
+      if (focused) menu.querySelector('.active').focus({ preventScroll: true });
     };
     WN.setTheme = (value, save = true) => {
       themeSelect.value = value;
@@ -272,7 +280,21 @@
     const open = () => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); (menu.querySelector('.active') || menu.firstChild).focus({ preventScroll: true }); };
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     btn.addEventListener('click', () => (menu.hidden ? open() : close()));
-    document.addEventListener('click', e => { if (!picker.contains(e.target)) close(); });
+    document.addEventListener('click', e => {
+      if (e.target.closest('.theme-picker, .theme-item')) return; // a picked item is redrawn, so it may have left the picker by now
+      if (isBare() && menu.hidden && !viewBtn.contains(e.target)) return reveal();
+      if (!isBare() || !viewBtn.contains(e.target)) close();
+    });
+    // While only the theme shows, the list stays open: themes can be tried one after another. Clicking the scenery puts it away and back.
+    const reveal = () => {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      queueMicrotask(() => { // by then the list has moved to its place on phones, where it is a strip that scrolls sideways
+        const now = menu.querySelector('.active');
+        if (now) menu.scrollLeft = now.offsetLeft - (menu.clientWidth - now.offsetWidth) / 2;
+      });
+    };
+    document.addEventListener('wn:viewmode', () => (isBare() ? reveal() : close()));
     menu.addEventListener('keydown', e => {
       const items = [...menu.children], i = items.indexOf(document.activeElement);
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -322,8 +344,8 @@
     const set = open => { menu.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
     set(false);
     opener.addEventListener('click', e => {
-      // links (bell, avatar) open their page with a mouse and their menu on touch screens, where there is no hover
-      if (opener.tagName === 'A' && !noHover.matches) return;
+      // The bell opens its page with a mouse and its menu on touch screens, where there is no hover. The avatar always opens its menu.
+      if (opener.id === 'bell' && !noHover.matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
       const open = !menu.classList.contains('open');
       menus.forEach(m => m !== menu && m.classList.remove('open'));
@@ -337,8 +359,9 @@
   const slot = document.querySelector('.theme-slot'), pickerEl = document.querySelector('.theme-picker');
   if (slot && pickerEl) {
     const phone = window.matchMedia('(max-width: 760px)'), home = pickerEl.parentNode, next = pickerEl.nextSibling;
-    const place = () => { if (phone.matches) slot.append(pickerEl); else home.insertBefore(pickerEl, next); };
+    const place = () => { if (phone.matches && !isBare()) slot.append(pickerEl); else home.insertBefore(pickerEl, next); };
     phone.addEventListener('change', place);
+    document.addEventListener('wn:viewmode', place);
     place();
   }
 

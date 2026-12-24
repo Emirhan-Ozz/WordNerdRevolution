@@ -27,6 +27,10 @@
       <button type="button" class="switch" role="switch" aria-checked="false" data-pref="${pref}" aria-labelledby="${id}"></button></div>`;
   }).join('');
 
+  // Çıkış düğmesi hem profil hem ayarlar menüsünde; page.js data-logout formlarını çalıştırır.
+  const logout = () => `<form class="pop-logout" data-logout${member ? '' : ' data-confirm="guest_logout_text" data-confirm-title="guest_logout_title" data-confirm-ok="logout"'}>
+      <button class="pop-link danger">${icon('door')}<span data-i18n="logout">Çıkış yap</span></button></form>`;
+
   const bellMenu = () => `<div class="tool-menu">
       <a class="icon-btn" id="bell" href="notifications.html" title="Bildirimler" data-i18n-title="notifications" aria-label="Bildirimler">${icon('bell', 20)}</a>
       <div class="tool-pop notif-pop">
@@ -45,6 +49,15 @@
         ${pop('profile.html#rewards', 'trophy', 'rewards', 'Ödüller')}${pop('profile.html#stats', 'chart', 'pm_stats', 'İstatistiklerim')}
         ${pop('challenges.html', 'swords', 'challenges', 'Meydan okumalar')}${pop('notebook.html', 'book', 'nav_notebook', 'Kelime defteri')}
         ${pop('follows.html', 'users', 'pm_follows', 'Takipçilerim')}
+        ${logout()}
+      </div>
+    </div>`;
+
+  const guestMenu = () => `<div class="tool-menu guest-menu">
+      <button type="button" class="who guest-who" title="Misafir" data-i18n-title="guest" aria-label="Misafir">${WN.avatarTag(me.avatar, 30)}<span>@${esc(me.username)}</span></button>
+      <div class="tool-pop profile-pop">
+        <div class="pp-head">${WN.avatarTag(me.avatar, 44)}<div><b>@${esc(me.username)}</b><small class="muted" data-i18n="guest">Misafir</small></div></div>
+        ${logout()}
       </div>
     </div>`;
 
@@ -60,8 +73,7 @@
           ${pop('settings.html#password', 'key', 'change_password', 'Şifre değiştir')}${pop('settings.html#recovery', 'life', 'recovery_title', 'Kurtarma kodu')}
           ${pop('settings.html#sessions', 'laptop', 'sessions_title', 'Diğer cihazlar')}
           <a class="pop-more" href="settings.html" data-i18n="settings_all">Tüm ayarlar</a>` : ''}
-        ${me ? `<form class="pop-logout" data-logout${member ? '' : ' data-confirm="guest_logout_text" data-confirm-title="guest_logout_title" data-confirm-ok="logout"'}>
-          <button class="pop-link danger">${icon('door')}<span data-i18n="logout">Çıkış</span></button></form>` : ''}
+        ${me ? logout() : ''}
       </div>
     </div>`;
 
@@ -76,7 +88,7 @@
     <select id="themeSelect" title="Tema" data-i18n-title="theme">${THEMES.map(([v, tr]) => `<option value="${v}" data-i18n="theme_${v.replace('-', '_')}">${tr}</option>`).join('')}</select>
     <button type="button" class="icon-btn view-btn" title="Yalnızca temayı göster" data-i18n-title="view_theme" aria-label="Yalnızca temayı göster">${icon('eye', 20)}${icon('eyeoff', 20)}</button>
     ${me ? `<a class="icon-btn search-link" href="search.html" title="Ara" data-i18n-title="search_users" aria-label="Kullanıcı ara">${icon('search', 20)}</a>` : langBtn}
-    ${member ? bellMenu() + profileMenu() : me ? `<span class="who guest-who" title="Misafir" data-i18n-title="guest">${WN.avatarTag(me.avatar, 30)}<span>@${esc(me.username)}</span></span>
+    ${member ? bellMenu() + profileMenu() : me ? guestMenu() + `
       <a class="btn small primary" href="register.html" data-i18n="register_link">Kayıt ol</a>` : ''}
     ${settingsMenu()}
   </div>

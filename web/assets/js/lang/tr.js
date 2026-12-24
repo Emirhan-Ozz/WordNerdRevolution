@@ -31,7 +31,7 @@
   err_chat_empty: 'Boş mesaj gönderilemez.', err_chat_long: 'Mesaj en fazla 400 karakter olabilir.',
   err_chat_banned: 'Mesajında uygunsuz bir kelime var.', err_chat_slow: 'Biraz yavaş, birkaç saniye bekle.',
   err_chat_solve_first: 'Yorum yazmak için önce bugünkü kelimeyi bitir.',
-  logout: 'Çıkış', theme: 'Tema',
+  logout: 'Çıkış yap', theme: 'Tema',
   theme_classic: 'Klasik', theme_aqua: 'Okyanus', theme_neon: 'Neon', theme_granite: 'Granit', theme_chill: 'Toprak',
 
   login_title: 'Giriş yap', login_btn: 'Giriş yap', login_link: 'Giriş yap',
