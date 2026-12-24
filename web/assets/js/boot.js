@@ -22,6 +22,7 @@ window.WN = {};
   window.WN_SRC = {
     lang: { tr: 'assets/js/lang/tr.js' + version, en: 'assets/js/lang/en.js' + version },
     nerdy: 'assets/img/nerdy/',
+    theme: name => 'assets/img/themes/' + name + '.svg' + version,
     scenery: 'assets/css/scenery.css' + version,
   };
   // Sahnesi olan temalar ve sahnedeki parça sayısı; bu stiller yalnızca gerekince yüklenir.

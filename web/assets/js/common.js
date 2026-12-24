@@ -335,6 +335,7 @@
   const swatch = theme => '<span class="theme-swatch" aria-hidden="true">' +
     (THEME_COLORS[theme] || THEME_COLORS.classic).map(c => `<i style="background:${c}"></i>`).join('') + '</span>';
   WN.themeColors = THEME_COLORS;
+  WN.themeIcon = (theme, size) => `<img class="theme-ico" src="${WN_SRC.theme(theme)}" width="${size}" height="${size}" alt="">`;
 
   const themeSelect = document.getElementById('themeSelect');
   if (themeSelect) {
@@ -356,7 +357,7 @@
 
     const label = opt => WN.t('theme_' + opt.value.replace('-', '_'));
     const draw = () => {
-      btn.innerHTML = swatch(themeSelect.value) + WN.icon('theme-' + themeSelect.value, 18, 'theme-ico') + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.icon('down', 14);
+      btn.innerHTML = swatch(themeSelect.value) + WN.themeIcon(themeSelect.value, 24) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.icon('down', 14);
       btn.title = WN.t('theme');
       btn.setAttribute('aria-label', WN.t('theme') + ': ' + label(themeSelect.selectedOptions[0]));
       menu.replaceChildren(...[...themeSelect.options].map(opt => {
@@ -365,7 +366,7 @@
         item.className = 'theme-item' + (opt.value === themeSelect.value ? ' active' : '');
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(opt.value === themeSelect.value));
-        item.innerHTML = swatch(opt.value) + WN.icon('theme-' + opt.value, 20, 'theme-ico') + `<span>${label(opt)}</span>`;
+        item.innerHTML = swatch(opt.value) + WN.themeIcon(opt.value, 32) + `<span>${label(opt)}</span>`;
         item.addEventListener('click', () => { close(); WN.setTheme(opt.value); btn.focus(); });
         return item;
       }));
