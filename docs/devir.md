@@ -11,10 +11,12 @@
 - Liderlik, arama ve defter sayfa yenilenmeden çalışıyor.
 - Tema seçicisinde her temanın renkli simgesi, adın sağında (`49eb123`).
 - Toprak, Neon, Orman, Altın, Okyanus, Granit, Yakut, Retro Dalga ve Yıldız Tozu için yeni manzaralar: `web/assets/img/scenes/`, `web/assets/css/scenery.css` (`56df448`, `652d471`).
+- Küfür filtresi masum kelimeleri engellemiyor (`text_banned`); oynanmamış ve yalnızca misafire karşı seriler sıralamaya girmiyor; misafir metinleri düzeldi; bağlantı kopunca oyun yeniden deneniyor.
+- Girişte "Beni hatırla", "Sıra sende" bildirimi, rövanş düğmesi ve defterde kelime çalışma.
+- Bütün migration dosyaları (`20261224140000_challenge_turn.sql` dahil) canlı veritabanında ve kayıtlı.
 
 **Sıradaki**
-1. `supabase/migrations/20261224120000_grey_letters.sql` veritabanına uygulandı mı, doğrulanmalı (Emirhan). Uygulanmadıysa sunucu gri harfli kelimeyi hâlâ "harfi kelimede yok" diye reddeder.
-2. Aşağıdaki denenmeyenler canlıda denenmeli.
+1. Aşağıdaki denenmeyenler canlıda denenmeli.
 
 **Karar bekleyenler:** InfinityFree ne zaman kapatılacak; yönetici şifresinin yeni sitede değiştirilmesi.
 
