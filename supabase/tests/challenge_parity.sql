@@ -1,4 +1,6 @@
 -- tests/challenge_parity.php ile aynı uydurma veri; çıktı satır satır aynı olmalı. Sonda geri alınır.
+-- 20261224130100_challenge_board.sql'den sonra 3. ve 4. satırlar (liderlik) PHP'den bilerek farklıdır: turu tamamlanmamış
+-- seriler sayılmaz. 6. satır (sezon) da farklı çıkabilir. Kalan satırlar aynı olmalı.
 begin;
 create function pg_temp.pick(seed text, n integer) returns integer language sql as
   $$ select ('x' || substr(md5(seed), 1, 7))::bit(28)::int % n $$;

@@ -204,5 +204,46 @@ begin
      or (select banned_until from auth.users where id = g) is null then raise exception 'temizlik yanlış'; end if;
   if private.delete_idle_guests() <> 0 then raise exception 'saklanan misafir yeniden işlendi'; end if;
 end $$;
+-- Sıralama ve sezon ödülleri: turu tamamlanmamış ve yalnızca misafire karşı oynanan seriler sayılmaz, serinin sonucu değişmez.
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000d1', 'zz_test_p@users.wordnerd.local', 'x', '{"username":"zz_test_p"}'),
+  ('00000000-0000-4000-8000-0000000000d2', 'zz_test_q@users.wordnerd.local', 'x', '{"username":"zz_test_q"}'),
+  ('00000000-0000-4000-8000-0000000000d3', 'guest0005@users.wordnerd.local', 'x', '{"username":"Guest0005"}');
+do $$
+declare
+  p uuid := '00000000-0000-4000-8000-0000000000d1';
+  q uuid := '00000000-0000-4000-8000-0000000000d2';
+  g uuid := '00000000-0000-4000-8000-0000000000d3';
+  t record; u uuid; cid text; got jsonb;
+begin
+  for t in select * from (values
+    ('hiç oynanmadan çekilme', 'link', array[q], false, null::int),
+    ('yalnızca misafir rakip', 'link', array[g], true, null),
+    ('tur bitince üye çekilir', 'link', array[q], true, 1),
+    ('üye ve misafir rakip', 'group', array[q, g], true, 2)) v(name, kind, rivals, play, won) loop
+    perform pg_temp.login(p);
+    cid := public.challenge_create(t.kind, 'tr', 'bo1') ->> 'id';
+    foreach u in array t.rivals loop
+      perform pg_temp.login(u);
+      perform public.challenge_action(cid, 'join');
+    end loop;
+    if t.play then
+      perform pg_temp.login(p);
+      perform public.challenge_start(cid);
+      perform public.challenge_guess(cid, 1, (select answer from public.challenge_rounds where challenge_id = cid));
+    end if;
+    foreach u in array t.rivals loop
+      perform pg_temp.login(u);
+      perform public.challenge_action(cid, 'forfeit');
+    end loop;
+    if public.challenge_view(cid) ->> 'winner' is distinct from 'zz_test_p' then raise exception '%: seri sonucu değişti', t.name; end if;
+    -- settle_seasons da board_rows'u okur
+    select r.data into got from private.board_rows('challenge', null, private.today(), private.today()) r where r.user_id = p;
+    if (got ->> 'won')::int is distinct from t.won or (got ->> 'played')::int is distinct from t.won then
+      raise exception '%: sıralama yanlış: %', t.name, got; end if;
+  end loop;
+  -- süzgeç yalnızca kendisini içerse de rakip bulunur
+  if not exists (select 1 from private.board_rows('challenge', null, null, null, array[p])) then raise exception 'takip süzgeci yanlış'; end if;
+end $$;
 select 'meydan okuma testi geçti' as sonuc;
 rollback;
