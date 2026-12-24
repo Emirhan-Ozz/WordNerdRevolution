@@ -2,19 +2,23 @@
 
 ## Şu anki durum (24.12.2026)
 
-**Dal:** `tasarim-yenileme` (main'e birleştirilmedi), PR: https://github.com/Emirhan-Ozz/WordNerdRevolution/pull/1. Deniz'in eski PHP reposunda hazırladığı yeni görünüm bu siteye taşındı.
+**Dal:** `main`. Yeni görünüm (PR #1) 24 Aralık 12.14'te birleştirildi ve yayında: https://emirhan-ozz.github.io/WordNerdRevolution/. `asama-0-1` ve `tasarim-yenileme` eski dallar; işe `main`'den başlanır.
 
-**Ne değişti**
-- Bütün sayfaların görünümü yenilendi; 11 tema, renk körü modu, telefon düzeni ve Nerdy korunuyor.
-- Kelimede olmadığı belli olan (gri) harfler artık yazılabiliyor. İsteyen Ayarlar > "Gri harfleri kilitle" ile kendi tarayıcısında kilitler.
-- Her silme ve geri alınamaz işlem neyin silineceğini yazan bir pencereyle soruluyor; kaydedilmemiş formdan ve siteden çıkarken de soruluyor (site çıkış sorusu ayarlardan kapanır).
+**Bitti**
+- Bütün sayfaların yeni görünümü; 11 tema, renk körü modu, telefon düzeni ve Nerdy.
+- Kelimede olmadığı belli olan (gri) harfler yazılabiliyor. İsteyen Ayarlar > "Gri harfleri kilitle" ile kendi tarayıcısında kilitler.
+- Silme ve geri alınamaz işlemler, kaydedilmemiş form ve siteden çıkış onay penceresiyle soruluyor.
 - Liderlik, arama ve defter sayfa yenilenmeden çalışıyor.
+- Tema seçicisinde her temanın renkli simgesi, adın sağında (`49eb123`).
+- Toprak, Neon, Orman, Altın, Okyanus, Granit, Yakut, Retro Dalga ve Yıldız Tozu için yeni manzaralar: `web/assets/img/scenes/`, `web/assets/css/scenery.css` (`56df448`, `652d471`).
 
-**Birleştirmeden önce sırayla**
-1. `supabase/migrations/20261224120000_grey_letters.sql` veritabanına uygulanmalı (Emirhan). Uygulanmazsa site çalışır, ama sunucu gri harfli kelimeyi hâlâ "harfi kelimede yok" diye reddeder.
-2. PR birleştirilince `web/**` değiştiği için site GitHub Pages'te hemen yayına girer.
+**Sıradaki**
+1. `supabase/migrations/20261224120000_grey_letters.sql` veritabanına uygulandı mı, doğrulanmalı (Emirhan). Uygulanmadıysa sunucu gri harfli kelimeyi hâlâ "harfi kelimede yok" diye reddeder.
+2. Aşağıdaki denenmeyenler canlıda denenmeli.
 
-**Denenenler:** `npm test` (44 geçti, 1 atlandı). Bütün sayfalar yerel sahte sunucuyla üye, misafir ve yönetici olarak tarayıcıda gezildi; Türkçe/İngilizce, masaüstü/telefon genişliği.
+**Karar bekleyenler:** InfinityFree ne zaman kapatılacak; yönetici şifresinin yeni sitede değiştirilmesi.
+
+**Denenenler (PR #1 sırasında):** `npm test` (44 geçti, 1 atlandı). Bütün sayfalar yerel sahte sunucuyla üye, misafir ve yönetici olarak tarayıcıda gezildi. Sonraki tema commit'leri için kayıtlı bir test sonucu yok.
 **Denenmeyenler:** canlı Supabase'te girişli kullanım, Realtime (canlı düello ve sohbet), yeni SQL'in veritabanında çalışması, gerçek telefon, `test:auth|challenge|social|define` (canlıda hesap açtıkları için).
 
 **Taşınmayan:** oyun sonu "Nerdy'nin analizi" (gizli cevap listesini tarayıcıya vermeyi gerektirir).
@@ -23,5 +27,10 @@
 - `boot.js` `<head>` içinde çizimden önce çalışır (tema, dil, oturum özeti, girişe yönlendirme), `layout.js` üst menüyü çizer; geri kalan betikler `defer`.
 - Metinler `assets/js/lang/tr.js` ve `en.js`; sayfa yalnızca kendi dilini indirir. Yeni anahtar iki dosyaya da eklenir.
 - Simgeler tek dosyada: `assets/img/icons.svg`, betikte `WN.icon('ad')`.
-- CSS ya da betik değişince HTML dosyalarındaki `?v=2` sayısı artırılır; yoksa tarayıcı eski dosyayı kullanabilir.
+- CSS ya da betik değişince HTML dosyalarındaki `?v=` sayısı artırılır; yoksa tarayıcı eski dosyayı kullanabilir.
 - `innerHTML` ile basılan her parçadan sonra `WN.paint(kutu)` çağrılır (metin, avatar, Nerdy).
+
+## Bilinmesi gerekenler
+- Kurallar, ortam ve şema: `docs/devir-briefi.md` (bölüm 2, 3, 6). Oradaki dal bilgisi ve "yeni oturuma ilk mesaj" eskidir; güncel durum bu dosyadadır.
+- Repoda Deniz de çalışıyor: işe başlamadan `git pull`.
+- `main`'e giden her `web/**` değişikliği siteyi hemen yayınlar.
