@@ -244,7 +244,7 @@ begin
   end loop;
   -- süzgeç yalnızca kendisini içerse de rakip bulunur
   if not exists (select 1 from private.board_rows('challenge', null, null, null, array[p])) then raise exception 'takip süzgeci yanlış'; end if;
-end $;
+end $$;
 -- "sıra sende" bildirimi. Kendi hesaplarını kullanır: n, o ve r üye, g misafir.
 insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000c1', 'zz_test_n@users.wordnerd.local', 'x', '{"username":"zz_test_n"}'),
