@@ -80,6 +80,7 @@
       return ['challenge.html?id=' + encodeURIComponent(n.data.id), params];
     }
     if (n.type === 'season_award') return ['profile.html', { ...params, t: '@t:title_' + n.data.title }];
+    if (n.type === 'whisper') return ['sohbet.html?room=general&msg=' + encodeURIComponent(n.actor || ''), params];
     if (n.type === 'passed') return ['leaderboard.html', { ...params, p: n.data.points }];
     return [WN.profileUrl(n.actor || ''), params];
   }
@@ -97,7 +98,7 @@
   if (bell) {
     const list = document.getElementById('bellList');
     let drawn = null;
-    WN.live('user:' + WN.me.id, async () => {
+    const live = WN.live('user:' + WN.me.id, async () => {
       const d = await WN.rpc('notifications_list', { max_rows: 5 });
       if (!d || !d.ok) return;
       const text = JSON.stringify(d);
@@ -105,6 +106,7 @@
       const first = drawn === null;
       drawn = text;
       bell.classList.toggle('ringing', d.unread > 0);
+      document.querySelector('.cw-launch')?.classList.toggle('has-whisper', d.items.some(n => n.type === 'whisper' && !n.read));
       bell.querySelector('.badge-dot')?.remove();
       if (d.unread) bell.insertAdjacentHTML('beforeend', `<span class="badge-dot">${d.unread > 9 ? '9+' : d.unread}</span>`);
       list.innerHTML = d.items.map(n => {
@@ -114,5 +116,6 @@
       WN.paint(list);
       if (!first) document.dispatchEvent(new Event('wn:notified'));
     }, { down: 60000, up: 300000 });
+    document.addEventListener('wn:bell', live.refresh);
   }
 })();

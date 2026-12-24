@@ -13,6 +13,7 @@ declare
   a uuid := '00000000-0000-4000-8000-0000000000c1';
   b uuid := '00000000-0000-4000-8000-0000000000c2';
   g uuid := '00000000-0000-4000-8000-0000000000c3';
+  c uuid := '00000000-0000-4000-8000-0000000000c4';
   r jsonb; ans text; gid uuid; mid bigint; nid text; first_id bigint; w text;
 begin
   -- oturumsuz
@@ -134,9 +135,57 @@ begin
   perform pg_temp.err(public.note_delete(nid), null);
   if exists (select 1 from public.notebook_entries where id = nid) then raise exception 'silinmedi'; end if;
 
+  -- fısıltı: yalnızca iki taraf görür, misafir yazamaz ve alamaz, okunmamış bildirim tek kalır
+  delete from private.attempts;
+  insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values (c, 'zz_test_c@users.wordnerd.local', 'x', '{"username":"zz_test_c"}');
+  delete from public.notifications;
+  perform pg_temp.login(null);
+  perform pg_temp.err(public.whisper_send('zz_test_a', 'x'), 'err_session');
+  perform pg_temp.login(g);
+  perform pg_temp.err(public.whisper_send('zz_test_a', 'x'), 'err_chat_guest');
+  perform pg_temp.login(a);
+  perform pg_temp.err(public.whisper_send('zz_yok', 'x'), 'err_whisper_user');
+  perform pg_temp.err(public.whisper_send('ZZ_TEST_A', 'x'), 'err_whisper_self');
+  perform pg_temp.err(public.whisper_send('Guest0001', 'x'), 'err_whisper_guest');
+  perform pg_temp.err(public.whisper_send('zz_test_b', '  '), 'err_chat_empty');
+  perform pg_temp.err(public.whisper_send('zz_test_b', 'hadi siktir git'), 'err_chat_banned');
+  if public.whisper_send('@ZZ_test_b', 'gizli selam') ->> 'to' is distinct from 'zz_test_b' then raise exception 'fısıltı gitmedi'; end if;
+  perform pg_temp.err(public.whisper_send('zz_test_b', 'hemen'), 'err_chat_slow');
+  delete from private.attempts;
+  perform public.whisper_send('zz_test_b', 'ikinci');
+  if (select count(*) from public.notifications where user_id = b and type = 'whisper' and actor = a) <> 1 then raise exception 'bildirim çoğaldı'; end if;
+  perform pg_temp.login(c);
+  if public.chat_view('general')::text like '%gizli selam%' or jsonb_array_length(public.chat_view('general') -> 'whisper_ids') <> 0 then raise exception 'fısıltı sızdı'; end if;
+  perform pg_temp.login(b);
+  r := public.chat_view('general');
+  if jsonb_array_length(r -> 'whispers') <> 2 or r -> 'whispers' -> 0 ->> 't' <> 'gizli selam' or (r -> 'whispers' -> 0 ->> 'mine')::boolean
+     or r -> 'messages' @> '[{"t":"gizli selam"}]' then raise exception 'fısıltı görünmüyor: %', r -> 'whispers'; end if;
+  mid := (r -> 'whispers' -> 0 ->> 'id')::bigint;
+  if jsonb_array_length(public.chat_view('general', 0, false, mid) -> 'whispers') <> 1 then raise exception 'after_whisper yanlış'; end if;
+  if (public.notifications_list() ->> 'unread')::int <> 1 then raise exception 'görülmeden okundu sayıldı'; end if;
+  perform public.chat_view('general', 0, false, mid, true);
+  if (public.notifications_list() ->> 'unread')::int <> 0 then raise exception 'bildirim okunmadı'; end if;
+  perform pg_temp.login(c);
+  perform pg_temp.err(public.whisper_delete(mid), 'err_bad_request');
+  perform pg_temp.login(b);
+  perform pg_temp.err(public.whisper_delete(mid), null);
+  if public.chat_view('general') -> 'whisper_ids' @> to_jsonb(mid) then raise exception 'fısıltı silinmedi'; end if;
+  -- bugünkü cevap, bitirmeyene kapalı gider; gönderen bitirmediyse işaret konmaz
+  perform pg_temp.login(null);
+  delete from public.scores where user_id in (a, b) and mode = 'daily';
+  delete from private.attempts;
+  perform pg_temp.login(a);
+  perform public.whisper_send('zz_test_b', 'cevap ' || private.daily_word('tr'));
+  if (select spoiler from public.whispers order by id desc limit 1) then raise exception 'cevap denenebiliyor'; end if;
+  insert into public.scores (user_id, lang, mode, date, won, attempts, hard, answer) values (a, 'tr', 'daily', private.today(), true, 3, false, private.daily_word('tr'));
+  delete from private.attempts;
+  perform public.whisper_send('zz_test_b', 'cevap ' || upper(private.daily_word('tr')));
+  if not (select spoiler from public.whispers order by id desc limit 1) then raise exception 'cevap açık gitti'; end if;
+
   -- yetkiler
   if has_table_privilege('authenticated', 'public.chat_messages', 'select') or has_table_privilege('authenticated', 'public.notifications', 'insert')
-     or has_function_privilege('anon', 'public.chat_view(text, bigint, boolean)', 'execute')
+     or has_function_privilege('anon', 'public.chat_view(text, bigint, boolean, bigint, boolean)', 'execute')
+     or has_table_privilege('authenticated', 'public.whispers', 'select') or has_function_privilege('anon', 'public.whisper_send(text, text, text, boolean)', 'execute')
      or exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname <> 'in_challenge'
                 and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'yetkiler yanlış'; end if;
 end $$;

@@ -1,4 +1,4 @@
-// Günün kelimesi yorumları ve genel sohbet: canlı liste, spoiler, GIF. Bütün kuralları sunucu uygular (chat_post).
+// Günün kelimesi yorumları ve genel sohbet: canlı liste, spoiler, GIF, fısıltı (/msg). Bütün kuralları sunucu uygular (chat_post, whisper_send).
 // WN.chat(root) sohbeti root içinde çalıştırır: sohbet sayfası (sohbet.html) ya da köşedeki pencere.
 (function () {
   const page = document.getElementById('chat');
@@ -22,6 +22,9 @@
         <div class="gif-results" data-el="gifResults"></div>
         <p class="muted small" data-el="gifHelp" data-i18n="chat_gif_help"></p>
       </div>
+      <div class="chat-cmds" data-el="cmds" role="listbox" hidden></div>
+      <p class="chat-whisper-bar" data-el="whisperBar" hidden>${WN.icon('lock', 14)}<span data-el="whisperTo"></span>
+        <button type="button" class="chat-del" data-el="whisperOff" data-i18n-title="cancel" aria-label="Vazgeç" data-i18n-aria="cancel">${WN.icon('close', 13)}</button></p>
       <div class="chat-row">
         <button type="button" class="btn small chat-gif-btn" data-el="gifBtn" aria-expanded="false">GIF</button>
         <textarea data-el="text" rows="1" maxlength="400" data-i18n-placeholder="chat_placeholder"></textarea>
@@ -42,7 +45,9 @@
   const revealed = () => { try { return sessionStorage.getItem(revealKey()) === '1'; } catch (e) { return false; } };
   const roomName = () => (room === 'daily' ? 'daily:' + lang : 'general');
 
-  let last = 0, gif = '', busy = false, conn = null, canPost = true, solved = true, day = null;
+  const cmds = $('cmds');
+  let last = 0, lastWhisper = 0, gif = '', busy = false, conn = null, canPost = true, solved = true, day = null;
+  let replyTo = ''; // /r: son fısıldayan
   let seen = new Set();
 
   function fmtTime(iso) {
@@ -60,19 +65,25 @@
 
   function nearBottom() { return list.scrollHeight - list.scrollTop - list.clientHeight < 80; }
 
+  // m.to doluysa fısıltıdır: kimlikleri ayrı bir sayaçtan gelir.
   function render(m) {
-    if (seen.has(m.id)) return null;
-    seen.add(m.id);
+    const key = (m.to ? 'w' : '') + m.id;
+    if (seen.has(key)) return null;
+    seen.add(key);
     const el = document.createElement('div');
-    el.className = 'chat-msg' + (m.mine ? ' mine' : '');
-    el.dataset.id = m.id;
+    el.className = 'chat-msg' + (m.mine ? ' mine' : '') + (m.to ? ' whisper' : '');
+    el.dataset.id = key;
+    const partner = m.mine ? m.to : m.u;
+    const canWhisper = canPost && partner && !/^guest/i.test(partner);
     const href = /^guest/i.test(m.u) ? '#' : WN.profileUrl(m.u);
     el.innerHTML =
       `<a class="chat-av" href="${href}">${WN.avatarTag(m.avatar, 34)}</a>` +
       `<div class="chat-bubble">` +
         `<div class="chat-meta"><a href="${href}">@${esc(m.u)}</a><time>${fmtTime(m.at)}</time>` +
-          (m.del ? `<button type="button" class="chat-del" title="${esc(WN.t('chat_delete'))}" aria-label="${esc(WN.t('chat_delete'))}">${WN.icon('close', 13)}</button>` : '') +
+          (canWhisper ? `<button type="button" class="chat-del chat-reply" title="${esc(WN.t(m.to ? 'chat_reply' : 'chat_whisper'))}" aria-label="${esc(WN.t(m.to ? 'chat_reply' : 'chat_whisper'))}">${WN.icon(m.to ? 'chat' : 'lock', 13)}</button>` : '') +
+          (m.del ? `<button type="button" class="chat-del" data-del title="${esc(WN.t('chat_delete'))}" aria-label="${esc(WN.t('chat_delete'))}">${WN.icon('close', 13)}</button>` : '') +
         `</div>` +
+        (m.to ? `<p class="chat-whisper-tag">${WN.icon('lock', 12)}${WN.text(m.mine ? 'chat_whisper_sent' : 'chat_whisper_got', { u: '@' + m.to })}</p>` : '') +
         `<div class="chat-body${m.sp ? ' spoiler' : ''}" ${m.sp ? 'tabindex="0" role="button"' : ''}>` +
           (m.sp ? `<span class="spoiler-tag">${esc(WN.t('chat_spoiler_click'))}</span>` : '') +
           (m.t ? `<p>${linkify(m.t)}</p>` : '') +
@@ -85,8 +96,10 @@
       body.addEventListener('click', open);
       body.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     }
-    const del = el.querySelector('.chat-del');
-    if (del) del.addEventListener('click', () => remove(m.id, el));
+    const del = el.querySelector('[data-del]');
+    if (del) del.addEventListener('click', () => remove(m, el));
+    el.querySelector('.chat-reply')?.addEventListener('click', () => whisperTo(partner));
+    if (m.to && !m.mine) replyTo = m.u;
     const keep = stick; // GIF yüklenince liste en altta kalsın
     const img = el.querySelector('img.chat-gif');
     if (img) img.addEventListener('load', () => { if (keep) list.scrollTop = list.scrollHeight; }, { once: true });
@@ -100,7 +113,7 @@
     msgs.forEach(m => {
       const el = render(m);
       if (el) list.appendChild(el);
-      last = Math.max(last, m.id);
+      if (m.to) lastWhisper = Math.max(lastWhisper, m.id); else last = Math.max(last, m.id);
     });
     list.querySelector('.chat-empty')?.remove();
     WN.renderAvatars(list);
@@ -124,18 +137,22 @@
     [text, sendBtn, gifBtn, spoilerBox].forEach(x => { x.disabled = off; });
   }
 
-  function clear() { last = 0; seen = new Set(); list.innerHTML = ''; }
+  function clear() { last = lastWhisper = 0; seen = new Set(); list.innerHTML = ''; }
 
   async function poll() {
     const asked = roomName();
-    const data = await WN.rpc('chat_view', { room: asked, after_id: last, reveal: revealed() });
+    const data = await WN.rpc('chat_view', { room: asked, after_id: last, reveal: revealed(), after_whisper: lastWhisper, seen: !document.hidden });
     if (!data || !data.ok || asked !== roomName()) return;
     if (day && data.date && day !== data.date) { day = data.date; clear(); return poll(); } // gün değişti
     day = data.date;
     canPost = data.can_post;
     solved = data.solved;
-    add(data.messages);
-    data.deleted.forEach(id => { seen.add(id); list.querySelector(`.chat-msg[data-id="${id}"]`)?.remove(); });
+    add(data.messages.concat(data.whispers).sort((a, b) => new Date(a.at) - new Date(b.at)));
+    data.deleted.forEach(id => { seen.add(String(id)); list.querySelector(`.chat-msg[data-id="${id}"]`)?.remove(); });
+    const kept = new Set(data.whisper_ids.map(id => 'w' + id));
+    list.querySelectorAll('.whisper').forEach(el => { if (!kept.has(el.dataset.id)) el.remove(); });
+    // Sunucu fısıltı bildirimlerini okundu saydı; zil de öyle göstersin.
+    if (data.whispers.some(m => !m.mine) && document.querySelector('#bell .badge-dot')) document.dispatchEvent(new Event('wn:bell'));
     if (!list.children.length && !data.gated) list.innerHTML = `<p class="chat-empty muted">${esc(WN.t(room === 'daily' ? 'chat_empty_daily' : 'chat_empty'))}</p>`;
     applyGate();
     setNote();
@@ -150,36 +167,101 @@
     toast.t = setTimeout(() => { note.classList.remove('err'); setNote(); }, 3500);
   }
 
-  async function remove(id, el) {
+  async function remove(m, el) {
     const said = (el.querySelector('.chat-body p') || {}).textContent || 'GIF';
     if (!await WN.confirm({ title: WN.t('chat_delete_confirm'), text: '“' + (said.length > 90 ? said.slice(0, 90) + '…' : said) + '”', ok: WN.t('delete'), danger: true })) return;
-    const data = await WN.rpc('chat_delete', { message_id: id }).catch(() => null);
+    const data = await (m.to ? WN.rpc('whisper_delete', { whisper_id: m.id }) : WN.rpc('chat_delete', { message_id: m.id })).catch(() => null);
     if (data && data.ok) { el.remove(); conn?.refresh(); } else toast(WN.t(data ? data.error : 'err_network'));
   }
+
+  // ---- komutlar: /msg kullanıcı mesaj (kısası /w), /r mesaj ----
+  const WHISPER = /^\/(?:msg|w)\s+@?([A-Za-z0-9_]{3,20})(?:\s+([\s\S]*))?$/i;
+  // Eğik çizgiyle başlayan metin hiçbir zaman odaya gitmez: yanlış yazılan /mgs özel mesajı herkese gösterirdi.
+  const isCommand = t => /^\/\p{L}/u.test(t);
+  function command(t) {
+    const w = t.match(WHISPER), r = t.match(/^\/r(?:\s+([\s\S]*))?$/i);
+    if (w) return { to: w[1], message: w[2] || '' };
+    if (r && replyTo) return { to: replyTo, message: r[1] || '' };
+    return { error: r ? 'chat_no_reply' : 'chat_cmd_unknown' };
+  }
+
+  function whisperTo(name) {
+    const old = text.value.match(WHISPER);
+    const rest = old ? old[2] || '' : isCommand(text.value) ? '' : text.value;
+    text.value = '/msg ' + name + ' ' + rest;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+    typed();
+  }
+
+  let found = [], active = 0, findTimer = null, asked = '';
+  const pickCmd = i => { const f = found[i]; if (f.name) whisperTo(f.name); else { text.value = f.cmd + ' '; text.focus(); typed(); } };
+  function showCmds(items) {
+    found = items;
+    active = 0;
+    cmds.hidden = !items.length;
+    cmds.innerHTML = items.map((f, i) => `<button type="button" role="option" class="suggest-item${i ? '' : ' active'}" aria-selected="${!i}">${f.name
+      ? `${WN.avatarTag(f.avatar, 24)}<span>@${esc(f.name)}</span>` : `<b>${f.cmd}</b><span class="muted small">${esc(WN.t(f.help))}</span>`}</button>`).join('');
+    WN.renderAvatars(cmds);
+  }
+  cmds.addEventListener('mousedown', e => {
+    const b = e.target.closest('button');
+    if (b) { e.preventDefault(); pickCmd([...cmds.children].indexOf(b)); }
+  });
+
+  // Yazarken: komut listesi, kişi önerisi ve "yalnızca … görecek" satırı.
+  function typed() {
+    autosize();
+    const t = text.value, to = isCommand(t) ? command(t).to : '', name = t.match(/^\/(?:msg|w)\s+@?([A-Za-z0-9_]*)$/i);
+    const sure = to && !name;
+    form.classList.toggle('whispering', !!sure);
+    $('whisperBar').hidden = !sure;
+    if (sure) $('whisperTo').textContent = WN.t('chat_whisper_note', { u: '@' + to });
+    clearTimeout(findTimer);
+    asked = name ? name[1] : '';
+    if (asked) {
+      findTimer = setTimeout(async () => {
+        const q = asked, d = await WN.rpc('search_users', { q, max_rows: 6 }).catch(() => null);
+        if (d && d.ok && q === asked) showCmds(d.items.filter(u => !u.me && !/^guest/i.test(u.username)).slice(0, 5).map(u => ({ name: u.username, avatar: u.avatar })));
+      }, 150);
+    } else {
+      showCmds(/^\/\p{L}*$/u.test(t) ? [{ cmd: '/msg', help: 'chat_cmd_msg' }, ...(replyTo ? [{ cmd: '/r', help: 'chat_cmd_r' }] : [])].filter(c => c.cmd.startsWith(t.toLowerCase())) : []);
+    }
+  }
+  $('whisperOff').addEventListener('click', () => {
+    const w = command(text.value);
+    text.value = w.message || '';
+    text.focus();
+    typed();
+  });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
     const t = text.value.trim();
     if (!t && !gif) return;
+    const whisper = isCommand(t) ? command(t) : null;
+    if (whisper && whisper.error) return toast(WN.t(whisper.error));
+    if (whisper && !whisper.message.trim() && !gif) return toast(WN.t('chat_cmd_empty', { u: '@' + whisper.to }));
     const sentTo = roomName();
     busy = true;
     sendBtn.disabled = true;
     try {
-      const data = await WN.rpc('chat_post', { room: sentTo, message: t, gif, spoiler: spoilerBox.checked });
+      const data = whisper ? await WN.rpc('whisper_send', { to_name: whisper.to, message: whisper.message, gif, spoiler: spoilerBox.checked })
+        : await WN.rpc('chat_post', { room: sentTo, message: t, gif, spoiler: spoilerBox.checked });
       if (!data) return;
       if (data.ok) {
-        text.value = '';
+        text.value = whisper ? '/msg ' + data.to + ' ' : ''; // konuşma sürerken sıradaki mesaj da özel kalsın
         spoilerBox.checked = false;
         setGif('');
         gifPanel.hidden = true;
         gifBtn.setAttribute('aria-expanded', 'false');
-        autosize();
+        typed();
         stick = true;
         // Arada başkasının mesajı gelmiş olabilir; sıra bozulmasın diye liste sunucudan okunur.
         if (sentTo === roomName()) conn?.refresh();
       } else {
-        toast(WN.t(data.error));
+        toast(WN.t(data.error, whisper ? { u: '@' + whisper.to } : undefined));
       }
     } catch (err) {
       toast(WN.t('err_network'));
@@ -191,10 +273,21 @@
   });
 
   text.addEventListener('keydown', e => {
+    if (!cmds.hidden) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        active = (active + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length;
+        [...cmds.children].forEach((b, i) => { b.classList.toggle('active', i === active); b.setAttribute('aria-selected', String(i === active)); });
+        return;
+      }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); pickCmd(active); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showCmds([]); return; }
+    }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
   function autosize() { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 140) + 'px'; }
-  text.addEventListener('input', autosize);
+  text.addEventListener('input', typed);
+  text.addEventListener('blur', () => setTimeout(() => showCmds([]), 120));
 
   $('reveal').addEventListener('click', () => {
     try { sessionStorage.setItem(revealKey(), '1'); } catch (e) {}
@@ -266,13 +359,16 @@
     $('gifHelp').hidden = true;
   }
 
+  document.addEventListener('wn:notified', () => conn?.refresh()); // fısıltı bildirimi geldi
   document.addEventListener('wn:langchange', () => {
+    typed();
     if (giphy) gifInput.placeholder = WN.t('chat_gif_search');
     list.querySelectorAll('.spoiler-tag').forEach(s => { s.textContent = WN.t('chat_spoiler_click'); });
     setNote();
   });
 
   return {
+    whisperTo,
     start() { if (!conn) connect(); },
     stop() { conn?.stop(); conn = null; },
     setRoom(r, l) {
@@ -297,7 +393,9 @@
         <a href="sohbet.html?room=general" class="${room === 'general' ? 'active' : ''}" data-i18n="chat_general"></a></nav></div>
       ${room === 'daily' ? `<div class="chat-sub"><p class="muted small" data-i18n="chat_daily_hint"></p><div class="seg chat-lang" role="group">${seg('tr')}${seg('en')}</div></div>` : ''}${UI}`;
     WN.paint(page);
-    WN.chat(page).start();
+    const chat = WN.chat(page);
+    chat.start();
+    if (/^[A-Za-z0-9_]{3,20}$/.test(query.get('msg') || '')) chat.whisperTo(query.get('msg')); // fısıltı bildiriminden gelindi
     return;
   }
 
