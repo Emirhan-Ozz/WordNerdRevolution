@@ -202,6 +202,8 @@
   theme_ekim29: "Republic Day",
   theme_nisan23: "Children's Day",
   theme_xmas: "X-mas",
+  view_theme: "Show only the theme",
+  view_back: "Bring the screen back (Esc)",
   theme_classic_dark: "Classic Dark",
   nav_about: "About",
   

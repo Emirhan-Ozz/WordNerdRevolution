@@ -202,6 +202,8 @@
   theme_ekim29: "29 Ekim",
   theme_nisan23: "23 Nisan",
   theme_xmas: "X-mas",
+  view_theme: "Yalnızca temayı göster",
+  view_back: "Ekranı geri getir (Esc)",
   theme_classic_dark: "Klasik Koyu",
   nav_about: "Hakkında",
   

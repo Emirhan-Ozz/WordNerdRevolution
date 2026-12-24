@@ -340,6 +340,35 @@
   WN.themeColors = THEME_COLORS;
   WN.themeIcon = (theme, size) => `<img class="theme-ico" src="${WN_SRC.theme(theme)}" width="${size}" height="${size}" alt="">`;
 
+  // The eye button hides everything on the page but the scenery. It lasts until it is pressed again (or Esc), never across pages.
+  const viewBtn = document.querySelector('.view-btn');
+  if (viewBtn) {
+    let bare = false;
+    const show = on => {
+      bare = on;
+      const key = on ? 'view_back' : 'view_theme';
+      root.style.setProperty('--sb', window.innerWidth - root.clientWidth + 'px'); // the button must not move when the scrollbar goes
+      root.classList.toggle('only-theme', on);
+      viewBtn.dataset.i18nTitle = key;
+      viewBtn.title = WN.t(key);
+      viewBtn.setAttribute('aria-label', WN.t(key));
+      if (calm.matches) return;
+      document.querySelectorAll('body > :not(.theme-fx, .topbar, .view-btn, dialog, script), .topbar > :not(.tools), .tools > :not(.view-btn)').forEach(el => {
+        el.animate([{ offset: on ? 1 : 0, opacity: 0 }, { offset: 0, visibility: 'visible' }, { offset: 1, visibility: 'visible' }].sort((a, b) => a.offset - b.offset), { duration: 260, easing: 'ease-out' });
+      });
+    };
+    viewBtn.addEventListener('click', e => {
+      show(!bare);
+      if (!bare && e.detail) viewBtn.blur(); // after a mouse click Enter means "guess" again
+    });
+    // Nothing typed while the page is hidden may reach the game behind it.
+    window.addEventListener('keydown', e => {
+      if (!bare || document.querySelector('dialog[open]')) return;
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') show(false);
+    }, true);
+  }
+
   const themeSelect = document.getElementById('themeSelect');
   if (themeSelect) {
     themeSelect.value = root.dataset.theme || 'classic';

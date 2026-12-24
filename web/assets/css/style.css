@@ -315,6 +315,19 @@ a.who:hover .avatar { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%
 .lang-btn { gap: 7px; }
 .lang-btn svg { border-radius: 3px; }
 
+/* Yalnızca tema: göz düğmesi sayfadaki her şeyi gizler, kendisi aynı yerde kalır. Açılan pencereler yine görünür. */
+.view-btn { flex: none; }
+.view-btn .ico + .ico, .only-theme .view-btn .ico:first-child { display: none; }
+.only-theme .view-btn .ico + .ico { display: block; }
+html.only-theme { overflow: hidden; }
+html.only-theme body > :not(.theme-fx) { visibility: hidden; }
+html.only-theme :is(.view-btn, dialog[open]) { visibility: visible; }
+html.only-theme .topbar { margin-right: var(--sb, 0); }
+html.only-theme .theme-fx { --bar: 0px; }
+.only-theme .view-btn, body > .view-btn { background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: 0 2px 10px rgba(var(--shade), .3), inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent); }
+.only-theme .view-btn:not(:hover, :focus-visible) { opacity: .7; }
+body > .view-btn { position: fixed; right: 14px; top: 10px; z-index: 40; }
+
 .theme-picker { position: relative; }
 .theme-swatch { display: inline-flex; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
 .theme-swatch i { width: 9px; height: 18px; }
@@ -1170,7 +1183,11 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
     .timed-streak { font-size: .8rem; padding: 4px 10px; }
 }
 @keyframes sheet-in { from { transform: translateY(60%); opacity: 0; } }
-@media (max-width: 420px) { .nav a.active span { display: none; } }
+@media (max-width: 420px) {
+    .nav a.active span { display: none; }
+    .nav a { padding: 4px 8px; }
+}
+@media (max-width: 345px) { .topbar:has(.nav) .brand { display: none; } }
 @media (max-width: 360px) {
     .topbar { padding: 0 6px; }
     .nav a { padding: 4px 7px; }

@@ -73,6 +73,7 @@
     <input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-aria="search_users" data-suggest="users"></form>` : ''}
   <div class="tools">
     <select id="themeSelect" title="Tema" data-i18n-title="theme">${THEMES.map(([v, tr]) => `<option value="${v}" data-i18n="theme_${v.replace('-', '_')}">${tr}</option>`).join('')}</select>
+    <button type="button" class="icon-btn view-btn" title="Yalnızca temayı göster" data-i18n-title="view_theme" aria-label="Yalnızca temayı göster">${icon('eye', 20)}${icon('eyeoff', 20)}</button>
     ${me ? `<a class="icon-btn search-link" href="search.html" title="Ara" data-i18n-title="search_users" aria-label="Kullanıcı ara">${icon('search', 20)}</a>` : langBtn}
     ${member ? bellMenu() + profileMenu() : me ? `<span class="who guest-who" title="Misafir" data-i18n-title="guest">${WN.avatarTag(me.avatar, 30)}<span>@${esc(me.username)}</span></span>
       <a class="btn small primary" href="register.html" data-i18n="register_link">Kayıt ol</a>` : ''}
