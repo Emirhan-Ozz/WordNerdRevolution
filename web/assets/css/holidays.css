@@ -1,0 +1,107 @@
+/* Özel gün temalarının manzaraları. scenery.css'in ortak kurallarının üstüne gelir; yalnızca bu temalarda yüklenir (boot.js, WN.scene). */
+
+/* Üstteki süs zinciri oyun düğmelerinin arkasından geçer; düğme zeminleri dolgun olsun */
+:is([data-theme="xmas"], [data-theme="ekim29"], [data-theme="nisan23"]) .game-controls :is(.seg, .chip-btn):not(:has(:checked)) { background: color-mix(in srgb, var(--surface) 93%, var(--text)); }
+:is([data-theme="xmas"], [data-theme="ekim29"], [data-theme="nisan23"]) .game-controls .chip-btn:not(:has(:checked)):hover { background: color-mix(in srgb, var(--surface) 84%, var(--text)); }
+
+/* X-mas: kutup ışığı altında karlı köy, uçan kızak, kardan adam ve süslü ağaç */
+[data-theme="xmas"] body::before { background: linear-gradient(#061226, #0c2444 30%, #17456a 56%, #3d7d9b 76%, #a9d6e2 92%); }
+[data-theme="xmas"] body::after { background: url("../img/scenes/stars.svg") 50% 0 / 620px 420px; -webkit-mask-image: linear-gradient(#000, transparent 58%); mask-image: linear-gradient(#000, transparent 58%); animation: stars-glow 4s ease-in-out infinite alternate; }
+[data-theme="xmas"] .theme-fx i:nth-child(1) { left: -16vw; right: -16vw; top: 5vh; height: 48vh; background: url("../img/scenes/xmas-aurora.svg") 50% 50% / 100% 100% no-repeat; animation: aurora 17s ease-in-out infinite alternate; }
+@keyframes aurora { from { transform: translateX(-3vw) scaleY(.92); opacity: .65; } to { transform: translateX(3vw) scaleY(1.1) skewX(-5deg); opacity: 1; } }
+[data-theme="xmas"] .theme-fx i:nth-child(2) { left: 15vw; top: 8vh; width: clamp(180px, 40vh, 400px); aspect-ratio: 1; background-image: url("../img/scenes/xmas-moon.svg"); }
+[data-theme="xmas"] .theme-fx i:nth-child(3) { left: 0; top: 13vh; width: clamp(300px, 27vw, 460px); aspect-ratio: 760 / 180; z-index: 1; background-image: url("../img/scenes/xmas-sleigh.svg"); animation: sleigh 30s linear infinite; }
+@keyframes sleigh {
+    0% { transform: translate(-480px, 26vh) rotate(-9deg); } 12% { transform: translate(16vw, 13vh) rotate(-8deg); } 25% { transform: translate(38vw, 3vh) rotate(-3deg); }
+    38% { transform: translate(62vw, 4vh) rotate(4deg); } 52%, 100% { transform: translate(calc(100vw + 40px), 14vh) rotate(9deg); }
+}
+[data-theme="xmas"] .theme-fx i:nth-child(4) { left: 0; right: 0; bottom: 20vh; height: clamp(110px, 27vh, 280px); background: url("../img/scenes/xmas-far.svg") repeat-x 40% 100% / auto 100%; }
+[data-theme="xmas"] .theme-fx i:nth-child(5) { left: 0; right: 0; bottom: 0; height: calc(3vh + clamp(170px, 34vh, 350px)); background: url("../img/scenes/xmas-mid.svg") repeat-x 24% 0 / auto calc(100% - 3vh), linear-gradient(#7fb0cc, #7fb0cc) 0 100% / 100% calc(3vh + 2px) no-repeat; }
+[data-theme="xmas"] .theme-fx i:nth-child(6) { left: 0; right: 0; bottom: 0; height: clamp(74px, 13vh, 130px); background: url("../img/scenes/xmas-near.svg") repeat-x 50% 100% / auto 100%; }
+[data-theme="xmas"] .theme-fx i:nth-child(7) { left: 0; bottom: 0; height: clamp(230px, 60vh, 600px); aspect-ratio: 420 / 560; z-index: 1; background: url("../img/scenes/xmas-left.svg") 0 100% / contain no-repeat; }
+[data-theme="xmas"] .theme-fx i:nth-child(8), [data-theme="xmas"] .theme-fx i:nth-child(9) { right: 0; bottom: 0; height: clamp(270px, 76vh, 760px); aspect-ratio: 470 / 660; z-index: 1; background: url("../img/scenes/xmas-right.svg") 100% 100% / contain no-repeat; }
+[data-theme="xmas"] .theme-fx i:nth-child(9) { background-image: url("../img/scenes/xmas-lights.svg"); animation: twinkle 2.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .3; } to { opacity: 1; } }
+[data-theme="xmas"] .theme-fx i:nth-child(n+10):nth-child(-n+12) { left: 0; right: 0; top: var(--bar); height: 74px; z-index: 1; background: url("../img/scenes/xmas-bulbs.svg") repeat-x 50% 0 / 480px 74px; }
+[data-theme="xmas"] .theme-fx i:nth-child(11) { background-image: url("../img/scenes/xmas-bulbs-a.svg"); animation: bulbs 2.4s ease-in-out infinite alternate; }
+[data-theme="xmas"] .theme-fx i:nth-child(12) { background-image: url("../img/scenes/xmas-bulbs-b.svg"); animation: bulbs 2.4s ease-in-out -2.4s infinite alternate; }
+@keyframes bulbs { 0%, 25% { opacity: .1; } 75%, 100% { opacity: 1; } }
+[data-theme="xmas"] .theme-fx i:nth-child(13), [data-theme="xmas"] .theme-fx i:nth-child(14) { left: -420px; right: 0; top: -420px; bottom: 0; background: url("../img/scenes/xmas-snow1.svg") 0 0 / 420px 420px; animation: snowfall 24s linear infinite; }
+[data-theme="xmas"] .theme-fx i:nth-child(14) { z-index: 2; background-image: url("../img/scenes/xmas-snow2.svg"); animation-duration: 15s; opacity: .85; }
+@keyframes snowfall { 0% { transform: translate(0, 0); } 25% { transform: translate(130px, 105px); } 50% { transform: translate(170px, 210px); } 75% { transform: translate(300px, 315px); } 100% { transform: translate(420px, 420px); } }
+
+/* 29 Ekim: Ankara'nın üstünde havai fişekler, ışıklı Anıtkabir, fener alayı ve dalgalanan bayraklar */
+[data-theme="ekim29"] body::before { background: linear-gradient(#1d0510, #4a0a1c 32%, #8c1726 58%, #d2452f 76%, #ff9a52 90%); }
+[data-theme="ekim29"] body::after { background: url("../img/scenes/stars.svg") 50% 0 / 620px 420px; -webkit-mask-image: linear-gradient(#000, transparent 48%); mask-image: linear-gradient(#000, transparent 48%); animation: stars-glow 4s ease-in-out infinite alternate; }
+[data-theme="ekim29"] .theme-fx i:nth-child(-n+5) { aspect-ratio: 1; background-image: url("../img/scenes/ekim29-fw-red.svg"); animation: firework 5.5s ease-out infinite backwards; }
+[data-theme="ekim29"] .theme-fx i:nth-child(1) { left: 17vw; top: 9vh; width: clamp(190px, 40vh, 420px); }
+[data-theme="ekim29"] .theme-fx i:nth-child(2) { right: 17vw; top: 12vh; width: clamp(170px, 34vh, 360px); background-image: url("../img/scenes/ekim29-fw-gold.svg"); animation-delay: -1.7s; }
+[data-theme="ekim29"] .theme-fx i:nth-child(3) { left: 42vw; top: 6vh; width: clamp(140px, 28vh, 300px); background-image: url("../img/scenes/ekim29-fw-white.svg"); animation-delay: -3.4s; }
+[data-theme="ekim29"] .theme-fx i:nth-child(4) { left: 29vw; top: 30vh; width: clamp(110px, 22vh, 240px); background-image: url("../img/scenes/ekim29-fw-gold.svg"); animation-delay: -4.4s; }
+[data-theme="ekim29"] .theme-fx i:nth-child(5) { right: 29vw; top: 32vh; width: clamp(110px, 20vh, 220px); animation-delay: -.8s; }
+@keyframes firework {
+    0% { transform: scale(.02); opacity: 0; } 4% { opacity: 1; } 24% { transform: scale(.94); opacity: 1; }
+    52% { transform: scale(1.04) translateY(2%); opacity: .75; } 72%, 100% { transform: scale(1.08) translateY(7%); opacity: 0; }
+}
+[data-theme="ekim29"] .theme-fx i:nth-child(6) { left: 0; right: 0; bottom: 13vh; height: clamp(120px, 28vh, 290px); background: url("../img/scenes/ekim29-city.svg") repeat-x 50% 100% / auto 100%; }
+[data-theme="ekim29"] .theme-fx i:nth-child(6)::after { content: ""; position: absolute; left: 0; right: 0; top: 99%; height: 14vh; background: #33060f; }
+[data-theme="ekim29"] .theme-fx i:nth-child(7) { left: 50%; bottom: 9vh; height: clamp(150px, 42vh, 430px); aspect-ratio: 900 / 330; transform: translateX(-50%); background-image: url("../img/scenes/ekim29-anitkabir.svg"); }
+[data-theme="ekim29"] .theme-fx i:nth-child(8) { left: 0; right: 0; bottom: 0; height: clamp(90px, 18vh, 180px); background: url("../img/scenes/ekim29-crowd.svg") repeat-x 50% 100% / auto 100%; animation: crowd 3.2s ease-in-out infinite alternate; }
+@keyframes crowd { from { transform: translateY(0); } to { transform: translateY(5px); } }
+[data-theme="ekim29"] .theme-fx i:nth-child(9), [data-theme="ekim29"] .theme-fx i:nth-child(10) { left: 1.5vw; bottom: 0; height: clamp(300px, 74vh, 740px); aspect-ratio: 380 / 720; z-index: 1; background-image: url("../img/scenes/ekim29-flag.svg"); }
+[data-theme="ekim29"] .theme-fx i:nth-child(10) { left: auto; right: 1.5vw; }
+[data-theme="ekim29"] .theme-fx i:nth-child(11) { left: 0; right: 0; top: var(--bar); height: 80px; z-index: 1; background: url("../img/scenes/ekim29-bunting.svg") repeat-x 50% 0 / 480px 80px; }
+[data-theme="ekim29"] .theme-fx i:nth-child(12), [data-theme="ekim29"] .theme-fx i:nth-child(13) { left: -420px; right: 0; top: -420px; bottom: 0; z-index: 1; opacity: .55; background: url("../img/scenes/ekim29-confetti.svg") 0 0 / 420px 420px; animation: snowfall 21s linear infinite; }
+[data-theme="ekim29"] .theme-fx i:nth-child(13) { background-size: 280px 280px; animation: confetti-back 26s linear infinite; opacity: .35; }
+@keyframes confetti-back { from { transform: translate(280px, 0); } to { transform: translate(0, 280px); } }
+
+/* 23 Nisan: gökkuşağı altında el ele çocuklar, uçurtmalar ve balonlar. Tek açık renkli manzara. */
+[data-theme="nisan23"] body::before { background: linear-gradient(#5cc0f5, #9bdcff 38%, #d6f2ff 66%, #fff6dc 84%); }
+[data-theme="nisan23"] body::after { display: none; }
+[data-theme="nisan23"] .footer, [data-theme="nisan23"] .game-sub { text-shadow: 0 0 3px #fff, 0 0 7px rgba(255, 255, 255, .95), 0 0 12px rgba(255, 255, 255, .8); }
+[data-theme="nisan23"] .theme-fx i:nth-child(1), [data-theme="nisan23"] .theme-fx i:nth-child(2) { left: 1vw; top: 7vh; width: clamp(170px, 38vh, 380px); aspect-ratio: 1; z-index: 1; background-image: url("../img/scenes/nisan23-rays.svg"); animation: sun-spin 60s linear infinite; }
+[data-theme="nisan23"] .theme-fx i:nth-child(2) { background-image: url("../img/scenes/nisan23-sun.svg"); animation: sun-nod 5s ease-in-out infinite alternate; }
+@keyframes sun-spin { to { transform: rotate(360deg); } }
+@keyframes sun-nod { from { transform: rotate(-6deg); } to { transform: rotate(6deg) scale(1.03); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(3) { left: 50%; bottom: 16vh; width: min(94vw, 138vh); aspect-ratio: 1000 / 510; transform: translateX(-50%); background-image: url("../img/scenes/nisan23-rainbow.svg"); }
+[data-theme="nisan23"] .theme-fx i:nth-child(4), [data-theme="nisan23"] .theme-fx i:nth-child(5) { left: 0; width: calc(100vw + 1600px); top: 9vh; height: 260px; background: url("../img/scenes/nisan23-clouds.svg") repeat-x 0 0 / 1600px 260px; animation: clouds-go 130s linear infinite; }
+[data-theme="nisan23"] .theme-fx i:nth-child(5) { width: calc(100vw + 960px); top: 36vh; height: 156px; background-size: 960px 156px; opacity: .75; animation: clouds-go2 110s linear infinite; }
+@keyframes clouds-go { to { transform: translateX(-1600px); } }
+@keyframes clouds-go2 { to { transform: translateX(-960px); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(6), [data-theme="nisan23"] .theme-fx i:nth-child(7) { right: 6vw; top: 14vh; height: clamp(150px, 36vh, 360px); aspect-ratio: 220 / 284; background-image: url("../img/scenes/nisan23-balloon1.svg"); animation: drift-air 11s ease-in-out infinite alternate; }
+[data-theme="nisan23"] .theme-fx i:nth-child(7) { right: 24vw; top: 34vh; height: clamp(100px, 22vh, 220px); background-image: url("../img/scenes/nisan23-balloon2.svg"); animation-duration: 14s; animation-delay: -6s; }
+@keyframes drift-air { from { transform: translate(-1.2vw, 1.6vh) rotate(-2deg); } to { transform: translate(1.2vw, -2.4vh) rotate(2deg); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(8) { left: 0; right: 0; top: 0; bottom: -900px; z-index: -1; background: url("../img/scenes/nisan23-party.svg") 50% 0 / 700px 900px; opacity: .8; animation: rise-tile 48s linear infinite; }
+@keyframes rise-tile { to { transform: translateY(-900px); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(9), [data-theme="nisan23"] .theme-fx i:nth-child(10) { left: 25vw; top: 20vh; height: clamp(120px, 25vh, 250px); aspect-ratio: 140 / 260; transform-origin: 50% 100%; background-image: url("../img/scenes/nisan23-kite.svg"); animation: kite 6s ease-in-out infinite alternate; }
+[data-theme="nisan23"] .theme-fx i:nth-child(10) { left: 8vw; top: 45vh; height: clamp(90px, 18vh, 180px); background-image: url("../img/scenes/nisan23-kite2.svg"); animation-duration: 4.8s; animation-delay: -3s; }
+@keyframes kite { from { transform: translate(-8px, 6px) rotate(8deg); } to { transform: translate(14px, -18px) rotate(24deg); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(11) { left: 0; right: 0; bottom: 8vh; height: clamp(150px, 34vh, 350px); background: url("../img/scenes/nisan23-hills.svg") repeat-x 30% 100% / auto 100%; }
+[data-theme="nisan23"] .theme-fx i:nth-child(12) { left: 0; right: 0; bottom: 2vh; height: clamp(120px, 25vh, 260px); background: url("../img/scenes/nisan23-kids.svg") repeat-x 50% 100% / auto 100%; animation: kids 1.8s ease-in-out infinite alternate; }
+[data-theme="nisan23"] .theme-fx i:nth-child(12)::after { content: ""; position: absolute; left: 0; right: 0; top: 99%; height: 6vh; background: #4ea84c; }
+@keyframes kids { from { transform: translate(-5px, 3px); } to { transform: translate(5px, -3px); } }
+[data-theme="nisan23"] .theme-fx i:nth-child(13) { left: 0; right: 0; bottom: 0; height: clamp(44px, 8vh, 84px); z-index: 1; background: url("../img/scenes/nisan23-grass.svg") repeat-x 50% 100% / auto 100%; }
+[data-theme="nisan23"] .theme-fx i:nth-child(14) { left: 0; right: 0; top: var(--bar); height: 80px; z-index: 1; background: url("../img/scenes/nisan23-bunting.svg") repeat-x 50% 0 / 480px 80px; }
+
+@media (max-width: 760px) {
+    [data-theme="xmas"] .theme-fx i:nth-child(2) { left: -6vw; width: 30vh; }
+    [data-theme="xmas"] .theme-fx i:nth-child(7) { left: -9vw; height: 32vh; }
+    [data-theme="xmas"] .theme-fx i:nth-child(8), [data-theme="xmas"] .theme-fx i:nth-child(9) { right: -9vw; height: 40vh; }
+    [data-theme="xmas"] .theme-fx i:nth-child(n+10):nth-child(-n+12) { height: 50px; background-size: 324px 50px; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(1) { left: -12vw; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(2) { right: -10vw; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(7) { height: 20vh; bottom: 12vh; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(9), [data-theme="ekim29"] .theme-fx i:nth-child(10) { left: -3vw; height: min(31vh, 92vw); }
+    [data-theme="ekim29"] .theme-fx i:nth-child(10) { left: auto; right: -1vw; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(11), [data-theme="nisan23"] .theme-fx i:nth-child(14) { height: 50px; background-size: 300px 50px; }
+    [data-theme="nisan23"] .theme-fx i:nth-child(1), [data-theme="nisan23"] .theme-fx i:nth-child(2) { left: -12vw; width: 26vh; }
+    [data-theme="nisan23"] .theme-fx i:nth-child(3) { width: 130vw; bottom: 24vh; }
+    [data-theme="nisan23"] .theme-fx i:nth-child(6) { right: -4vw; height: 22vh; }
+    [data-theme="nisan23"] .theme-fx i:nth-child(7) { right: 30vw; height: 14vh; }
+    [data-theme="nisan23"] .theme-fx i:nth-child(12) { height: 16vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-theme="xmas"] .theme-fx i:nth-child(3) { left: 30vw; }
+    [data-theme="ekim29"] .theme-fx i:nth-child(9), [data-theme="ekim29"] .theme-fx i:nth-child(10) { background-image: url("../img/scenes/ekim29-flag-still.svg"); }
+    [data-theme="nisan23"] .theme-fx i:nth-child(11) { background-image: url("../img/scenes/nisan23-hills-still.svg"); }
+}
