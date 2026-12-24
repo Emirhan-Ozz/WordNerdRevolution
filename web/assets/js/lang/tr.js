@@ -30,6 +30,7 @@
   theme_classic: 'Klasik', theme_aqua: 'Okyanus', theme_neon: 'Neon', theme_granite: 'Granit', theme_chill: 'Toprak',
 
   login_title: 'Giriş yap', login_btn: 'Giriş yap', login_link: 'Giriş yap',
+  remember_me: 'Beni hatırla', remember_hint: 'İşaretlemezsen 30 dakika işlem yapmayınca çıkış yapılır.',
   register_title: 'Kayıt ol', register_btn: 'Kayıt ol', register_link: 'Kayıt ol',
   username: 'Kullanıcı adı', password: 'Şifre', password_again: 'Şifre (tekrar)',
   username_hint: '3-20 karakter: İngilizce harf, rakam, alt çizgi (_). Boşluk ve Türkçe karakter (ç, ğ, ı, ö, ş, ü) kullanılamaz.',

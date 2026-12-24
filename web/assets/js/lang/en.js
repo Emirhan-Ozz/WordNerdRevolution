@@ -30,6 +30,7 @@
   theme_classic: 'Classic', theme_aqua: 'Aqua', theme_neon: 'Neon', theme_granite: 'Granite', theme_chill: 'Chill',
 
   login_title: 'Log in', login_btn: 'Log in', login_link: 'Log in',
+  remember_me: 'Remember me', remember_hint: 'If unchecked, you are logged out after 30 minutes of inactivity.',
   register_title: 'Sign up', register_btn: 'Sign up', register_link: 'Sign up',
   username: 'Username', password: 'Password', password_again: 'Password (again)',
   username_hint: '3-20 characters: English letters, digits, underscore (_). No spaces or Turkish characters (ç, ğ, ı, ö, ş, ü).',

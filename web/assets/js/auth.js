@@ -10,8 +10,16 @@
   WN.next = () => (/^[a-z_]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(param('next')) ? param('next') : 'index.html');
   WN.landing = () => (WN.next().startsWith('admin.html') && (!WN.me || WN.me.role !== 'admin') ? 'index.html' : WN.next());
 
+  // Anahtar ağ yüzünden yenilenemediyse oturum boş döner ama tarayıcıda durur: bu bir çıkış değildir.
+  // Sunucu anahtarı reddettiyse Supabase kaydı kendisi siler ve offline boş kalır.
+  const getSession = async () => {
+    const { data: { session }, error } = await sb.auth.getSession();
+    return { session, offline: !session && error && WN.store.get('wn_auth') ? error : null };
+  };
+
   const loadMe = WN.loadMe = async () => {
-    const { data: { session } } = await sb.auth.getSession();
+    const { session, offline } = await getSession();
+    if (offline) return WN.store.get('wn_me');
     if (!session) { WN.store.set('wn_me', null); return null; }
     const { data, error } = await sb.from('profiles').select('id,username,role,is_demo,avatar').eq('id', session.user.id).maybeSingle();
     if (error) return WN.store.get('wn_me'); // ağ hatası: oturumu düşürme
@@ -29,8 +37,8 @@
     return true;
   })();
 
-  // Başarılıysa null, değilse i18n anahtarı döner.
-  WN.signIn = async (username, password) => {
+  // Başarılıysa null, değilse i18n anahtarı döner. remember verilmezse (şifre değişince yeniden giriş) önceki seçim kalır.
+  WN.signIn = async (username, password, remember = WN.store.get('wn_keep')) => {
     WN.busy = true;
     await WN.ready;
     const { data, error } = await sb.auth.signInWithPassword({ email: WN.emailFor(username), password });
@@ -40,6 +48,7 @@
       return error.code === 'invalid_credentials' || error.code === 'validation_failed' ? 'err_login' : 'err_network';
     }
     WN.store.set('wn_seen', Date.now());
+    WN.store.set('wn_keep', remember === true ? true : null);
     WN.me = await loadMe();
     WN.role = data.user.app_metadata.role;
     return null;
@@ -52,6 +61,7 @@
     await sb.auth.signOut({ scope: 'local' });
     WN.me = null;
     WN.store.set('wn_me', null);
+    WN.store.set('wn_keep', null);
   };
 
   // Edge Function çağrısı: { error: 'i18n_anahtarı' } ya da sonuç döner.
@@ -63,6 +73,8 @@
 
   // Veritabanı fonksiyonu çağrısı. Oturum düştüyse null döner ve girişe yönlendirir; ağ hatasında exception fırlatır.
   WN.rpc = async (fn, args) => {
+    const { offline } = await getSession();
+    if (offline) throw offline; // anahtarsız istek "oturum yok" cevabı alır ve kullanıcıyı boşuna çıkarırdı
     const { data, error, status } = await sb.rpc(fn, args);
     if (status === 401 || error?.code === '42501' || data?.error === 'err_session') {
       WN.flash({ key: 'err_session', type: 'error' });
