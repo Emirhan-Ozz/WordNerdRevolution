@@ -204,12 +204,12 @@ begin
      or (select banned_until from auth.users where id = g) is null then raise exception 'temizlik yanlış'; end if;
   if private.delete_idle_guests() <> 0 then raise exception 'saklanan misafir yeniden işlendi'; end if;
 end $$;
--- "sıra sende" bildirimi. Kendi hesaplarını kullanır: n, o ve p üye, g misafir.
+-- "sıra sende" bildirimi. Kendi hesaplarını kullanır: n, o ve r üye, g misafir.
 insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000c1', 'zz_test_n@users.wordnerd.local', 'x', '{"username":"zz_test_n"}'),
   ('00000000-0000-4000-8000-0000000000c2', 'zz_test_o@users.wordnerd.local', 'x', '{"username":"zz_test_o"}'),
-  ('00000000-0000-4000-8000-0000000000c3', 'zz_test_p@users.wordnerd.local', 'x', '{"username":"zz_test_p"}'),
-  ('00000000-0000-4000-8000-0000000000c4', 'guest0005@users.wordnerd.local', 'x', '{"username":"Guest0005"}');
+  ('00000000-0000-4000-8000-0000000000c3', 'zz_test_r@users.wordnerd.local', 'x', '{"username":"zz_test_r"}'),
+  ('00000000-0000-4000-8000-0000000000c4', 'guest0006@users.wordnerd.local', 'x', '{"username":"Guest0006"}');
 -- Oyuncunun sıradaki turunu tek denemede bitirir; finish false ise yalnızca bir yanlış tahmin yapar.
 create function pg_temp.play(cid text, who uuid, finish boolean default true) returns void language plpgsql as $$
 declare r integer; w text;
@@ -266,7 +266,7 @@ begin
 
   -- 3 kişilik: başlamayan iki rakibe gider, çekilene ve misafire gitmez; seri bitince "bitti" gider
   perform pg_temp.login(n);
-  cid := public.challenge_create('group', 'tr', 'bo3', false, '{zz_test_o,zz_test_p}') ->> 'id';
+  cid := public.challenge_create('group', 'tr', 'bo3', false, '{zz_test_o,zz_test_r}') ->> 'id';
   perform pg_temp.login(o);
   perform public.challenge_action(cid, 'join');
   perform pg_temp.login(p);
