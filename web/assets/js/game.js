@@ -99,7 +99,7 @@
   }
   function mood(hop) {
     if (!state) return;
-    const m = state.status === 'won' ? 'cheer' : state.status === 'lost' ? 'sad' : play.count ? 'think' : 'idle';
+    const m = state.status === 'won' ? (state.rows.length <= 3 ? 'dance' : 'cheer') : state.status === 'lost' ? 'sad' : play.count ? 'think' : 'idle';
     nerdys.forEach(el => {
       if (hop) WN.nerdy(el, 'hop', m);
       else if (el.dataset.anim !== 'hop') WN.nerdy(el, m);
@@ -213,6 +213,7 @@
       placeNerdys();
       const green = last.marks.filter(m => m === 'correct').length, yellow = last.marks.filter(m => m === 'present').length;
       mood(green > 0);
+      if (state.rows.length === state.max - 1) nerdys.forEach(el => WN.nerdyReact(el, 'panic', 2600));
       say(state.rows.length === state.max - 1 ? 'say_last' : green + yellow >= 4 ? 'say_close' : green + yellow ? 'say_some' : 'say_none');
       return;
     }
@@ -590,7 +591,7 @@
     const av = $('resultAvatar');
     av.dataset.avatar = JSON.stringify(WN.me.avatar || {});
     av.dataset.mood = won ? 'happy' : 'sad';
-    WN.nerdy($('resultNerdy'), won ? 'cheer' : 'sad');
+    WN.nerdy($('resultNerdy'), won ? (state.rows.length <= 3 ? 'dance' : 'cheer') : 'sad');
     WN.renderAvatars(dialog);
     $('shareText').textContent = shareText();
     $('newGameBtn').hidden = state.mode !== 'unlimited';

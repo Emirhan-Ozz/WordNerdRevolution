@@ -116,6 +116,7 @@
       row.classList.remove('shake');
       void row.offsetWidth;
       row.classList.add('shake');
+      document.dispatchEvent(new Event('wn:refused'));
     }
 
     /** Refused input: shake the row, say why. */

@@ -18,6 +18,7 @@
     ['sound', 'sound', 'pref_sound', 'Ses ve titreşim', 'pref_sound_hint', 'Tuşlarda ve kareler dönerken kısa sesler; telefonda hafif titreşim.'],
     ['colorblind', 'contrast', 'cb_short', 'Renk körü modu', 'colorblind_mode', 'Turuncu ve mavi renkler, karelerde işaret (● doğru yer, ○ yanlış yer).'],
     ['holidayThemes', 'calendar', 'pref_holiday', 'Özel gün temalarını aç', 'pref_holiday_hint', '29 Ekim, 23 Nisan ve X-mas (24-31 Aralık) temaları yılın her günü seçilebilir. Kapalıyken yalnızca kendi günlerinde çıkar.'],
+    ['nerdy', 'spark', 'pref_nerdy', 'Nerdy gezinsin', 'pref_nerdy_hint', 'Nerdy kartların arkasından bakar, sayfanın altında yürür ve ara sıra ipucu verir.'],
     ['askExit', 'door', 'pref_exit', 'Çıkarken sor', 'pref_exit_hint', 'Sekmeyi ya da pencereyi kapatırken onay ister.'],
   ];
   WN.prefRows = hints => PREFS.map(([pref, ico, key, tr, hintKey, hint]) => {
@@ -67,7 +68,7 @@
   document.currentScript.insertAdjacentHTML('beforebegin', `<a class="skip" href="#main" data-i18n="skip">İçeriğe geç</a>
 <div class="theme-fx" aria-hidden="true"></div>
 <header class="topbar">
-  <a class="brand" href="index.html" aria-label="WordNerd">${WN.nerdyTag('still', 'brand-nerdy')}<span class="brand-text">Word<span>Nerd</span></span></a>
+  <a class="brand" href="index.html" aria-label="WordNerd">${WN.nerdyTag('idle', 'brand-nerdy')}<span class="brand-text">Word<span>Nerd</span></span></a>
   ${me ? `<nav class="nav" aria-label="Menü" data-i18n-aria="nav_label">${nav('index.html', 'nav_play', 'Oyna', 'play')}${nav('challenges.html', 'nav_challenges', 'Meydan oku', 'swords')}${nav('leaderboard.html', 'nav_leaderboard', 'Liderlik', 'trophy')}</nav>
   <form class="search-box" action="search.html" role="search">${icon('search', 16)}
     <input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-aria="search_users" data-suggest="users"></form>` : ''}

@@ -21,8 +21,10 @@
     <link rel="manifest" href="manifest.webmanifest">
     <script defer src="assets/js/i18n.js?v=10"></script>
     <script defer src="assets/js/avatar.js?v=10"></script>
+    <script defer src="assets/js/nerdy.js?v=10"></script>
     <script defer src="assets/js/common.js?v=10"></script>
     <script defer src="assets/js/page.js?v=10"></script>
+    <script defer src="assets/js/nerdylife.js?v=10"></script>
     <script defer src="assets/js/themefx.js?v=10"></script>
     <script defer src="assets/js/config.js?v=10"></script>
     <script defer src="assets/js/vendor/supabase.js?v=10"></script>
@@ -50,7 +52,7 @@
         </div>
     </div>
     <div class="ab-hero-art">
-        <span class="nerdy ab-nerdy" data-anim="wave" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <span class="nerdy ab-nerdy" data-anim="wave" aria-hidden="true"></span>
         <div class="demo-board" aria-hidden="true">
             <div class="demo-row"><span class="tile absent" style="--n: 0">C</span><span class="tile present" style="--n: 1">R</span><span class="tile absent" style="--n: 2">A</span><span class="tile present" style="--n: 3">N</span><span class="tile present" style="--n: 4">E</span></div>
             <div class="demo-row"><span class="tile absent" style="--n: 7">T</span><span class="tile present" style="--n: 8">R</span><span class="tile present" style="--n: 9">E</span><span class="tile present" style="--n: 10">N</span><span class="tile present" style="--n: 11">D</span></div>
@@ -106,10 +108,11 @@
 </section>
 
 <section class="card ab-nerdy-card">
-    <span class="nerdy ab-nerdy-small" data-anim="flick" aria-hidden="true"><em class="nerdy-tile"></em></span>
+    <span class="nerdy ab-nerdy-small" data-anim="juggle" aria-hidden="true"></span>
     <div>
         <h2 data-i18n="ab_nerdy_title">Maskotumuz Nerdy</h2>
-        <p data-i18n="ab_nerdy_text">Harf karesi gövdeli, gözlüklü Nerdy Blender'da modellendi ve canlandırıldı. Sen yazarken düşünür, doğru harfte zıplar, kazanınca sevinir; rengi de seçtiğin temaya bürünür.</p>
+        <p data-i18n="ab_nerdy_text">Harf karesi gövdeli, gözlüklü Nerdy her temada başka kıyafet giyer. Gözleriyle imleci izler, sen yazarken düşünür, kazanınca dans eder. Üstüne tıkla, bakalım ne yapacak!</p>
+        <div class="ab-dress" id="abDress" hidden></div>
     </div>
 </section>
 
@@ -121,7 +124,7 @@
             <li><b>PostgreSQL</b> <span data-i18n="ab_tech_sql">veriler ve oyun kuralları</span></li>
             <li><b>JavaScript</b> <span data-i18n="ab_tech_js">arayüz; canlı tahtalar, sohbet ve animasyonlar</span></li>
             <li><b>CSS</b> <span data-i18n="ab_tech_css">14 tema ve hareketli sahneler</span></li>
-            <li><b>Blender</b> <span data-i18n="ab_tech_blender">Nerdy'nin modeli ve animasyonları</span></li>
+            <li><b>SVG</b> <span data-i18n="ab_tech_svg">Nerdy, avatarlar, profil kapakları ve tema sahneleri</span></li>
         </ul>
     </div>
     <div class="card ab-dev">

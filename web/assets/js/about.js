@@ -15,7 +15,20 @@
       list.appendChild(b);
     });
   }
+  // Nerdy'nin gardırobu: her tema kendi kıyafetiyle.
+  function dress() {
+    const box = document.getElementById('abDress');
+    box.hidden = false;
+    box.innerHTML = [...select.options].map(opt => `<button type="button" class="ab-suit" data-theme="${opt.value}" title="${opt.textContent.trim()}" aria-label="${opt.textContent.trim()}">${WN.nerdyTag('idle')}</button>`).join('');
+    box.querySelectorAll('.ab-suit').forEach(b => {
+      const el = b.firstElementChild;
+      b.addEventListener('pointerenter', () => WN.nerdyReact(el, ['wave', 'cheer', 'dance', 'love'][Math.floor(Math.random() * 4)], 1800));
+      if (WN.themeOpen(b.dataset.theme)) b.addEventListener('click', () => WN.setTheme(b.dataset.theme)); else b.disabled = true;
+    });
+    WN.paint(box);
+  }
   draw();
+  dress();
   document.addEventListener('wn:langchange', draw);
   document.addEventListener('wn:themechange', draw);
   document.addEventListener('wn:themelist', draw);

@@ -1,4 +1,4 @@
-// Her sayfada: tercihler, bildirim balonu, onay penceresi, kaydedilmemiş form uyarısı, Nerdy, tema ve dil seçimi, menüler.
+// Her sayfada: tercihler, bildirim balonu, onay penceresi, kaydedilmemiş form uyarısı, tema ve dil seçimi, menüler.
 (function () {
   const root = document.documentElement;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -6,7 +6,7 @@
   /* ---------- Preferences ---------- */
 
   // lockGrey: letters known to be absent cannot be typed. Off by default: guessing them again is allowed.
-  const PREFS = { lockGrey: false, sound: false, askExit: true, holidayThemes: false };
+  const PREFS = { lockGrey: false, sound: false, askExit: true, holidayThemes: false, nerdy: true };
   WN.prefs = Object.assign({}, PREFS, WN.store.get('wn_prefs', {}));
   WN.setPref = function (name, on) {
     WN.prefs[name] = on;
@@ -163,138 +163,6 @@
     e.returnValue = '';
   });
 
-  /* ---------- Nerdy: sprite strips rendered in Blender (design/nerdy), tinted once and drawn frame by frame ---------- */
-
-  const NERDY = { // frames, columns, seconds
-    idle: [48, 48, 2], wave: [36, 36, 1.5], think: [48, 48, 2], hop: [18, 18, .75], cheer: [36, 36, 1.5], sad: [48, 48, 2], flick: [72, 36, 3], still: [1, 1, 1],
-  };
-  const NERDY_FILES = { flick: ['lean-grid', 'lean-mask'] };
-  const sheets = {};
-  const loadImage = src => new Promise((done, fail) => { const im = new Image(); im.onload = () => done(im); im.onerror = fail; im.src = src; });
-
-  function nerdySheet(anim) {
-    const [a, b] = NERDY_FILES[anim] || [anim, anim + '-mask'];
-    sheets[anim] ??= Promise.all([loadImage(WN_SRC.nerdy + a + '.webp'), loadImage(WN_SRC.nerdy + b + '.webp')]).then(([strip, mask]) => {
-      const c = document.createElement('canvas');
-      c.width = mask.width;
-      c.height = mask.height;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(mask, 0, 0);
-      const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
-      for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 3] * d[i] / 255; d[i] = d[i + 1] = d[i + 2] = 255; } // brightness becomes opacity
-      g.putImageData(px, 0, 0);
-      return { strip, mask: c, tint: null, tone: '' };
-    });
-    return sheets[anim];
-  }
-
-  /** The mask of a sheet filled with the two body colours of the theme. */
-  function nerdyTint(sheet) {
-    const css = getComputedStyle(root);
-    const a = css.getPropertyValue('--nerdy-a').trim() || '#5fae58', b = css.getPropertyValue('--nerdy-b').trim() || a;
-    if (sheet.tone === a + b) return sheet.tint;
-    const c = sheet.tint || document.createElement('canvas');
-    c.width = sheet.mask.width;
-    c.height = sheet.mask.height;
-    const g = c.getContext('2d');
-    g.drawImage(sheet.mask, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    const fill = g.createLinearGradient(0, 0, 0, c.height);
-    fill.addColorStop(.1, b);
-    fill.addColorStop(.9, a);
-    g.fillStyle = fill;
-    g.fillRect(0, 0, c.width, c.height);
-    sheet.tint = c;
-    sheet.tone = a + b;
-    return c;
-  }
-
-  const actors = new Map();
-  function nerdyDraw(el, me, frame) {
-    const [frames, cols] = NERDY[me.anim], rows = frames / cols;
-    const { strip, mask } = me.sheet;
-    const w = strip.width / cols, h = strip.height / rows, mw = mask.width / frames;
-    const g = me.canvas.getContext('2d'), W = me.canvas.width, H = me.canvas.height;
-    g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, W, H);
-    g.drawImage(strip, (frame % cols) * w, Math.floor(frame / cols) * h, w, h, 0, 0, W, H);
-    g.globalCompositeOperation = 'multiply';
-    g.drawImage(nerdyTint(me.sheet), frame * mw, 0, mw, mask.height, 0, 0, W, H);
-    // multiply leaves colour outside the figure untouched only where the figure is opaque
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(strip, (frame % cols) * w, Math.floor(frame / cols) * h, w, h, 0, 0, W, H);
-  }
-
-  let ticking = false;
-  function nerdyTick(now) {
-    ticking = false;
-    actors.forEach((me, el) => {
-      if (!el.isConnected) { actors.delete(el); return; }
-      if (!me.sheet || !me.seen) return;
-      const [frames, , sec] = NERDY[me.anim];
-      const pos = (now - me.start) / 1000 / sec;
-      if (me.anim === 'hop' && pos >= 1) { WN.nerdy(el, me.then || 'idle'); return; }
-      const frame = calm.matches ? 0 : Math.floor(pos * frames) % frames;
-      if (frame !== me.frame) { me.frame = frame; nerdyDraw(el, me, Math.max(0, frame)); }
-      if (!calm.matches && frames > 1) ticking = true;
-    });
-    if (ticking) requestAnimationFrame(nerdyTick);
-  }
-  function nerdyWake() { if (!ticking) { ticking = true; requestAnimationFrame(nerdyTick); } }
-
-  const nerdyView = new IntersectionObserver(list => {
-    list.forEach(({ target: el, isIntersecting }) => {
-      const me = actors.get(el);
-      if (!me) return;
-      me.seen = isIntersecting;
-      if (isIntersecting && !me.sheet) nerdyShow(el, me, me.anim);
-    });
-    nerdyWake();
-  });
-
-  function nerdyShow(el, me, anim) {
-    me.want = anim;
-    return nerdySheet(anim).then(sheet => {
-      if (me.want !== anim) return;
-      const size = Math.min(320, Math.round(el.clientWidth * Math.min(2, window.devicePixelRatio || 1))) || 120;
-      if (me.canvas.width !== size) { me.canvas.width = size; me.canvas.height = Math.round(size * 154 / 160); }
-      Object.assign(me, { sheet, anim, frame: -1, start: performance.now() });
-      el.dataset.anim = anim;
-      el.classList.add('ready');
-      nerdyWake();
-    }).catch(() => { });
-  }
-
-  /** Plays an animation. "hop" plays once and goes on with `then`. Hidden Nerdys (phones) load nothing. */
-  WN.nerdy = function (el, anim, then) {
-    if (!el || !NERDY[anim]) return;
-    let me = actors.get(el);
-    if (!me) {
-      me = { canvas: document.createElement('canvas'), anim, seen: false, want: anim };
-      el.prepend(me.canvas);
-      actors.set(el, me);
-      nerdyView.observe(el);
-      return;
-    }
-    me.then = then;
-    if (!me.seen && !me.sheet) { me.anim = anim; return; }
-    if (me.want === anim && anim !== 'hop') return;
-    nerdyShow(el, me, anim);
-  };
-  WN.nerdyPreload = list => list.forEach(a => nerdySheet(a).catch(() => { }));
-  document.addEventListener('wn:themechange', () => { actors.forEach(me => { me.frame = -1; }); nerdyWake(); });
-
-  // The logo Nerdy stands still and flicks its letter tile only while the pointer is on it.
-  const nerdyLetters = { tr: 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ', en: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' };
-  function nerdyTile(em) {
-    const abc = [...(nerdyLetters[root.lang] || nerdyLetters.tr)];
-    em.textContent = abc[Math.floor(Math.random() * abc.length)];
-    em.dataset.tone = Math.random() < .6 ? 'correct' : 'present';
-  }
-  document.addEventListener('animationiteration', e => {
-    if (e.target.classList && e.target.classList.contains('nerdy-tile')) nerdyTile(e.target);
-  });
-
   /* ---------- Notices ---------- */
   document.addEventListener('click', async e => {
     const copy = e.target.closest('[data-copy]');
@@ -307,8 +175,8 @@
   const brand = document.querySelector('.brand');
   if (brand && window.matchMedia('(hover: hover)').matches) {
     const mark = brand.querySelector('.nerdy');
-    brand.addEventListener('pointerenter', () => WN.nerdy(mark, 'flick'));
-    brand.addEventListener('pointerleave', () => WN.nerdy(mark, 'still'));
+    brand.addEventListener('pointerenter', () => WN.nerdy(mark, 'juggle'));
+    brand.addEventListener('pointerleave', () => WN.nerdy(mark, 'idle'));
   }
 
   /* ---------- Themes ---------- */
@@ -526,8 +394,7 @@
   WN.paint = function (box) {
     if (box !== document) WN.applyI18n(box);
     if (WN.renderAvatars) WN.renderAvatars(box);
-    box.querySelectorAll('.nerdy').forEach(el => { if (!actors.has(el)) WN.nerdy(el, el.dataset.anim); });
-    box.querySelectorAll('.nerdy-tile:empty').forEach(nerdyTile);
+    box.querySelectorAll('.nerdy').forEach(el => { if (!WN.nerdyKnown(el)) WN.nerdy(el, el.dataset.anim); });
     box.querySelectorAll('input[type="password"]').forEach(el => { if (!el.closest('.pw-wrap')) passwordField(el); });
     box.querySelectorAll('input[data-username]').forEach(usernameField);
     if (window.matchMedia('(hover: hover)').matches) {

@@ -21,8 +21,10 @@
     <link rel="manifest" href="manifest.webmanifest">
     <script defer src="assets/js/i18n.js?v=10"></script>
     <script defer src="assets/js/avatar.js?v=10"></script>
+    <script defer src="assets/js/nerdy.js?v=10"></script>
     <script defer src="assets/js/common.js?v=10"></script>
     <script defer src="assets/js/page.js?v=10"></script>
+    <script defer src="assets/js/nerdylife.js?v=10"></script>
     <script defer src="assets/js/themefx.js?v=10"></script>
     <script defer src="assets/js/config.js?v=10"></script>
     <script defer src="assets/js/vendor/supabase.js?v=10"></script>
@@ -70,8 +72,8 @@
 <div class="game-area">
     <div class="board-wrap">
         <section id="board" class="board" aria-label="Oyun tahtası" data-i18n-aria="board_label"></section>
-        <span class="nerdy game-nerdy left" id="gameNerdy" data-anim="idle" aria-hidden="true"><em class="nerdy-tile"></em></span>
-        <span class="nerdy game-nerdy right" id="gameNerdyR" data-anim="idle" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <span class="nerdy game-nerdy left" id="gameNerdy" data-anim="idle" aria-hidden="true"></span>
+        <span class="nerdy game-nerdy right" id="gameNerdyR" data-anim="idle" aria-hidden="true"></span>
     </div>
     <section id="rivals" class="live-boards rivals" hidden></section>
 </div>
@@ -118,7 +120,7 @@
             <h2 id="resultTitle" tabindex="-1"></h2>
             <div id="resultAnswer" class="demo-row answer" role="img"></div>
         </div>
-        <span class="nerdy result-nerdy" id="resultNerdy" data-anim="cheer" aria-hidden="true"><em class="nerdy-tile"></em></span>
+        <span class="nerdy result-nerdy" id="resultNerdy" data-anim="cheer" aria-hidden="true"></span>
     </div>
 
     <div class="result-cols">

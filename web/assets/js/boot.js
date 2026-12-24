@@ -21,7 +21,6 @@ window.WN = {};
 
   window.WN_SRC = {
     lang: { tr: 'assets/js/lang/tr.js' + version, en: 'assets/js/lang/en.js' + version },
-    nerdy: 'assets/img/nerdy/',
     theme: name => 'assets/img/themes/' + name + '.svg' + version,
     scenery: 'assets/css/scenery.css' + version,
     holidays: 'assets/css/holidays.css' + version,
@@ -133,7 +132,7 @@ window.WN = {};
   // <span data-i18n>: metni sayfanın dilinde basar, dil değişince yenilenir.
   WN.text = (key, params) => `<span data-i18n="${esc(key)}"${params ? ` data-i18n-params="${esc(JSON.stringify(params))}"` : ''}>${WN.t ? esc(WN.t(key, params)) : ''}</span>`;
   WN.avatarTag = (avatar, size, mood) => `<span class="avatar" style="width:${size}px;height:${size}px" data-avatar="${esc(JSON.stringify(avatar || {}))}"${mood ? ` data-mood="${mood}"` : ''}></span>`;
-  WN.nerdyTag = (anim = 'idle', cls = '', id = '') => `<span class="nerdy ${cls}"${id ? ` id="${id}"` : ''} data-anim="${anim}" aria-hidden="true"><em class="nerdy-tile"></em></span>`;
+  WN.nerdyTag = (anim = 'idle', cls = '', id = '') => `<span class="nerdy ${cls}"${id ? ` id="${id}"` : ''} data-anim="${anim}" aria-hidden="true"></span>`;
   // '2026-12-24' ya da zaman damgası -> 24.12.2026
   WN.day = value => (value.includes('T') ? new Date(value).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : value.split('-').reverse().join('.'));
   WN.profileUrl = name => 'profile.html?u=' + encodeURIComponent(name);
