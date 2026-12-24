@@ -192,10 +192,10 @@
     busy = false;
     if (!data) return;
     if (!data.ok) {
-      // the server already has this word, so its answer was lost on the way
-      if (data.error === 'err_repeat_word') { start(false, null, true); return; }
+      // the server already has this word or the end of this game, so an answer was lost on the way
+      if (data.error === 'err_repeat_word' || (data.error === 'err_finished' && !challengeId)) { start(false, null, true); return; }
       play.refuse(data.error, data.params);
-      if (unsure || ['err_new_day', 'err_no_game', 'err_finished'].includes(data.error)) start(false, null, unsure);
+      if (unsure || ['err_new_day', 'err_no_game', 'err_finished'].includes(data.error)) start(false, null, true);
       return;
     }
     state = data.state;
