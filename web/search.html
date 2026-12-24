@@ -41,10 +41,11 @@
     <div class="card-head">
         <h2 data-i18n="search_users">Kullanıcı ara</h2>
         <form class="filters" id="searchForm">
-            <input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-aria="search_users" data-autofocus data-suggest="users">
+            <input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-aria="search_users" data-autofocus data-suggest="users" data-recent="page">
             <button class="btn small primary" data-i18n="search">Ara</button>
         </form>
     </div>
+    <div class="past-searches" id="pastSearches" hidden></div>
     <div id="people" class="wait"></div>
 </section>
 </main>

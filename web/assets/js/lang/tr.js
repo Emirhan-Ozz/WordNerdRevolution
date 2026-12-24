@@ -26,6 +26,7 @@
   chat_whisper_note: 'Fısıltı: bunu yalnızca {u} görecek', chat_cmd_msg: 'kullanıcı mesaj: yalnızca o kişi görür', chat_cmd_r: 'mesaj: sana son fısıldayana yanıt',
   chat_cmd_unknown: 'Böyle bir komut yok, mesaj gönderilmedi. Fısıltı için: /msg kullanıcı mesaj', chat_cmd_empty: '{u} adından sonra mesajını yaz.', chat_no_reply: 'Sana henüz kimse fısıldamadı.',
   err_whisper_user: '{u} diye biri yok.', err_whisper_self: 'Kendine fısıldayamazsın.', err_whisper_guest: 'Misafirlere fısıldanamaz.', notif_whisper: '{u} sana fısıldadı.',
+  recent_searches: 'Son aramalar', recent_clear: 'Temizle', recent_remove: 'Listeden kaldır',
   err_chat_guest: 'Misafirler mesaj yazamaz.', err_chat_gif: 'Bu GIF linki kabul edilmiyor. Giphy ya da Tenor linki kullan.',
   err_chat_empty: 'Boş mesaj gönderilemez.', err_chat_long: 'Mesaj en fazla 400 karakter olabilir.',
   err_chat_banned: 'Mesajında uygunsuz bir kelime var.', err_chat_slow: 'Biraz yavaş, birkaç saniye bekle.',

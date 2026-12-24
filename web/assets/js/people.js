@@ -5,6 +5,9 @@
   const query = new URLSearchParams(location.search);
   const root = document.getElementById('people');
   const form = document.getElementById('searchForm');
+  const past = document.getElementById('pastSearches');
+  // Sonuçtan profiline gidilen kişi de son aramalara yazılır.
+  if (form) root.addEventListener('click', e => { const a = e.target.closest('a.player'); if (a) WN.searches.add(new URL(a.href).searchParams.get('u'), true); });
   const rows = (items, small) => `<ul class="user-list">${items.map(u => `<li><a class="player" href="${WN.profileUrl(u.username)}">${WN.avatarTag(u.avatar, 40)}
     <div><div>@${esc(u.username)}</div>${small(u)}</div></a>${WN.followButton(u)}</li>`).join('')}</ul>`;
 
@@ -16,6 +19,7 @@
   async function search() {
     const q = form.elements.q.value.trim();
     if (!q) return WN.emptyNote('search_hint', null, 'wave');
+    WN.searches.add(q);
     const d = await WN.rpc('search_users', { q });
     if (!d) return null;
     if (!d.ok) return WN.alertBox(d.error);
@@ -38,6 +42,7 @@
     if (html === null) return;
     root.innerHTML = html;
     WN.paint(root);
+    if (past) { past.hidden = !!form.elements.q.value.trim() || !WN.searches.list().length; WN.searches.draw(past, left => { past.hidden = !left; }); }
   }).catch(() => WN.show(document.getElementById('messages'), 'err_network'));
 
   if (form) {

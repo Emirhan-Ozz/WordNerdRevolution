@@ -26,6 +26,7 @@
   chat_whisper_note: 'Whisper: only {u} will see this', chat_cmd_msg: 'user message: only that person sees it', chat_cmd_r: 'message: reply to the last person who whispered to you',
   chat_cmd_unknown: 'No such command, nothing was sent. To whisper: /msg user message', chat_cmd_empty: 'Write your message after {u}.', chat_no_reply: 'Nobody has whispered to you yet.',
   err_whisper_user: 'There is nobody called {u}.', err_whisper_self: "You can't whisper to yourself.", err_whisper_guest: "You can't whisper to guests.", notif_whisper: '{u} whispered to you.',
+  recent_searches: 'Recent searches', recent_clear: 'Clear', recent_remove: 'Remove from list',
   err_chat_guest: 'Guests cannot write messages.', err_chat_gif: 'That GIF link is not accepted. Use a Giphy or Tenor link.',
   err_chat_empty: 'You cannot send an empty message.', err_chat_long: 'Messages can be at most 400 characters.',
   err_chat_banned: 'Your message contains an inappropriate word.', err_chat_slow: 'Slow down a little, wait a few seconds.',
