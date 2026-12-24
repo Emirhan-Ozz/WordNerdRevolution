@@ -1,5 +1,5 @@
 <?php
-// Liderlik, seri, istatistik, başarım, sezon ve zamanlı puanlamanın PHP sonucu.
+// Liderlik, seri, istatistik, başarım ve sezonun PHP sonucu. Zamanlı puanlama artık farklı: board.sql denetler.
 // supabase/tests/board_parity.sql aynı uydurma veriyi SQL'de üretir; çıktılar satır satır aynı olmalı (aynı gün çalıştırılmalı).
 // Çalıştırma: C:\xampp\php\php.exe tests/board_parity.php   (referans repo yalnızca okunur)
 date_default_timezone_set('Europe/Istanbul');
@@ -71,15 +71,3 @@ foreach (['daily', 'unlimited', 'timed1', 'timed2'] as $b) {
 }
 echo 'sezon ', implode(' ', $top), "\n";
 
-// Zamanlı puanlama: 0 = bilemedi, 1-3 = kaçıncı hakta bildi.
-$valid = load_words('tr')['valid'];
-$run = timed_start('tr', 2);
-for ($i = 0; $i < 25; $i++) {
-    $run['clues'] = []; $run['ends'] = microtime(true) + 60; $hit = pick("z$i", 4); $answer = $run['answer'];
-    for ($k = 1; $k <= 3; $k++) {
-        if ($k === $hit) { timed_guess($run, $answer); break; }
-        foreach ($valid as $w) { if ($w !== $answer && timed_guess($run, $w) === null) { break; } }
-    }
-}
-echo 'zamanli ', implode(',', array_map(fn($d) => ($d['won'] ? '+' : '-') . $d['attempts'] . ':' . $d['points'], $run['done'])),
-    " {$run['score']} {$run['streak']} {$run['bonus']} {$run['guesses']} ", timed_solved($run), "\n";

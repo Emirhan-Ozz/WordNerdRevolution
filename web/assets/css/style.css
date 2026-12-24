@@ -710,6 +710,10 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
 @keyframes rise { 0% { opacity: 0; transform: translateY(10px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 .timed-streak { justify-self: end; padding: 5px 13px; border-radius: 99px; background: color-mix(in srgb, var(--text) 9%, transparent); font-size: .9rem; font-weight: 700; text-align: center; transition: background .2s; }
 .timed-streak.hot { background: var(--present); color: var(--on-present); }
+.timed-mini { display: inline-flex; gap: 3px; }
+.timed-mini i { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 6px; font-size: .8rem; font-weight: 800; font-style: normal; background: var(--absent); color: var(--on-absent); }
+.timed-mini .correct { background: var(--correct); color: var(--on-correct); }
+.timed-mini .present { background: var(--present); color: var(--on-present); }
 .timed-dialog-head { display: flex; align-items: center; gap: 16px; }
 .timed-result { margin: 0; font-size: 1.1rem; }
 .timed-result b { font-size: 2.8rem; line-height: 1; color: var(--accent-ink); font-variant-numeric: tabular-nums; }

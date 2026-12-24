@@ -20,7 +20,7 @@ begin
   end loop;
   if public.timed_guess('kalem') ->> 'error' is distinct from 'err_no_game' then raise exception 'oturumsuz tahmin'; end if;
 
-  -- zamanlı: cevap gizli, süre bitmeden bitmez, +10 sn sunucuda
+  -- zamanlı: cevap gizli, süre bitmeden bitmez, ilk hak +3 puan ve +5 sn sunucuda
   perform pg_temp.login(a);
   if public.timed_start('tr', 3) ->> 'error' is distinct from 'err_bad_request' then raise exception 'dakika denetlenmedi'; end if;
   r := public.timed_start('tr', 1);
@@ -29,12 +29,12 @@ begin
      or (r -> 'state' ->> 'remaining')::int <> 60000 then raise exception 'başlangıç durumu yanlış: %', r; end if;
   if public.timed_finish() ->> 'error' is distinct from 'err_timed_running' then raise exception 'erken bitti'; end if;
   r := public.timed_guess(run.answer);
-  if (r -> 'state' ->> 'score')::int <> 3 or (r -> 'state' ->> 'remaining')::int <> 70000
+  if (r -> 'state' ->> 'score')::int <> 4 or (r -> 'state' ->> 'remaining')::int <> 65000
      or r -> 'state' -> 'completed' ->> 'answer' <> run.answer then raise exception 'ilk hak puanı yanlış: %', r; end if;
   -- süre dolunca tahmin sayılmaz
   update public.timed_runs set ends_at = now() - interval '3 seconds' where user_id = a returning * into run;
   r := public.timed_guess(run.answer);
-  if r -> 'state' ->> 'status' <> 'finished' or (r -> 'state' ->> 'score')::int <> 3 or (r -> 'state' ->> 'best')::int <> 3 then
+  if r -> 'state' ->> 'status' <> 'finished' or (r -> 'state' ->> 'score')::int <> 4 or (r -> 'state' ->> 'best')::int <> 4 then
     raise exception 'süre dolunca puan verildi: %', r; end if;
   if public.timed_guess(run.answer) ->> 'error' is distinct from 'err_no_game' then raise exception 'biten koşuya tahmin'; end if;
   -- yarıda bırakılan koşu sayılmaz
@@ -44,7 +44,24 @@ begin
   r := public.timed_start('en', 2);
   if (r -> 'state' ->> 'score')::int <> 0 or (select count(*) from public.timed_runs where user_id = a) <> 2 then
     raise exception 'yeniden başlatma yanlış: %', r; end if;
-  if public.timed_state() -> 'best' <> '{"1":3,"2":0}' then raise exception 'en iyi skor yanlış'; end if;
+  if public.timed_state() -> 'best' <> '{"1":4,"2":0}' then raise exception 'en iyi skor yanlış'; end if;
+
+  -- 2 hak: ikinci hakta bilene yalnızca seri puanı, ikisi de yanlışsa seri sıfırlanır
+  perform public.timed_start('tr', 1);
+  for i in 1..2 loop
+    update public.timed_runs set clues = '[]' where user_id = a and status = 'playing' returning * into run;
+    perform public.timed_guess((select d.word from public.words d where d.lang = 'tr' and d.word <> run.answer order by d.rank limit 1));
+    r := public.timed_guess(case when i = 1 then run.answer else (select d.word from public.words d where d.lang = 'tr' and d.word <> run.answer order by d.rank offset 1 limit 1) end);
+    if (r -> 'state' ->> 'score')::int <> 1 or (r -> 'state' ->> 'streak')::int <> 2 - i or (r -> 'state' ->> 'bonus') is not null
+       or (r -> 'state' -> 'completed' ->> 'bonus')::int <> 0 or r -> 'state' -> 'completed' ->> 'answer' <> run.answer then
+      raise exception 'ikinci hak yanlış: %', r; end if;
+  end loop;
+
+  -- hazır tahmin geriye en fazla 2 olası kelime bırakır
+  if exists (select 1 from (select * from private.timed_clues order by md5(clue || answer) limit 40) c
+             where (select count(*) from public.words w where w.lang = c.lang and w.is_answer and w.rank <= 1200
+                    and private.evaluate_guess(c.clue, w.word) = private.evaluate_guess(c.clue, c.answer)) > 2) then
+    raise exception 'ipucu ikiden fazla aday bırakıyor'; end if;
 
   -- misafir oynar, liderliğe girmez
   perform pg_temp.login(g);
@@ -53,7 +70,7 @@ begin
   perform public.timed_guess(run.answer);
   update public.timed_runs set ends_at = now() - interval '3 seconds' where user_id = g;
   r := public.timed_finish();
-  if (r -> 'state' ->> 'score')::int <> 3 or r -> 'state' ->> 'best' is not null then raise exception 'misafir sonucu yanlış: %', r; end if;
+  if (r -> 'state' ->> 'score')::int <> 4 or r -> 'state' ->> 'best' is not null then raise exception 'misafir sonucu yanlış: %', r; end if;
   if exists (select 1 from jsonb_array_elements(public.leaderboard('timed1') -> 'rows') x where x ->> 'username' = 'Guest0001')
      or not exists (select 1 from jsonb_array_elements(public.leaderboard('timed1') -> 'rows') x where x ->> 'username' = 'zz_test_a') then
     raise exception 'liderlik misafir süzgeci yanlış'; end if;

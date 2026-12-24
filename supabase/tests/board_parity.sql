@@ -42,30 +42,6 @@ insert into out (line) select 'profil ' || md5(string_agg('zzp' || u || ' ' ||
       from unnest(array['daily', 'unlimited']) with ordinality x(m, mi), unnest(array['', 'tr', 'en']) with ordinality y(l, li),
         lateral private.user_stats(pg_temp.id(u), m, nullif(l, '')) j), E'\n' order by u)) from generate_series(1, 9) u;
 
--- zamanlı puanlama, gerçek RPC üzerinden
-create function pg_temp.play() returns text language plpgsql as $$
-declare r public.timed_runs; hit int; w text; res jsonb; uid uuid := pg_temp.id(1);
-begin
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', uid)::text, true);
-  perform public.timed_start('tr', 2);
-  for i in 0..24 loop
-    delete from private.attempts where key = uid::text;
-    update public.timed_runs set clues = '[]', ends_at = now() + interval '1 minute' where user_id = uid and status = 'playing' returning * into r;
-    hit := pg_temp.pick('z' || i, 4);
-    for k in 1..3 loop
-      if k = hit then perform public.timed_guess(r.answer); exit; end if;
-      select * into r from public.timed_runs where id = r.id;
-      select d.word into w from public.words d where d.lang = 'tr' and d.word <> r.answer
-        and not private.apply_guess(d.word, r.answer, r.rows, '[]', false, 'tr') ? 'error' order by d.rank limit 1;
-      res := public.timed_guess(w);
-      if not (res ->> 'ok')::boolean then raise exception 'tahmin reddedildi: %', res; end if;
-    end loop;
-  end loop;
-  select * into r from public.timed_runs where id = r.id;
-  return (select string_agg(case when (d ->> 'won')::boolean then '+' else '-' end || (d ->> 'attempts') || ':' || (d ->> 'points'), ',' order by i)
-    from jsonb_array_elements(r.done) with ordinality t(d, i)) || ' ' || concat_ws(' ', r.score, r.streak, r.bonus, r.guesses, r.solved);
-end $$;
-
 -- sezon: tarihler S0'ın son gününe kaydırılır; ikinci çalıştırma bir şey yapmamalı
 update public.scores set date = date + (private.season_start(0) + 13 - private.today()) where user_id in (select pg_temp.id(u) from generate_series(1, 9) u);
 update public.timed_runs set date = date + (private.season_start(0) + 13 - private.today()) where user_id in (select pg_temp.id(u) from generate_series(1, 9) u);
@@ -77,6 +53,5 @@ do $$ begin
 end $$;
 insert into out (line) select 'sezon ' || string_agg(board || ':' || names, ' ' order by array_position(array['daily', 'unlimited', 'timed1', 'timed2'], board))
   from (select a.board, string_agg(p.username, ',' order by a.rank) as names from public.season_awards a join public.profiles p on p.id = a.user_id group by a.board) q;
-insert into out (line) select 'zamanli ' || pg_temp.play();
 select line from out order by n;
 rollback;

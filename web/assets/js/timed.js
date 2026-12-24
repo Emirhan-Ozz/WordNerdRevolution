@@ -64,22 +64,29 @@
     tick = setInterval(draw, 100);
   }
 
-  const view = (s, playing) => ({
-    lang: state.lang, rows: s.clues.length + state.tries, cols: state.length, playing,
-    done: s.clues.map(r => Object.assign({ clue: true }, r)).concat(s.rows),
-  });
+  // One clue row and one guess row: a wrong guess leaves the row, its colours stay on the keyboard.
+  const clues = s => s.clues.map(r => Object.assign({ clue: true }, r));
+  const view = s => ({ lang: s.lang, rows: s.clues.length + 1, cols: s.length, playing: true, done: clues(s) });
+  const colour = () => play.colour(clues(state).concat(state.rows));
 
   function renderStatus() {
     scoreEl.textContent = state.score;
     streakEl.textContent = state.streak > 0 ? WN.t('timed_streak', { n: state.streak, p: state.next }) : WN.t('timed_next_worth', { p: state.next });
     streakEl.classList.toggle('hot', state.streak >= 2);
-    const left = state.tries - state.rows.length;
     const nodes = [];
     if (state.rows.length) {
-      const s = document.createElement('span');
-      s.className = 'tries' + (left <= 1 ? ' last' : '');
-      s.textContent = left <= 1 ? WN.t('timed_last_try') : WN.t('timed_tries_left', { n: left });
-      nodes.push(s);
+      const row = state.rows[state.rows.length - 1], s = document.createElement('span'), mini = document.createElement('span');
+      s.className = 'tries last';
+      s.textContent = WN.t('timed_last_try');
+      mini.className = 'timed-mini';
+      mini.setAttribute('aria-hidden', 'true');
+      mini.append(...[...row.word].map((ch, i) => {
+        const t = document.createElement('i');
+        t.className = row.marks[i];
+        t.textContent = up(ch);
+        return t;
+      }));
+      nodes.push(mini, s);
     } else if (last) {
       const s = document.createElement('span'), b = document.createElement('b');
       b.textContent = up(last.answer);
@@ -97,7 +104,8 @@
   }
 
   function render() {
-    play.render(view(state, true));
+    play.render(view(state));
+    colour();
     renderStatus();
   }
 
@@ -116,15 +124,15 @@
     if (!before) { render(); return; }
     busy = true;
     const row = done ? done.rows[done.rows.length - 1] : state.rows[state.rows.length - 1];
-    if (row) await play.reveal((done || state).clues.length + (done || state).rows.length - 1, row);
+    if (row) await play.reveal(state.clues.length, row);
     if (done) {
       last = done;
       renderStatus();
       if (done.won) {
         bump(scoreEl, 'bump');
-        play.wave(done.clues.length + done.rows.length - 1);
+        play.wave(state.clues.length);
         WN.sound('win');
-        WN.toast('+' + done.points + ' ' + WN.t('timed_points_label'), 900);
+        WN.toast('+' + done.points + ' ' + WN.t('timed_points_label') + (done.rows.length === 1 ? ' · ' + WN.t('timed_first') : ''), 900);
         if (done.bonus) {
           $('timedPlus').textContent = '+' + done.bonus;
           bump($('timedPlus'), 'show');
@@ -134,6 +142,9 @@
         WN.toast(WN.t('timed_missed', { w: up(done.answer) }), 1500);
       }
       await WN.pause(done.won ? 480 : 750);
+    } else {
+      WN.sound('no');
+      await WN.pause(520); // the colours are read before the row empties for the second try
     }
     busy = false;
     if (state === next && state.status === 'playing') render();
@@ -259,7 +270,7 @@
   $('timedAgain').addEventListener('click', begin);
   $('timedClose').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { if (state && state.status === 'finished') close(); });
-  document.addEventListener('wn:langchange', () => { if (running() && !busy) { play.colour(view(state, true).done); renderStatus(); } });
+  document.addEventListener('wn:langchange', () => { if (running() && !busy) { colour(); renderStatus(); } });
 
   WN.rpc('timed_state').then(data => {
     if (!data || !data.ok) return;
