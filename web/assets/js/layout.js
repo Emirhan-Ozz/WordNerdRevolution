@@ -5,7 +5,8 @@
   const member = WN.isMember();
   const page = WN.page.replace('challenge.html', 'challenges.html').replace('timed.html', 'index.html');
   const THEMES = [['classic', 'Klasik'], ['classic-dark', 'Klasik Koyu'], ['aqua', 'Okyanus'], ['neon', 'Neon'], ['granite', 'Granit'],
-    ['chill', 'Toprak'], ['ruby', 'Yakut'], ['forest', 'Orman'], ['retro', 'Retro Dalga'], ['gold', 'Altın'], ['stardust', 'Yıldız Tozu']];
+    ['chill', 'Toprak'], ['ruby', 'Yakut'], ['forest', 'Orman'], ['retro', 'Retro Dalga'], ['gold', 'Altın'], ['stardust', 'Yıldız Tozu'],
+    ['ekim29', '29 Ekim'], ['nisan23', '23 Nisan'], ['xmas', 'X-mas']];
 
   const nav = (href, key, tr, ico) => `<a href="${href}"${page === href ? ' class="active" aria-current="page"' : ''} title="${tr}" data-i18n-title="${key}">${icon(ico, 20)}<span data-i18n="${key}">${tr}</span></a>`;
   const pop = (href, ico, key, tr) => `<a class="pop-link" href="${href}">${icon(ico)}<span data-i18n="${key}">${tr}</span></a>`;
@@ -16,6 +17,7 @@
     ['lockGrey', 'keyoff', 'pref_grey', 'Gri harfleri kilitle', 'pref_grey_hint', 'Kelimede olmadığı belli olan harfler yazılamaz. Kapalıyken istediğin harfi yazabilirsin.'],
     ['sound', 'sound', 'pref_sound', 'Ses ve titreşim', 'pref_sound_hint', 'Tuşlarda ve kareler dönerken kısa sesler; telefonda hafif titreşim.'],
     ['colorblind', 'contrast', 'cb_short', 'Renk körü modu', 'colorblind_mode', 'Turuncu ve mavi renkler, karelerde işaret (● doğru yer, ○ yanlış yer).'],
+    ['holidayThemes', 'calendar', 'pref_holiday', 'Özel gün temalarını aç', 'pref_holiday_hint', '29 Ekim, 23 Nisan ve X-mas (24-31 Aralık) temaları yılın her günü seçilebilir. Kapalıyken yalnızca kendi günlerinde çıkar.'],
     ['askExit', 'door', 'pref_exit', 'Çıkarken sor', 'pref_exit_hint', 'Sekmeyi ya da pencereyi kapatırken onay ister.'],
   ];
   WN.prefRows = hints => PREFS.map(([pref, ico, key, tr, hintKey, hint]) => {

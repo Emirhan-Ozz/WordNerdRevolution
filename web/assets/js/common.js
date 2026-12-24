@@ -6,7 +6,7 @@
   /* ---------- Preferences ---------- */
 
   // lockGrey: letters known to be absent cannot be typed. Off by default: guessing them again is allowed.
-  const PREFS = { lockGrey: false, sound: false, askExit: true };
+  const PREFS = { lockGrey: false, sound: false, askExit: true, holidayThemes: false };
   WN.prefs = Object.assign({}, PREFS, WN.store.get('wn_prefs', {}));
   WN.setPref = function (name, on) {
     WN.prefs[name] = on;
@@ -331,6 +331,9 @@
     retro: ['#1c1240', '#2ad9ca', '#ff6bb3'],
     gold: ['#211b0f', '#f5c518', '#58c07c'],
     stardust: ['#590283', '#ff85c1', '#4fcb9c'],
+    ekim29: ['#7a1020', '#ff4d55', '#ffffff'],
+    nisan23: ['#8fd6ff', '#ffc53d', '#ff6b5e'],
+    xmas: ['#0f3040', '#f04e55', '#3fbf6f'],
   };
   const swatch = theme => '<span class="theme-swatch" aria-hidden="true">' +
     (THEME_COLORS[theme] || THEME_COLORS.classic).map(c => `<i style="background:${c}"></i>`).join('') + '</span>';
@@ -360,7 +363,7 @@
       btn.innerHTML = swatch(themeSelect.value) + `<span>${label(themeSelect.selectedOptions[0])}</span>` + WN.themeIcon(themeSelect.value, 24) + WN.icon('down', 14);
       btn.title = WN.t('theme');
       btn.setAttribute('aria-label', WN.t('theme') + ': ' + label(themeSelect.selectedOptions[0]));
-      menu.replaceChildren(...[...themeSelect.options].map(opt => {
+      menu.replaceChildren(...[...themeSelect.options].filter(opt => WN.themeOpen(opt.value)).map(opt => {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'theme-item' + (opt.value === themeSelect.value ? ' active' : '');
@@ -371,7 +374,7 @@
         return item;
       }));
     };
-    WN.setTheme = value => {
+    WN.setTheme = (value, save = true) => {
       themeSelect.value = value;
       WN.scene(value);
       WN.smoothly(() => {
@@ -379,8 +382,15 @@
         draw();
         document.dispatchEvent(new Event('wn:themechange'));
       });
-      try { localStorage.setItem('wn_theme', value); } catch (e) { }
+      if (save) WN.saveTheme(value);
     };
+    // Holiday themes were opened or closed: the list changes, and a theme that is closed now gives way to the player's own one.
+    document.addEventListener('wn:prefchange', e => {
+      if (e.detail.name && e.detail.name !== 'holidayThemes') return;
+      if (!WN.themeOpen(themeSelect.value)) return WN.setTheme(WN.ownTheme(), false);
+      draw();
+      document.dispatchEvent(new Event('wn:themelist'));
+    });
     const open = () => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); (menu.querySelector('.active') || menu.firstChild).focus({ preventScroll: true }); };
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     btn.addEventListener('click', () => (menu.hidden ? open() : close()));

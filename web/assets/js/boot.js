@@ -24,24 +24,49 @@ window.WN = {};
     nerdy: 'assets/img/nerdy/',
     theme: name => 'assets/img/themes/' + name + '.svg' + version,
     scenery: 'assets/css/scenery.css' + version,
+    holidays: 'assets/css/holidays.css' + version,
   };
+  // Özel gün temaları: [ilk gün, son gün], ay-gün olarak. Gün, günlük kelime gibi Türkiye saatine göre değişir.
+  const HOLIDAYS = { ekim29: ['10-29', '10-29'], nisan23: ['04-23', '04-23'], xmas: ['12-24', '12-31'] };
+  const day = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const holiday = Object.keys(HOLIDAYS).find(h => day.slice(5) >= HOLIDAYS[h][0] && day.slice(5) <= HOLIDAYS[h][1]) || null;
+  const skip = holiday + '-' + day.slice(0, 4);
+  const put = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch (e) { } };
+  // Özel gün teması yalnızca kendi gününde ya da tercih açıkken seçilebilir.
+  WN.themeOpen = name => !(name in HOLIDAYS) || name === holiday || !!(read('wn_prefs') || {}).holidayThemes;
+  // Oyuncunun kendi seçimi; seçtiği tema artık kapalıysa bir önceki, o da yoksa cihazın açık/koyu ayarı.
+  WN.ownTheme = () => [text('wn_theme'), text('wn_theme_base')].find(t => t && t !== 'amethyst' && WN.themeOpen(t))
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'classic-dark' : 'classic');
+  // Özel günde site o temayla açılır. Oyuncu o gün başka tema seçerse seçimi o özel gün boyunca geçerlidir (wn_holiday_skip).
+  WN.saveTheme = name => {
+    if (holiday) put('wn_holiday_skip', name === holiday ? null : skip);
+    if (name === holiday) return;
+    const old = text('wn_theme');
+    if (!(name in HOLIDAYS)) put('wn_theme_base', name);
+    else if (old && !(old in HOLIDAYS)) put('wn_theme_base', old);
+    put('wn_theme', name);
+  };
+
   // Sahnesi olan temalar ve sahnedeki parça sayısı; bu stiller yalnızca gerekince yüklenir.
-  const PARTS = { aqua: 13, forest: 18, gold: 16, neon: 8, chill: 8, granite: 12, ruby: 14, retro: 8, stardust: 13 };
-  let link = null;
+  const PARTS = { aqua: 13, forest: 18, gold: 16, neon: 8, chill: 8, granite: 12, ruby: 14, retro: 8, stardust: 13, xmas: 14, ekim29: 13, nisan23: 14 };
+  const links = {};
+  const style = name => {
+    if (links[name]) return;
+    const link = links[name] = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = WN_SRC[name];
+    document.head.appendChild(link);
+  };
   WN.scene = theme => {
     if (!(theme in PARTS)) return;
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = WN_SRC.scenery;
-      document.head.appendChild(link);
-    }
+    style('scenery');
+    if (theme in HOLIDAYS) style('holidays');
     const box = document.querySelector('.theme-fx');
     if (box) box.innerHTML = '<i></i>'.repeat(PARTS[theme]);
   };
 
-  const theme = text('wn_theme'), lang = text('wn_ui_lang');
-  d.dataset.theme = theme && theme !== 'amethyst' ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'classic-dark' : 'classic';
+  const lang = text('wn_ui_lang');
+  d.dataset.theme = holiday && text('wn_holiday_skip') !== skip ? holiday : WN.ownTheme();
   if (text('wn_colorblind') === 'on') d.dataset.colorblind = 'on';
   if (lang === 'en') {
     d.lang = 'en';

@@ -5,12 +5,14 @@
 **Dal:** `main`. Yeni görünüm (PR #1) 24 Aralık 12.14'te birleştirildi ve yayında: https://emirhan-ozz.github.io/WordNerdRevolution/. `asama-0-1` ve `tasarim-yenileme` eski dallar; işe `main`'den başlanır.
 
 **Bitti**
-- Bütün sayfaların yeni görünümü; 11 tema, renk körü modu, telefon düzeni ve Nerdy.
+- Bütün sayfaların yeni görünümü; 14 tema (3'ü özel gün teması), renk körü modu, telefon düzeni ve Nerdy.
 - Kelimede olmadığı belli olan (gri) harfler yazılabiliyor. İsteyen Ayarlar > "Gri harfleri kilitle" ile kendi tarayıcısında kilitler.
 - Silme ve geri alınamaz işlemler, kaydedilmemiş form ve siteden çıkış onay penceresiyle soruluyor.
 - Liderlik, arama ve defter sayfa yenilenmeden çalışıyor.
 - Tema seçicisinde her temanın renkli simgesi, adın sağında (`49eb123`).
 - Toprak, Neon, Orman, Altın, Okyanus, Granit, Yakut, Retro Dalga ve Yıldız Tozu için yeni manzaralar: `web/assets/img/scenes/`, `web/assets/css/scenery.css` (`56df448`, `652d471`).
+- Özel gün temaları: `xmas` (24-31 Aralık), `ekim29` (29 Ekim), `nisan23` (23 Nisan). Site o günlerde (Türkiye saati) herkese o temayla açılır; o gün başka tema seçenin seçimi o özel gün boyunca geçerlidir, sonra herkes kendi temasına döner. Ayarlar > "Özel gün temalarını aç" ile bütün yıl seçilebilirler. Tarihler `boot.js` `HOLIDAYS`, manzaralar `holidays.css`.
+- Retro Dalga'da güneşe giden, şerit değiştiren araba (`retro-car.svg`).
 - Küfür filtresi masum kelimeleri engellemiyor (`text_banned`); oynanmamış ve yalnızca misafire karşı seriler sıralamaya girmiyor; misafir metinleri düzeldi; bağlantı kopunca oyun yeniden deneniyor.
 - Girişte "Beni hatırla", "Sıra sende" bildirimi, rövanş düğmesi ve defterde kelime çalışma.
 - Bütün migration dosyaları (`20261224140000_challenge_turn.sql` dahil) canlı veritabanında ve kayıtlı.

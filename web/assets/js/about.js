@@ -5,7 +5,7 @@
   if (!list || !select || !WN.themeColors) return;
   function draw() {
     list.innerHTML = '';
-    [...select.options].forEach(opt => {
+    [...select.options].filter(opt => WN.themeOpen(opt.value)).forEach(opt => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ab-theme' + (opt.value === select.value ? ' active' : '');
@@ -19,6 +19,7 @@
   draw();
   document.addEventListener('wn:langchange', draw);
   document.addEventListener('wn:themechange', draw);
+  document.addEventListener('wn:themelist', draw);
 })();
 
 // Rakamlar: girişsiz de okunur, yalnızca dört toplam döner.

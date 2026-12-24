@@ -337,7 +337,7 @@
       g.fill();
     },
   };
-  const THEME_SHAPE = { aqua: 'bubble', stardust: 'star', gold: 'star', forest: 'leaf', ruby: 'gem', retro: 'gem' };
+  const THEME_SHAPE = { aqua: 'bubble', stardust: 'star', gold: 'star', forest: 'leaf', ruby: 'gem', retro: 'gem', xmas: 'star', ekim29: 'star', nisan23: 'bubble' };
 
   WN.confetti = function (from, word = '') {
     if (calm.matches || document.hidden) return;
