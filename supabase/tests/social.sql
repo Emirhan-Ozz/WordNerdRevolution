@@ -13,7 +13,7 @@ declare
   a uuid := '00000000-0000-4000-8000-0000000000c1';
   b uuid := '00000000-0000-4000-8000-0000000000c2';
   g uuid := '00000000-0000-4000-8000-0000000000c3';
-  r jsonb; ans text; gid uuid; mid bigint; nid text; first_id bigint;
+  r jsonb; ans text; gid uuid; mid bigint; nid text; first_id bigint; w text;
 begin
   -- oturumsuz
   perform pg_temp.login(null);
@@ -38,6 +38,22 @@ begin
   first_id := (r -> 'message' ->> 'id')::bigint;
   if not (r -> 'message' ->> 'mine')::boolean or (r -> 'message' ->> 'sp')::boolean then raise exception 'mesaj yanlış: %', r; end if;
   perform pg_temp.err(public.chat_post('general', 'hemen'), 'err_chat_slow');
+
+  -- yasaklı kelimeler: masum kelimeler geçer (denetimden sonraki bekleme süresine takılır), küfürler ve çekimleri geçmez
+  perform pg_temp.err(public.chat_post('general', 'okuyarak anlamına vardım'), 'err_chat_slow');
+  perform pg_temp.err(public.chat_post('general', 'hadi siktir git'), 'err_chat_banned');
+  foreach w in array string_to_array('okuyarak başlayarak OKUYARAK anlamına tamamına TAMAMINA programına saksofon saksofoncu Saksonya '
+    || 'anglosakson klasiktir eksiktir KLASİKTİR sıkışık SIKIŞTIM musikişinas adamcık kopuştu cunta penisilin PENISILIN shitake snigger '
+    || 'niggle saltwater nightwatchman squawk', ' ') loop
+    if private.text_banned(w) or private.text_banned('bu ' || w || ' oldu') then raise exception 'masum kelime engellendi: %', w; end if;
+  end loop;
+  foreach w in array string_to_array('yarak YARAK yaraklar _yarak_ yarrak sikik SIKIK sikişmek SİKİŞ siktir SIKTIR siktirgit hassiktir amına '
+    || 'amınakoyim ananınamına amcıklar orospuçocuğu oruspu kahpe pezevenk sakso saksocu ibneler İBNE gavat yavşak puştlar sürtük kaltak taşak '
+    || 'götünü motherfucker bullshit cunts bitch whore slut nigga niggers faggot pussy penisi porno dildo twat chink squaw', ' ') loop
+    if not private.text_banned(w) or not private.text_banned('sen ' || w || ' x') then raise exception 'küfür geçti: %', w; end if;
+  end loop;
+  -- kullanıcı adında boşluk olmadığı için sıkı arama sürer
+  if public.username_error('xxyarakxx') is distinct from 'err_username_banned' then raise exception 'kullanıcı adı koruması gevşedi'; end if;
 
   -- günlük oda: bitirmeden yazılmaz, okunmaz; cevap otomatik gizlenir
   perform pg_temp.err(public.chat_post('daily:tr', 'x'), 'err_chat_solve_first');
@@ -110,6 +126,8 @@ begin
   perform pg_temp.login(a);
   perform pg_temp.err(public.note_save('x', 'y', '', 'tr', nid), 'err_not_found');
   perform pg_temp.err(public.note_delete(nid), 'err_not_found');
+  perform pg_temp.err(public.note_save('saksofon', 'üflenerek çalınır', 'okuyarak öğrendim'), null);
+  perform pg_temp.err(public.note_save('gece', 'orospular'), 'err_note_banned');
   perform pg_temp.login(b);
   perform pg_temp.err(public.note_save('gece', 'night', 'n', 'tr', nid), null);
   if (select word from public.notebook_entries where id = nid) <> 'GECE' then raise exception 'düzenlenmedi'; end if;
