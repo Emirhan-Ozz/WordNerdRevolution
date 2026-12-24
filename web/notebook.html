@@ -37,53 +37,69 @@
 <main class="page" id="main">
 <h1 class="sr-only" data-i18n="nav_notebook">Kelime defteri</h1>
 <div id="messages"></div>
-<section class="card" id="studyCard" hidden>
+<section class="card nb-hero" data-not-study>
+    <div class="nb-hero-text">
+        <h2 data-i18n="nav_notebook">Kelime defteri</h2>
+        <p id="studyHint"></p>
+    </div>
+    <div class="nb-hero-actions">
+            <button type="button" class="btn primary" id="studyStart" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span class="bl" data-i18n="study_start">Çalışmaya başla</span></button>
+            <button type="button" class="btn" id="noteOpen" aria-expanded="false" aria-controls="noteCard"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#plus"/></svg><span class="bl" data-i18n="note_add_title">Yeni kelime ekle</span></button>
+        </div>
+    <span class="nerdy nb-nerdy" data-anim="think" aria-hidden="true"><em class="nerdy-tile"></em></span>
+    <div class="nb-sum" id="nbSum" hidden></div>
+</section>
+<section class="card" id="noteCard" data-not-study hidden>
+    <h2 id="noteTitle" data-i18n="note_add_title">Yeni kelime ekle</h2>
+    <form class="form note-form" id="noteForm">
+        <fieldset class="nb-langs"><legend data-i18n="lang">Dil</legend>
+            <label><input type="radio" name="lang" value="tr" checked><span data-i18n="lang_tr">Türkçe</span></label>
+            <label><input type="radio" name="lang" value="en"><span data-i18n="lang_en">İngilizce</span></label></fieldset>
+        <label><span data-i18n="word">Kelime</span>
+            <input name="word" required maxlength="50" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <label><span data-i18n="meaning">Anlamı</span>
+            <input name="meaning" required maxlength="200" autocomplete="off"></label>
+        <label><span data-i18n="note_optional">Not (isteğe bağlı)</span>
+            <input name="note" maxlength="300" autocomplete="off"></label>
+        <div class="dialog-actions">
+            <button type="button" class="btn ghost" id="noteCancel" data-i18n="cancel">Vazgeç</button>
+            <button class="btn primary" id="noteSubmit" data-i18n="add">Ekle</button>
+        </div>
+    </form>
+</section>
+<section class="card nb-tools" id="nbTools" data-not-study hidden>
+    <form class="nb-search" id="noteSearch"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#search"/></svg><input name="q" type="search" placeholder="Ara" data-i18n-placeholder="search" aria-label="Ara" data-i18n-aria="search"></form>
+    <div class="nb-filters" id="nbFilters"></div>
+    <div class="nb-right">
+        <select id="nbSort" aria-label="Sıralama" data-i18n-aria="nb_sort">
+            <option value="new" data-i18n="nb_sort_new">En yeni</option><option value="old" data-i18n="nb_sort_old">En eski</option>
+            <option value="az" data-i18n="nb_sort_az">A’dan Z’ye</option><option value="hard" data-i18n="nb_sort_hard">Önce zorlar</option></select>
+        <div class="seg nb-views"><button type="button" data-view="cards" aria-label="Kart görünümü" data-i18n-title="nb_view_cards"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#grid"/></svg></button><button type="button" data-view="list" aria-label="Liste görünümü" data-i18n-title="nb_view_list"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#list"/></svg></button></div>
+    </div>
+</section>
+<div id="notes" class="wait" data-not-study></div>
+<section class="card st-card" id="studyCard" hidden>
     <div class="card-head">
         <h2 id="studyTitle" data-i18n="study_title">Kelime çalış</h2>
-        <button type="button" class="btn small" id="studyEnd" data-i18n="study_end" hidden>Çalışmayı bitir</button>
+        <button type="button" class="btn small" id="studyEnd" data-i18n="study_end">Çalışmayı bitir</button>
     </div>
-    <div id="studyIntro">
-        <p class="muted" id="studyHint"></p>
-        <button type="button" class="btn primary" id="studyStart"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="assets/img/icons.svg#play"/></svg><span class="bl" data-i18n="study_start">Çalışmaya başla</span></button>
-    </div>
-    <form class="form study" id="studyForm" autocomplete="off" hidden>
+    <div class="st-dots" id="studyDots" aria-hidden="true"></div>
+    <form class="form study" id="studyForm" autocomplete="off">
         <p class="muted small" id="studyScore"></p>
         <div class="study-clue">
-            <small class="muted" id="studyLang"></small>
+            <small id="studyLang"></small>
             <p id="studyMeaning"></p>
         </div>
-        <label><span data-i18n="study_answer">Bu anlama gelen kelime</span>
-            <input name="answer" maxlength="50" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="studyMeaning studyLang"></label>
+        <label class="st-answer"><span data-i18n="study_answer">Bu anlama gelen kelime</span>
+            <span class="st-box"><span class="st-tiles" id="studyTiles" aria-hidden="true"></span>
+            <input name="answer" maxlength="50" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="studyMeaning studyLang"></span></label>
         <div id="studyResult" role="status"></div>
         <div class="dialog-actions">
             <button type="button" class="btn ghost" id="studySkip" data-i18n="study_skip">Bilmiyorum</button>
             <button class="btn primary" id="studyNext" data-i18n="study_check">Kontrol et</button>
         </div>
     </form>
-</section>
-<section class="card" data-not-study>
-    <h2 id="noteTitle" data-i18n="note_add_title">Yeni kelime ekle</h2>
-    <form class="form note-form" id="noteForm">
-        <label><span data-i18n="lang">Dil</span>
-            <select name="lang"><option value="tr" data-i18n="lang_tr">Türkçe</option><option value="en" data-i18n="lang_en">İngilizce</option></select></label>
-        <label><span data-i18n="word">Kelime</span>
-            <input name="word" required maxlength="50"></label>
-        <label><span data-i18n="meaning">Anlamı</span>
-            <input name="meaning" required maxlength="200"></label>
-        <label><span data-i18n="note_optional">Not (isteğe bağlı)</span>
-            <input name="note" maxlength="300"></label>
-        <div class="dialog-actions">
-            <button class="btn primary" id="noteSubmit" data-i18n="add">Ekle</button>
-            <button type="button" class="btn ghost" id="noteCancel" data-i18n="cancel" hidden>Vazgeç</button>
-        </div>
-    </form>
-</section>
-<section class="card" data-not-study>
-    <div class="card-head">
-        <h2 data-i18n="nav_notebook">Kelime defteri</h2>
-        <form class="filters" id="noteSearch"><input name="q" type="search" placeholder="Ara" data-i18n-placeholder="search" aria-label="Ara"></form>
-    </div>
-    <div id="notes" class="wait"></div>
+    <div class="st-sum" id="studySum" hidden></div>
 </section>
 </main>
 <footer class="footer"><a href="about.html" title="Hakkında" data-i18n-title="nav_about">WordNerd · Made by Emirhan Öz</a></footer>
