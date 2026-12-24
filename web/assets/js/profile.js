@@ -6,8 +6,9 @@
   const esc = WN.esc;
   const root = document.getElementById('profile');
   const messages = document.getElementById('messages');
-  const COLOR_SLOTS = ['skin', 'hairColor', 'bg'];
-  const SHAPE_SLOTS = ['hair', 'face', 'outfit', 'hat', 'glasses'];
+  // Düzenleyicinin sekmeleri ve her sekmedeki parça türleri
+  const TABS = { face: ['face', 'skin'], hair: ['hair', 'hairColor'], outfit: ['outfit'], hat: ['hat'], glasses: ['glasses'], bg: ['bg'], frame: ['frame'], banner: ['banner'], title: ['title'] };
+  const COLOR_SLOTS = ['skin', 'hairColor'];
   const LANGS = { '': 'all_langs', tr: 'lang_tr', en: 'lang_en' };
   const view = { tab: query.get('tab') === 'unlimited' ? 'unlimited' : 'daily' };
   const storeKey = () => (name ? 'wn_profile_other_' : 'wn_profile_filter_') + view.tab;
@@ -15,6 +16,8 @@
   view.lang = query.get('lang') in LANGS ? query.get('lang') : savedLang();
 
   const { avatarTag, icon } = WN;
+  /** Profil arka planı: dört katmanı banners.css yerleştirir. */
+  const banner = (id, attrs = '') => `<span class="profile-banner banner-${esc(id)}" ${attrs} aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
   const box = (value, key) => `<div class="stat"><b>${value}</b><span data-i18n="${key}"></span></div>`;
 
   function followStat(p, kind) {
@@ -29,8 +32,8 @@
     const done = p.achievements.filter(a => a.unlocked).length;
     const stat = (value, key, cls = '') => `<div><b${cls}>${value}</b><span data-i18n="${key}"></span></div>`;
     return `<section class="card profile-head" id="profileHead">
-      <span class="profile-banner banner-${esc(p.avatar.banner)}" id="profileBanner" aria-hidden="true"></span>
-      <div class="profile-avatar">${avatarTag(p.avatar, 120)}</div>
+      <div class="profile-cover">${banner(p.avatar.banner, 'id="profileBanner"')}</div>
+      <div class="profile-body"><div class="profile-avatar">${avatarTag(p.avatar, 136)}</div>
       <div class="profile-info"><h2>@${esc(p.username)}</h2>
         ${p.avatar.title !== 'none' ? `<span class="badge accent" data-i18n="title_${esc(p.avatar.title)}"></span>` : ''}
         <div class="profile-stats">${stat(icon('flame', 20) + p.streak.current, 'daily_streak', ' class="flame"')}${stat(p.streak.best, 'best_streak')}${stat(p.points, 'points')}${stat(done + '/' + p.achievements.length, 'rewards')}</div>
@@ -40,28 +43,36 @@
         ${p.admin ? `<button type="button" class="btn ${p.unlock_all ? 'primary' : ''}" id="unlockAllBtn" aria-pressed="${p.unlock_all}">
           ${icon(p.unlock_all ? 'unlock' : 'lock')}<span data-i18n="${p.unlock_all ? 'unlock_all_off' : 'unlock_all_on'}"></span></button>` : ''}
         <a class="btn" href="notebook.html">${icon('book')}<span data-i18n="nav_notebook"></span></a></div>`
-        : WN.isMember() ? `<div class="profile-actions">${WN.followButton(p)}<a class="btn small" href="challenges.html?invite=${encodeURIComponent(p.username)}" data-i18n="challenge_friend"></a></div>` : ''}
+        : WN.isMember() ? `<div class="profile-actions">${WN.followButton(p)}<a class="btn small" href="challenges.html?invite=${encodeURIComponent(p.username)}" data-i18n="challenge_friend"></a></div>` : ''}</div>
     </section>`;
   }
 
   function editorCard(p) {
     const open = new Set(p.achievements.filter(a => a.unlocked).map(a => a.id));
     const locked = need => need && !p.unlock_all && !open.has(need);
-    const items = slot => p.items.filter(i => i[0] === slot);
-    const option = (slot, item, need, inner) => `<label class="opt ${locked(need) ? 'locked' : ''}" ${locked(need) ? `data-need="${need}"` : ''} data-i18n-title="item_${slot}_${item}">
+    // Açık olanlar önce gelir; kendi içinde katalog sırası korunur.
+    const items = slot => p.items.filter(i => i[0] === slot).sort((a, b) => !!locked(a[2]) - !!locked(b[2]));
+    const count = slot => { const all = items(slot), n = all.filter(i => !locked(i[2])).length; return n < all.length ? `<small class="muted" data-i18n="ed_open" data-i18n-params='${JSON.stringify({ n, t: all.length })}'></small>` : ''; };
+    const option = (slot, [, item, need], inner, named = true) => `<label class="opt ${locked(need) ? 'locked' : ''}" ${locked(need) ? `data-need="${need}"` : ''} data-i18n-title="item_${slot}_${item}">
       <input type="radio" name="avatar[${slot}]" value="${item}"${p.avatar[slot] === item ? ' checked' : ''}${locked(need) ? ' disabled' : ''}>${inner}
-      ${locked(need) ? `<span class="lock">${icon('lock', 12)}</span>` : ''}</label>`;
-    const group = slot => `<fieldset class="opt-group"><legend data-i18n="slot_${slot}"></legend><div class="opts ${COLOR_SLOTS.includes(slot) ? 'swatches' : 'thumbs'}">
-      ${items(slot).map(([, item, need]) => option(slot, item, need, `<span class="${COLOR_SLOTS.includes(slot) ? 'swatch' : 'avatar thumb'}" data-slot="${slot}" data-item="${item}"></span>`)).join('')}</div></fieldset>`;
-    const title = (item, off) => `<option value="${esc(item)}"${p.avatar.title === item ? ' selected' : ''}${off ? ' disabled' : ''} data-i18n="title_${esc(item)}"></option>`;
+      ${locked(need) ? `<span class="lock">${icon('lock', 12)}</span>` : ''}${named ? `<span class="opt-name" data-i18n="item_${slot}_${item}"></span>` : ''}</label>`;
+    const thumb = (slot, item) => COLOR_SLOTS.includes(slot) ? `<span class="swatch" style="background: ${WN.avatarSwatch(slot, item)}"></span>`
+      : slot === 'banner' ? `<span class="banner-swatch">${banner(item)}</span>` : slot === 'bg' ? `<span class="thumb" data-part="${item}"></span>`
+      : `<span class="avatar thumb" data-slot="${slot}" data-item="${item}"></span>`;
+    const group = slot => `<fieldset class="opt-group"><legend><span data-i18n="slot_${slot}"></span>${count(slot)}</legend><div class="opts ${COLOR_SLOTS.includes(slot) ? 'swatches' : slot === 'banner' ? 'banners' : 'thumbs'}">
+      ${items(slot).map(i => option(slot, i, thumb(slot, i[1]), !COLOR_SLOTS.includes(slot))).join('')}</div></fieldset>`;
+    const title = (item, off) => `<label class="opt title-opt ${off ? 'locked' : ''}" ${off ? `data-need="${off}"` : ''}><input type="radio" name="avatar[title]" value="${esc(item)}"${p.avatar.title === item ? ' checked' : ''}${off ? ' disabled' : ''}><span class="badge" data-i18n="title_${esc(item)}"></span>${off ? `<span class="lock">${icon('lock', 12)}</span>` : ''}</label>`;
+    const titles = () => `<fieldset class="opt-group"><legend><span data-i18n="slot_title"></span>${count('title')}</legend><div class="opts">${p.season_titles.map(i => title(i)).join('')}${items('title').map(([, item, need]) => title(item, locked(need) ? need : '')).join('')}</div></fieldset>`;
+    const names = Object.keys(TABS);
     return `<section class="card" id="avatarEditor" hidden><div class="card-head"><h2 data-i18n="edit_avatar"></h2></div>
       <form class="avatar-editor" id="avatarForm">
-        <div class="editor-preview"><span class="avatar" id="avatarPreview" style="width:160px;height:160px" data-avatar="{}"></span></div>
-        <div class="editor-options">${COLOR_SLOTS.concat(SHAPE_SLOTS).map(group).join('')}
-          <fieldset class="opt-group banner-group"><legend data-i18n="slot_banner"></legend><div class="opts banners">
-            ${items('banner').map(([, item, need]) => option('banner', item, need, `<span class="banner-swatch"><span class="profile-banner banner-${item}"></span></span>`)).join('')}</div></fieldset>
-          <fieldset class="opt-group"><legend data-i18n="slot_title"></legend><select name="avatar[title]">
-            ${p.season_titles.map(i => title(i)).join('')}${items('title').map(([, item, need]) => title(item, locked(need))).join('')}</select></fieldset></div>
+        <div class="editor-preview"><div class="ep-cover">${banner(p.avatar.banner, 'id="previewBanner"')}</div>
+          <span class="avatar" id="avatarPreview" data-avatar="{}"></span>
+          <div class="ep-name"><b>@${esc(p.username)}</b><span class="badge accent" id="previewTitle"></span></div>
+          <button type="button" class="chip-btn" id="randomAvatarBtn">${icon('refresh', 18)}<span data-i18n="ed_random"></span></button></div>
+        <div class="editor-options"><div class="ed-tabs" role="tablist" data-i18n-aria="edit_avatar" aria-label="Avatar">${names.map((n, i) => `<button type="button" role="tab" id="edTab-${n}" aria-controls="edPanel-${n}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''} data-i18n="ed_${n}"></button>`).join('')}</div>
+          ${names.map((n, i) => `<div class="ed-panel" role="tabpanel" id="edPanel-${n}" aria-labelledby="edTab-${n}"${i ? ' hidden' : ''}>${TABS[n].map(slot => slot === 'title' ? titles() : group(slot)).join('')}</div>`).join('')}
+          <p class="opt-hint small muted" id="optHint" role="status" data-i18n="ed_hint"></p></div>
         <div class="editor-actions"><button class="btn primary" data-i18n="save"></button>
           <button type="button" class="btn ghost" id="cancelAvatarBtn" data-i18n="cancel"></button></div>
       </form></section>`;
@@ -193,22 +204,54 @@
     const fromHash = () => { if (location.hash === '#avatar') open(); };
     window.addEventListener('hashchange', fromHash);
 
-    form.querySelectorAll('.swatch').forEach(el => {
-      if (el.dataset.slot === 'bg') {
-        el.style.background = WN.avatarBgCss(el.dataset.item);
-      } else {
-        const map = { skin: WN.avatarColors.SKIN, hairColor: WN.avatarColors.HAIR }[el.dataset.slot];
-        el.style.background = map[el.dataset.item];
+    // Sekmeler: ok tuşlarıyla da gezilir. Örnekler yalnızca açılan sekmede çizilir.
+    const tabs = [...form.querySelectorAll('[role="tab"]')];
+    const panel = tab => document.getElementById(tab.getAttribute('aria-controls'));
+    function showTab(tab, focus) {
+      tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; panel(t).hidden = !on; });
+      if (focus) tab.focus();
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      hint();
+      drawPanel();
+    }
+    function drawPanel() {
+      form.querySelectorAll('.ed-panel:not([hidden]) [data-part]:empty').forEach(el => { el.innerHTML = WN.avatarPart('bg', el.dataset.part); });
+      WN.renderAvatars(form);
+    }
+    form.querySelector('.ed-tabs').addEventListener('click', e => { const t = e.target.closest('[role="tab"]'); if (t) showTab(t); });
+    form.querySelector('.ed-tabs').addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      showTab(tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length], true);
+    });
+
+    // Kilitli parçaya basınca (telefonda ipucu balonu yok) nasıl açılacağı altta yazar.
+    const hintLine = document.getElementById('optHint');
+    function hint(el) {
+      const need = el && el.dataset.need;
+      hintLine.classList.toggle('on', !!need);
+      hintLine.dataset.i18n = need ? 'locked_by' : 'ed_hint';
+      hintLine.textContent = need ? WN.t('locked_by', { a: WN.t('ach_' + need) }) : WN.t('ed_hint');
+      if (need) hintLine.dataset.i18nParams = JSON.stringify({ a: WN.t('ach_' + need) }); else delete hintLine.dataset.i18nParams;
+    }
+    form.addEventListener('click', e => { const o = e.target.closest('.opt'); if (o) hint(o); });
+    form.addEventListener('pointerover', e => { const o = e.target.closest('.opt.locked'); if (o && e.pointerType === 'mouse') hint(o); });
+
+    document.getElementById('randomAvatarBtn').addEventListener('click', () => {
+      for (const slot of Object.values(TABS).flat()) {
+        if (slot === 'title') continue;
+        const free = [...form.querySelectorAll(`input[name="avatar[${slot}]"]:not(:disabled)`)];
+        // Gözlük, şapka ve çerçeve her seferinde takılmasın.
+        const none = ['glasses', 'hat', 'frame'].includes(slot) && Math.random() < .45 && free.find(i => i.value === 'none');
+        (none || free[Math.floor(Math.random() * free.length)]).checked = true;
       }
+      form.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
     function lockTitles() {
-      form.querySelectorAll('.opt.locked').forEach(el => {
-        el.title = WN.t('locked_by', { a: WN.t('ach_' + el.dataset.need) });
-      });
-      form.querySelectorAll('select option:disabled').forEach(opt => {
-        opt.textContent = WN.t(opt.dataset.i18n) + ' 🔒';
-      });
+      form.querySelectorAll('.opt.locked').forEach(el => { el.title = WN.t('locked_by', { a: WN.t('ach_' + el.dataset.need) }); });
+      hint();
     }
 
     function current() {
@@ -225,12 +268,15 @@
       preview.dataset.avatar = JSON.stringify(a);
       form.querySelectorAll('.avatar.thumb').forEach(el => {
         const slot = el.dataset.slot;
-        const extra = slot === 'hair' ? { hat: 'none' } : {};
-        el.dataset.avatar = JSON.stringify(Object.assign({}, a, extra, { [slot]: el.closest('.opt').querySelector('input').value }));
+        const extra = slot === 'hair' ? { hat: 'none' } : slot === 'face' ? { glasses: 'none' } : {};
+        el.dataset.avatar = JSON.stringify(Object.assign({}, a, extra, { [slot]: el.dataset.item }));
       });
-      WN.renderAvatars(form);
-      const banner = document.getElementById('profileBanner');
-      if (banner && a.banner) banner.className = 'profile-banner banner-' + a.banner;
+      drawPanel();
+      ['profileBanner', 'previewBanner'].forEach(id => { document.getElementById(id).className = 'profile-banner banner-' + a.banner; });
+      const title = document.getElementById('previewTitle');
+      title.hidden = a.title === 'none';
+      title.dataset.i18n = 'title_' + a.title;
+      title.textContent = WN.t('title_' + a.title);
     }
 
     form.addEventListener('change', update);
