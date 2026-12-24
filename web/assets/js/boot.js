@@ -26,7 +26,7 @@ window.WN = {};
     scenery: 'assets/css/scenery.css' + version,
   };
   // Sahnesi olan temalar ve sahnedeki parça sayısı; bu stiller yalnızca gerekince yüklenir.
-  const PARTS = { aqua: 13, forest: 18, gold: 16, neon: 8, chill: 8, granite: 12, ruby: 14, retro: 7, stardust: 13 };
+  const PARTS = { aqua: 13, forest: 18, gold: 16, neon: 8, chill: 8, granite: 12, ruby: 14, retro: 8, stardust: 13 };
   let link = null;
   WN.scene = theme => {
     if (!(theme in PARTS)) return;
