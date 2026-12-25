@@ -94,4 +94,6 @@
   </div>
 </header>`);
   WN.scene(document.documentElement.dataset.theme);
+  // HouseNerd'deki oyunlarla ortak arkadaş listesi. Dosyası o depodadır (oyunlar/ortak/js/wordnerd.js); iki site aynı adreste durduğu için kayıt ortaktır.
+  if (location.pathname.startsWith('/WordNerdRevolution/')) document.addEventListener('DOMContentLoaded', () => import('/HouseNerd/oyunlar/ortak/js/wordnerd.js').catch(() => { }));
 })();
