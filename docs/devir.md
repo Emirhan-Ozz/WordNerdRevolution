@@ -50,9 +50,9 @@ Yayında: üç migration (`20261224150000_timed_pairs`, `20261224150100_whisper`
 
 **Yerel araçlar** (git dışında, bu bilgisayarda `.yerel/`): `art/bn0.mjs`, `bn1.mjs`, `bn2.mjs` arka planları yeniden çizer; `pgm/serve.mjs <port>` siteyi gerçek SQL ile yerelde açar (hazır veritabanı `snap2.tar`; `?as=ali|boss|misafir`, `npm install` ister).
 
-## Dal `giris-penceresi` (27.12.2026): yayında değil
+## Giriş penceresi (27.12.2026): yayında
 
-Giriş ekranı kalktı; oyun girmeden açılır. Yalnızca `web/` değişti, SQL ve Edge Function yok. `main`'e alınırsa hemen yayınlanır.
+Giriş ekranı kalktı; oyun girmeden açılır. Yalnızca `web/` değişti, SQL ve Edge Function yok. Dal `giris-penceresi` 27 Aralık 2026'da `main`'e alındı.
 
 - `assets/js/signin.js` (yeni): giriş ve kayıt penceresi, oturum isteyen sayfada çıkan "Bu sayfa için giriş gerekiyor" ekranı. `login.html` ve `register.html` bağlantıları bu pencereyi açar; iki dosya yalnızca dışarıdan gelen eski bağlantıları `#giris` / `#kayit` ile yönlendirir.
 - Misafir hesabı ilk tahminde (`WN.enter`, `auth.js`), zamanlı modda "Başla"ya basınca açılır. O ana kadar tahta tarayıcıda boş durur (`blank`, `game.js`) ve sunucudan oyun istenmez.

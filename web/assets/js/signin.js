@@ -182,6 +182,7 @@
     btn.insertAdjacentHTML('beforebegin', WN.guestTools());
     const [menu, register] = [btn.previousElementSibling.previousElementSibling, btn.previousElementSibling];
     btn.remove();
+    document.querySelector('.tools > .lang-btn')?.remove(); // oturum varken dil yalnızca Ayarlar menüsündedir
     const gear = document.querySelector('.settings-pop');
     gear.insertAdjacentHTML('beforeend', WN.logoutRow());
     for (const box of [menu, register, gear.lastElementChild]) WN.paint(box);

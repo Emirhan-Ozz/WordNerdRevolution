@@ -443,7 +443,7 @@ input[type=file]::file-selector-button:hover { border-color: var(--accent); }
 .search-box input { width: 100%; min-height: 38px !important; padding-left: 35px !important; border-radius: 99px !important; font-size: .92rem; }
 .search-link { display: none !important; }
 .tools { display: flex; align-items: center; gap: 7px; }
-.topbar > .brand + .tools { margin-left: auto; }
+.topbar > :is(.brand, .nav) + .tools { margin-left: auto; }
 /* HouseNerd'e dönüş düğmesi (HouseNerd deposundaki ev.js ekler): menünün içeriği ortalı kalır, düğme sol kenarın 18 piksel içine kayar. */
 .topbar > .ek-ev { position: relative; left: min(0px, calc(18px - (100vw - 1240px) / 2)); }
 .icon-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; transition: background .15s; }
