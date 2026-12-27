@@ -19,7 +19,7 @@
     async password(f) {
       // Şifre değişince sunucu bütün oturumları kapatır; bu cihaz yeni şifreyle yeniden girer.
       const error = await WN.signIn(WN.me.username, f.password);
-      if (error) { await WN.signOut(); WN.go('login.html'); return; }
+      if (error) { await WN.signOut(); WN.flash({ key: error, type: 'error', login: true }); WN.go('index.html'); return; }
       WN.busy = false;
       say('msg_password_changed', 'success');
     },
@@ -36,7 +36,7 @@
     async delete() {
       await WN.signOut();
       WN.flash({ key: 'msg_account_deleted' });
-      WN.go('login.html');
+      WN.go('index.html');
     },
   };
 

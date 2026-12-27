@@ -338,8 +338,9 @@
   /* ---------- Header menus ---------- */
 
   const noHover = window.matchMedia('(hover: none)');
-  const menus = [...document.querySelectorAll('.tool-menu')];
-  menus.forEach(menu => {
+  const menus = [];
+  WN.toolMenu = menu => {
+    menus.push(menu);
     const opener = menu.firstElementChild;
     const set = open => { menu.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
     set(false);
@@ -353,7 +354,8 @@
     });
     document.addEventListener('click', e => { if (!menu.contains(e.target)) set(false); });
     menu.addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); opener.focus(); opener.blur(); } });
-  });
+  };
+  document.querySelectorAll('.tool-menu').forEach(WN.toolMenu);
 
   // phones: the theme picker moves into the gear menu
   const slot = document.querySelector('.theme-slot'), pickerEl = document.querySelector('.theme-picker');

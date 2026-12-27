@@ -1,6 +1,7 @@
 // Oyun sayfası: günlük, sınırsız ve düello turları.
 (function () {
-  if (!WN.requireLogin()) return;
+  const challengeId = new URLSearchParams(location.search).get('challenge');
+  if (challengeId && !WN.requireLogin()) return; // düello turu davetli oyuncunundur; öteki oyunlar girmeden açılır
   const $ = id => document.getElementById(id);
   const board = $('board'), keyboard = $('keyboard'), sub = $('gameSub');
   const dialog = $('resultDialog');
@@ -10,7 +11,6 @@
   const stored = WN.store.get('wn_game_settings', {});
   const settings = { lang: stored.lang === 'en' ? 'en' : 'tr', mode: stored.mode === 'unlimited' ? 'unlimited' : 'daily', hard: !!stored.hard };
 
-  const challengeId = new URLSearchParams(location.search).get('challenge');
   const seriesUrl = 'challenge.html?id=' + encodeURIComponent(challengeId || '');
   let watch = null; // live boards of the rivals
   if (challengeId) document.body.classList.add('challenge-mode');
@@ -115,14 +115,34 @@
 
   /* ---------- Playing ---------- */
 
+  /** Before the first guess of a visitor nothing exists on the server: the board is empty and the game opens with that guess. */
+  const blank = () => ({
+    id: null, lang: settings.lang, mode: settings.mode, hard: settings.hard, length: 5, max: 6, rows: [], status: 'playing', previous: null,
+    date: new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10), // the day of the daily word follows Turkey
+  });
+
+  /** Opens the guest account and the game for the first guess. Returns a text key when it could not. */
+  async function openGame() {
+    const error = await WN.enter();
+    if (error === 'changed') WN.reload(); // signed in in another tab meanwhile: that account has its own game
+    if (error) return error;
+    const data = await WN.rpc('start_game', { lang: state.lang, mode: state.mode, hard: state.hard, new_game: false });
+    if (!data) return 'changed';
+    if (!data.ok) return data.error;
+    state = data.state;
+    renderSub();
+    return null;
+  }
+
   /** `sync` reads the open game again after a lost answer: the typed letters stay. */
   async function start(isNew = false, before = null, sync = false) {
     busy = true;
     $('retryBtn').disabled = true;
     syncControls();
     let data = null, error = 'err_network';
+    if (!WN.me && await WN.ready) return; // the page reloads with the user it found
     try {
-      data = challengeId ? await WN.rpc('challenge_start', { challenge_id: challengeId })
+      data = !WN.me ? { ok: true, state: blank() } : challengeId ? await WN.rpc('challenge_start', { challenge_id: challengeId })
         : await WN.rpc('start_game', { lang: settings.lang, mode: settings.mode, hard: settings.hard, new_game: isNew });
       if (!data) return;
       if (['err_challenge_join', 'err_challenge_wait', 'err_challenge_not_found'].includes(data.error)) { WN.go(seriesUrl, true); return; }
@@ -182,10 +202,17 @@
     row.classList.add('sending');
     let data = null;
     try {
+      const error = state.id || challengeId ? null : await openGame();
+      if (error) {
+        row.classList.remove('sending');
+        busy = false;
+        if (error !== 'changed') WN.toast(WN.t(error), 2600);
+        return;
+      }
       data = challengeId ? await WN.rpc('challenge_guess', { challenge_id: challengeId, round: state.round, word })
         : await WN.rpc('submit_guess', { game_id: state.id, word });
     } catch (e) {
-      unsure = true;
+      unsure = !!state.id;
       WN.toast(WN.t('err_network'));
     }
     row.classList.remove('sending');
@@ -654,7 +681,7 @@
   $('helpBtn').addEventListener('click', () => help.showModal());
   help.addEventListener('click', e => { if (e.target === help || e.target.closest('[data-close]')) help.close(); });
   help.addEventListener('close', () => WN.store.set('wn_help_seen', true));
-  if (!WN.store.get('wn_help_seen', false) && !challengeId) help.showModal();
+  if (!WN.store.get('wn_help_seen', false) && !challengeId && !WN.signingIn) help.showModal();
 
   document.addEventListener('wn:langchange', () => {
     if (!state || busy) return;

@@ -95,7 +95,7 @@ window.WN = {};
       WN.expired = true;
       WN.me = null;
       write('wn_me', null);
-      WN.flash({ key: 'msg_session_timeout', type: 'error' });
+      WN.flash({ key: 'msg_session_timeout', type: 'error', login: true });
     } else {
       if (timed) d.dataset.idle = String(IDLE_MS / 1000);
       write('wn_seen', Date.now());
@@ -118,12 +118,10 @@ window.WN = {};
 
   WN.siteName = location.host + location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
   WN.page = location.pathname.split('/').pop() || 'index.html';
-  WN.loginUrl = () => 'login.html?next=' + encodeURIComponent(WN.page + location.search);
-  // Hiç oturum yoksa <html data-need> sayfaları beklemeden girişe gider; geri kalan durumlara auth.js bakar.
-  if ('need' in d.dataset && !token) {
-    d.classList.add('gone');
-    WN.go(WN.loginUrl(), true);
-  }
+  // login.html ve register.html'e verilen dönüş adresi; yalnızca kendi sayfalarımız.
+  WN.next = () => { const to = new URLSearchParams(location.search).get('next') || ''; return /^[a-z_]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(to) ? to : 'index.html'; };
+  // Sunucudan veri isteyen sayfalar (<html data-need>) oturum yokken boş çizilmez; yerine signin.js'in ekranı gelir.
+  if ('need' in d.dataset && !WN.me) d.classList.add('wait');
 
   // ---------------------------------------------------------------- HTML parçaları
 

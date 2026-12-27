@@ -36,37 +36,11 @@
     finally { btn.disabled = false; form.classList.remove('sending'); }
   });
 
-  document.querySelectorAll('[data-logout]').forEach(form => WN.onSubmit(form, async () => {
+  WN.bindLogout = box => box.querySelectorAll('[data-logout]').forEach(form => WN.onSubmit(form, async () => {
     await WN.signOut();
-    WN.go('login.html');
+    WN.go('index.html');
   }));
-
-  WN.guestForm = (form, message) => {
-    if (me) { form.hidden = true; return; }
-    WN.onSubmit(form, async () => {
-      WN.busy = true;
-      const res = await WN.call('guest');
-      const error = res.error || await WN.signIn(res.username, res.password);
-      if (error) return WN.show(message, error);
-      WN.go(WN.landing());
-    });
-  };
-
-  // Üye zaten girmişse giriş/kayıt formu yerine hesabı gösterir.
-  WN.alreadyIn = to => {
-    if (!member) return false;
-    const box = document.getElementById('authBox');
-    box.className = '';
-    box.innerHTML = `<section class="card auth">
-      <h2 data-i18n="already_title"></h2>
-      <p><span data-i18n="already_as"></span> <b>@${esc(me.username)}</b> ${admin ? '<span class="badge" data-i18n="role_admin"></span>' : ''}</p>
-      <p class="muted" data-i18n="already_hint"></p>
-      <div class="denied-actions"><a class="btn" href="${esc(WN.landing())}" data-i18n="already_continue"></a>
-        <form><button class="btn primary" data-i18n="already_logout"></button></form></div></section>`;
-    WN.paint(box);
-    WN.onSubmit(box.querySelector('form'), async () => { await WN.signOut(); WN.go(to); });
-    return true;
-  };
+  WN.bindLogout(document);
 
   if (admin) {
     const tab = id => `<a href="admin.html?tab=${id}" data-i18n="tab_${id}"></a>`;

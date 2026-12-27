@@ -53,7 +53,8 @@
       </div>
     </div>`;
 
-  const guestMenu = () => `<div class="tool-menu guest-menu">
+  // Misafir hesabı sayfa açıkken oluşunca signin.js bunları menüye sonradan ekler; bu yüzden kullanıcı o anki WN.me'dir.
+  const guestMenu = (me = WN.me) => `<div class="tool-menu guest-menu">
       <button type="button" class="who guest-who" title="Misafir" data-i18n-title="guest" aria-label="Misafir">${WN.avatarTag(me.avatar, 30)}<span>@${esc(me.username)}</span></button>
       <div class="tool-pop profile-pop">
         <div class="pp-head">${WN.avatarTag(me.avatar, 44)}<div><b>@${esc(me.username)}</b><small class="muted" data-i18n="guest">Misafir</small></div></div>
@@ -77,19 +78,21 @@
       </div>
     </div>`;
 
+  WN.guestTools = () => `${guestMenu()}<a class="btn small primary" href="register.html" data-i18n="register_link">Kayıt ol</a>`;
+  WN.logoutRow = logout;
+
   document.currentScript.insertAdjacentHTML('beforebegin', `<a class="skip" href="#main" data-i18n="skip">İçeriğe geç</a>
 <div class="theme-fx" aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="index.html" aria-label="WordNerd">${WN.nerdyTag('idle', 'brand-nerdy')}<span class="brand-text">Word<span>Nerd</span></span></a>
-  ${me ? `<nav class="nav" aria-label="Menü" data-i18n-aria="nav_label">${nav('index.html', 'nav_play', 'Oyna', 'play')}${nav('challenges.html', 'nav_challenges', 'Meydan oku', 'swords')}${nav('leaderboard.html', 'nav_leaderboard', 'Liderlik', 'trophy')}</nav>
-  <form class="search-box" action="search.html" role="search">${icon('search', 16)}
+  <nav class="nav" aria-label="Menü" data-i18n-aria="nav_label">${nav('index.html', 'nav_play', 'Oyna', 'play')}${nav('challenges.html', 'nav_challenges', 'Meydan oku', 'swords')}${nav('leaderboard.html', 'nav_leaderboard', 'Liderlik', 'trophy')}</nav>
+  ${me ? `<form class="search-box" action="search.html" role="search">${icon('search', 16)}
     <input name="q" maxlength="30" placeholder="@kullanıcı ara" data-i18n-placeholder="search_placeholder" aria-label="Kullanıcı ara" data-i18n-aria="search_users" data-suggest="users"></form>` : ''}
   <div class="tools">
     <select id="themeSelect" title="Tema" data-i18n-title="theme">${THEMES.map(([v, tr]) => `<option value="${v}" data-i18n="theme_${v.replace('-', '_')}">${tr}</option>`).join('')}</select>
     <button type="button" class="icon-btn view-btn" title="Yalnızca temayı göster" data-i18n-title="view_theme" aria-label="Yalnızca temayı göster">${icon('eye', 20)}${icon('eyeoff', 20)}</button>
     ${me ? `<a class="icon-btn search-link" href="search.html" title="Ara" data-i18n-title="search_users" aria-label="Kullanıcı ara">${icon('search', 20)}</a>` : langBtn}
-    ${member ? bellMenu() + profileMenu() : me ? guestMenu() + `
-      <a class="btn small primary" href="register.html" data-i18n="register_link">Kayıt ol</a>` : ''}
+    ${member ? bellMenu() + profileMenu() : me ? WN.guestTools() : '<a class="btn small primary signin-btn" href="login.html" data-i18n="login_btn">Giriş yap</a>'}
     ${settingsMenu()}
   </div>
 </header>`);

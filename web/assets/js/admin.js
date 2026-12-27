@@ -1,6 +1,6 @@
 // Yönetim paneli. Yetkiyi her admin_* fonksiyonu sunucuda ayrıca denetler; buradaki denetim yalnızca görünüm içindir.
 (function () {
-  if (!WN.requireLogin()) return;
+  if (!WN.requireLogin(true)) return;
   const esc = WN.esc;
   const root = document.getElementById('admin');
   const messages = document.getElementById('messages');
@@ -13,7 +13,7 @@
       <h2 data-i18n="denied_title"></h2><p class="muted" data-i18n="denied_text"></p>
       <div class="denied-actions"><a class="btn primary" href="index.html" data-i18n="denied_back"></a>${WN.isMember() ? '' : '<a class="btn" href="register.html" data-i18n="register_link"></a>'}
         <form><button class="btn ghost" data-i18n="denied_switch"></button></form></div></section>`;
-    WN.onSubmit(root.querySelector('form'), async () => { await WN.signOut(); WN.go('login.html?admin=1&next=admin.html'); });
+    WN.onSubmit(root.querySelector('form'), async () => { await WN.signOut(); WN.flash({ login: true }); WN.reload(); });
     WN.paint(root);
     return;
   }

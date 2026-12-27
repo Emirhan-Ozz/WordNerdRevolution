@@ -884,12 +884,7 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
 /* ---------- Welcome, login, register ---------- */
 
 .auth { max-width: 520px; margin-inline: auto; }
-.auth-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); align-items: center; gap: 48px; padding: 24px 0; }
-.auth-layout .auth { margin: 0; max-width: none; }
 .ab-kicker { margin: 0 0 10px; color: var(--accent-ink); font-weight: 750; font-size: .95rem; }
-.welcome-title { margin: 0 0 22px; font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 850; }
-.welcome-art { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 22px; }
-.welcome-nerdy { width: 128px !important; }
 .demo-board { --t: clamp(40px, 5vw, 58px); display: grid; gap: 7px; perspective: 900px; }
 .demo-board .demo-row { --t: inherit; gap: 7px; }
 .demo-board .tile { animation: demo-turn 10s calc(var(--n) * .14s) var(--ease) infinite both, demo-face 10s calc(var(--n) * .14s) step-end infinite both; }
@@ -898,15 +893,19 @@ html[data-colorblind="on"] .key.correct::after { background: var(--ink); }
     0%, 85.1%, 100% { background: var(--tile-face); color: transparent; box-shadow: inset 0 0 0 2px var(--tile-border); }
     3.1% { background: linear-gradient(rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 60%) var(--c); color: var(--ink); box-shadow: inset 0 calc(var(--t) * -.075) 0 rgba(0, 0, 0, .2), inset 0 1.5px 0 rgba(255, 255, 255, .3); }
 }
-.guest-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 0 0 20px; }
-.guest-form p, .guest-form small { margin: 0; }
-.btn.play-now { --face: var(--accent); --edge: color-mix(in srgb, var(--accent) 70%, #000); --ink: var(--on-accent); min-height: 60px; padding: 14px 30px; border-radius: 20px; font-size: 1.18rem; box-shadow: 0 5px 0 var(--edge); }
-.btn.play-now:hover { box-shadow: 0 6px 0 var(--edge); }
-.btn.play-now:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge); }
-.welcome-points { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-weight: 650; font-size: .94rem; }
-.welcome-points li { display: flex; align-items: center; gap: 7px; }
-.welcome-points .ico { color: var(--accent-ink); }
 
+/* Giriş penceresi ve oturum isteyen sayfanın yerine gelen ekran (signin.js) */
+.signin-dialog h2 { margin: 0 44px 14px 0; }
+.signin-tabs { gap: 6px; }
+.signin-tabs button { min-height: 40px; padding: 7px 16px; border: 0; border-radius: 99px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.signin-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.signin-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 16px 0 0; }
+.signin-foot > .btn { margin-left: auto; }
+.signin-dialog.coded > :is(.form, .signin-tabs, .signin-foot, .dialog-x) { display: none; }
+.signin-dialog .recovery-box.nope { animation: nope .4s; }
+html:is(.wait, .gated) #main > :not(h1, #messages, .gate-box) { display: none !important; }
+.gate-box { max-width: 520px; margin: 40px auto; text-align: center; }
+.gate-box .nerdy { width: 104px; margin: 0 auto; }
 .denied { max-width: 520px; margin: 40px auto; text-align: center; }
 .denied-tiles { --t: 54px; display: flex; justify-content: center; gap: 7px; margin-bottom: 18px; }
 .denied-tiles .tile { animation: win .8s .2s var(--ease); }
@@ -1318,8 +1317,6 @@ html.only-theme :is(.nd-ledge, .nd-walker) { visibility: hidden; }
     .share-text { display: none; }
 }
 @media (max-width: 900px) {
-    .auth-layout { grid-template-columns: 1fr; gap: 26px; padding: 8px 0; }
-    .welcome { max-width: 520px; margin-inline: auto; }
     .settings-layout { grid-template-columns: 1fr; }
     .settings-nav { display: none; }
     .ab-hero { grid-template-columns: 1fr; padding: 26px; }
@@ -1394,7 +1391,8 @@ html.only-theme :is(.nd-ledge, .nd-walker) { visibility: hidden; }
     .guest-menu { display: none; }
     .nav a:not(.active) span { display: none; }
     .nav a { padding: 4px 9px; }
-    .guest-menu + .btn { padding-inline: 11px; }
+    .guest-menu + .btn, .signin-btn { padding-inline: 11px; }
+    .tools > .lang-btn { display: none; } /* dil Ayarlar menüsünde de var */
     .tools:has(.guest-who) .search-link { display: none !important; }
     .icon-btn { width: 38px; }
     .page-play .page { padding: 8px 8px max(8px, env(safe-area-inset-bottom)); }
@@ -1417,11 +1415,8 @@ html.only-theme :is(.nd-ledge, .nd-walker) { visibility: hidden; }
     .result-head .answer { --t: 32px; }
     .result-actions .btn { font-size: .92rem; }
     .dialog-actions .btn { flex: 1; }
-    .welcome-title { font-size: 2.1rem; margin-bottom: 16px; }
-    .welcome-nerdy { width: 94px !important; }
     .demo-board { --t: min(48px, calc((100vw - 170px) / 5)); gap: 5px; }
     .demo-board .demo-row { gap: 5px; }
-    .btn.play-now { width: 100%; }
     .ab-steps, .ab-grid { grid-template-columns: 1fr; }
     .ab-nerdy { width: 92px !important; }
     .ab-hero-art .demo-board { --t: 37px; }

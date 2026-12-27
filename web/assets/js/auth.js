@@ -6,10 +6,6 @@
 
   WN.emailFor = name => name.trim().toLowerCase() + '@users.wordnerd.local';
 
-  const param = name => new URLSearchParams(location.search).get(name) || '';
-  WN.next = () => (/^[a-z_]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(param('next')) ? param('next') : 'index.html');
-  WN.landing = () => (WN.next().startsWith('admin.html') && (!WN.me || WN.me.role !== 'admin') ? 'index.html' : WN.next());
-
   // Anahtar ağ yüzünden yenilenemediyse oturum boş döner ama tarayıcıda durur: bu bir çıkış değildir.
   // Sunucu anahtarı reddettiyse Supabase kaydı kendisi siler ve offline boş kalır.
   const getSession = async () => {
@@ -71,30 +67,40 @@
     return { error: error.name === 'FunctionsHttpError' ? 'err_server' : 'err_network' };
   };
 
-  // Veritabanı fonksiyonu çağrısı. Oturum düştüyse null döner ve girişe yönlendirir; ağ hatasında exception fırlatır.
+  // Veritabanı fonksiyonu çağrısı. Oturum düştüyse null döner ve sayfa giriş penceresiyle yenilenir; ağ hatasında exception fırlatır.
   WN.rpc = async (fn, args) => {
     const { offline } = await getSession();
     if (offline) throw offline; // anahtarsız istek "oturum yok" cevabı alır ve kullanıcıyı boşuna çıkarırdı
     const { data, error, status } = await sb.rpc(fn, args);
     if (status === 401 || error?.code === '42501' || data?.error === 'err_session') {
-      WN.flash({ key: 'err_session', type: 'error' });
       await WN.signOut();
-      WN.go('login.html');
+      WN.flash({ key: 'err_session', type: 'error', login: true });
+      WN.reload();
       return null;
     }
     if (error) throw error;
     return data;
   };
 
-  // Süresi dolan oturum kapanmadan ayrılınmaz; page.js'in aldığı mesaj da sonraki sayfaya taşınır.
-  const leave = to => {
-    WN.ready.then(reloading => {
-      if (reloading) return;
-      if (WN.shownFlash) WN.flash(WN.shownFlash);
-      WN.go(to, true);
-    });
-    return false;
+  // Oyun açmak için oturum gerekir. Hesabı olmayana misafir hesabı burada, yani ilk tahminde açılır; sayfa açılınca değil.
+  // Hazırsa null, değilse i18n anahtarı döner. 'changed': bu arada başka sekmede girilmiş, sayfa yenilenmeli.
+  WN.enter = async () => {
+    if (WN.me) return null;
+    await WN.ready;
+    const { session, offline } = await getSession();
+    if (offline) return 'err_network';
+    if (session) return await loadMe() ? 'changed' : 'err_network'; // var olan oturumun üstüne misafir açılmaz
+    const res = await WN.call('guest');
+    const error = res.error || await WN.signIn(res.username, res.password);
+    WN.busy = false;
+    if (error || !WN.me) return error || 'err_network';
+    document.documentElement.dataset.user = '1';
+    document.dispatchEvent(new Event('wn:enter'));
+    return null;
   };
-  WN.requireLogin = () => !!WN.me || leave(WN.loginUrl());
-  WN.requireMember = () => WN.isMember() || leave(WN.me ? 'register.html?guest=1' : WN.loginUrl());
+
+  // Oturum yoksa false döner ve sayfada giriş ekranını açar (signin.js). Önce ready beklenir: özet eksikse sayfa yenilenir.
+  const gate = member => { WN.ready.then(reloading => { if (!reloading) WN.gate(member); }); return false; };
+  WN.requireLogin = (noGuest = false) => !!WN.me || gate(noGuest);
+  WN.requireMember = () => WN.isMember() || gate(true);
 })();

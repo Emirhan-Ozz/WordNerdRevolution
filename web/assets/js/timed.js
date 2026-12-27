@@ -1,6 +1,5 @@
 // Zamanlı mod: 1 ya da 2 dakikada art arda kelime bulma.
 (function () {
-  if (!WN.requireLogin()) return;
   const $ = id => document.getElementById(id);
   const intro = $('timedIntro'), game = $('timedGame'), dialog = $('timedDialog');
   const clock = $('timedClock'), timeEl = $('timedTime'), scoreEl = $('timedScore'), streakEl = $('timedStreak'), infoEl = $('timedInfo');
@@ -167,6 +166,13 @@
   async function begin() {
     if (busy) return;
     busy = true;
+    const error = await WN.enter(); // a visitor gets the guest account here: the clock runs on the server
+    if (error) {
+      busy = false;
+      if (error === 'changed') WN.reload();
+      else WN.toast(WN.t(error), 2600);
+      return;
+    }
     if (dialog.open) dialog.close();
     intro.hidden = true;
     game.hidden = true;
@@ -272,7 +278,7 @@
   dialog.addEventListener('close', () => { if (state && state.status === 'finished') close(); });
   document.addEventListener('wn:langchange', () => { if (running() && !busy) { colour(); renderStatus(); } });
 
-  WN.rpc('timed_state').then(data => {
+  if (WN.me) WN.rpc('timed_state').then(data => {
     if (!data || !data.ok) return;
     showBests(data.best);
     if (data.state && data.state.status === 'playing' && !busy && !state) open(data.state);

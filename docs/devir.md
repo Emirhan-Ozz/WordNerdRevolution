@@ -50,8 +50,22 @@ Yayında: üç migration (`20261224150000_timed_pairs`, `20261224150100_whisper`
 
 **Yerel araçlar** (git dışında, bu bilgisayarda `.yerel/`): `art/bn0.mjs`, `bn1.mjs`, `bn2.mjs` arka planları yeniden çizer; `pgm/serve.mjs <port>` siteyi gerçek SQL ile yerelde açar (hazır veritabanı `snap2.tar`; `?as=ali|boss|misafir`, `npm install` ister).
 
+## Dal `giris-penceresi` (27.12.2026): yayında değil
+
+Giriş ekranı kalktı; oyun girmeden açılır. Yalnızca `web/` değişti, SQL ve Edge Function yok. `main`'e alınırsa hemen yayınlanır.
+
+- `assets/js/signin.js` (yeni): giriş ve kayıt penceresi, oturum isteyen sayfada çıkan "Bu sayfa için giriş gerekiyor" ekranı. `login.html` ve `register.html` bağlantıları bu pencereyi açar; iki dosya yalnızca dışarıdan gelen eski bağlantıları `#giris` / `#kayit` ile yönlendirir.
+- Misafir hesabı ilk tahminde (`WN.enter`, `auth.js`), zamanlı modda "Başla"ya basınca açılır. O ana kadar tahta tarayıcıda boş durur (`blank`, `game.js`) ve sunucudan oyun istenmez.
+- Liderlik, arama, profil, sohbet ve düellolar giriş ya da misafir oturumu ister: RPC'ler oturumsuz çağrıya veri vermez. Girmeden görünmeleri istenirse SQL değişikliği gerekir.
+- "Admin girişi" sekmesi kalktı; rol girişten sonra sunucudan okunur, yöneticide 30 dakika kuralı sürer.
+- Çıkış ana sayfaya döner. Süresi dolan ya da düşen oturumda sayfa giriş penceresiyle açılır.
+- Kurtarma kodu "Not aldım" denene kadar pencerede kalır; sayfa yenilenirse yeniden gösterilir.
+
+**Denenenler:** sahte sunucuyla başsız Chrome'da 60 denetim (ziyaretçi, misafir, üye, yönetici, kayıt, kopuk ağ, 30 dakika, eski bağlantılar, İngilizce, 320-1280 piksel, HouseNerd düğmeleriyle üst menü).
+**Denenmeyenler:** gerçek Supabase, davetle gelen misafirin canlı düellosu, gerçek telefon, Safari ve Firefox.
+
 ## Kod düzeni
-- `boot.js` `<head>` içinde çizimden önce çalışır (tema, dil, oturum özeti, girişe yönlendirme), `layout.js` üst menüyü çizer; geri kalan betikler `defer`.
+- `boot.js` `<head>` içinde çizimden önce çalışır (tema, dil, oturum özeti), `layout.js` üst menüyü çizer; geri kalan betikler `defer`.
 - Metinler `assets/js/lang/tr.js` ve `en.js`; sayfa yalnızca kendi dilini indirir. Yeni anahtar iki dosyaya da eklenir.
 - Simgeler tek dosyada: `assets/img/icons.svg`, betikte `WN.icon('ad')`.
 - CSS ya da betik değişince HTML dosyalarındaki `?v=` sayısı artırılır; yoksa tarayıcı eski dosyayı kullanabilir.
