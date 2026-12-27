@@ -384,7 +384,7 @@
   card_copied: "Card copied. Paste it into WhatsApp or Discord.",
   card_downloaded: "Card downloaded.",
   card_lost: "Not this time",
-  about_dev_title: "Developer",
+  about_dev_title: "Developers",
   about_dev: "Computer Programming student at Izmir University of Economics. WordNerd started as the term project for the Internet Programming II course and is still being developed.",
   colorblind_mode: "Orange and blue colors, with marks on the tiles (● right spot, ○ wrong spot).",
   followers: "Followers",

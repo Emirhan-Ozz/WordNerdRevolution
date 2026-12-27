@@ -384,7 +384,7 @@
   card_copied: "Kart panoya kopyalandı. WhatsApp ya da Discord'a yapıştırabilirsin.",
   card_downloaded: "Kart indirildi.",
   card_lost: "Bu sefer olmadı",
-  about_dev_title: "Geliştirici",
+  about_dev_title: "Geliştiriciler",
   about_dev: "İzmir Ekonomi Üniversitesi Bilgisayar Programcılığı öğrencisi. WordNerd, İnternet Programcılığı II dersinin dönem projesi olarak başladı ve geliştirilmeye devam ediyor.",
   colorblind_mode: "Turuncu ve mavi renkler, karelerde işaret (● doğru yer, ○ yanlış yer).",
   followers: "Takipçi",
