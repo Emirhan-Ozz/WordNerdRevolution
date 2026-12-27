@@ -178,7 +178,7 @@
       <tbody>${d.table.map((r, i) => `<tr><td><b>${i + 1}</b></td>${r.cells.map((c, k) => roundCell(c, r.winner === d.boards[k].name, d)).join('')}
         <td>${r.answer ? `<span class="mono">${esc(up(r.answer))}</span><br>` : ''}${!r.complete ? '<small class="muted" data-i18n="round_waiting"></small>'
           : r.winner ? '' : '<small class="muted" data-i18n="round_draw"></small>'}</td></tr>`).join('')}</tbody></table></div>
-      ${d.finished ? '' : '<p class="muted small" data-i18n="challenge_hidden"></p>'}`;
+      ${d.finished ? '' : ''}`;
   }
 
   function draw(d) {

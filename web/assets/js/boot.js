@@ -64,7 +64,8 @@ window.WN = {};
     if (box) box.innerHTML = '<i></i>'.repeat(PARTS[theme]);
   };
 
-  const lang = text('wn_ui_lang');
+  // Elle seçilen dil önce gelir; seçilmediyse tarayıcının dili kullanılır.
+  const lang = text('wn_ui_lang') || (/^tr/i.test(navigator.language || 'tr') ? 'tr' : 'en');
   d.dataset.theme = holiday && text('wn_holiday_skip') !== skip ? holiday : WN.ownTheme();
   if (text('wn_colorblind') === 'on') d.dataset.colorblind = 'on';
   if (lang === 'en') {

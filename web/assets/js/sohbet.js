@@ -391,7 +391,7 @@
     page.innerHTML = `<div class="card-head chat-head"><h2 data-i18n="nav_chat"></h2><nav class="tabs chat-tabs">
         <a href="sohbet.html?room=daily&lang=${lang}" class="${room === 'daily' ? 'active' : ''}" data-i18n="chat_daily"></a>
         <a href="sohbet.html?room=general" class="${room === 'general' ? 'active' : ''}" data-i18n="chat_general"></a></nav></div>
-      ${room === 'daily' ? `<div class="chat-sub"><p class="muted small" data-i18n="chat_daily_hint"></p><div class="seg chat-lang" role="group">${seg('tr')}${seg('en')}</div></div>` : ''}${UI}`;
+      ${room === 'daily' ? `<div class="chat-sub"><div class="seg chat-lang" role="group">${seg('tr')}${seg('en')}</div></div>` : ''}${UI}`;
     WN.paint(page);
     const chat = WN.chat(page);
     chat.start();

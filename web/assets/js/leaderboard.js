@@ -55,7 +55,7 @@
     return `<section class="card season-card"><div class="season-head"><span class="season-badge">S${id}</span><div>
       <b>${s.id < 0 ? t('season_upcoming', { s: label(0), d: day(s.from, true) })
         : t('season_now', { s: label(id), a: day(s.from), b: day(s.to, true), n: s.days_left })}</b>
-      <p class="muted small" data-i18n="season_hint"></p></div>
+      </div>
       ${s.id >= 0 ? link({ period: 'season' }, 'btn small', t('season_show')) : ''}</div>
       ${boards.length ? `<div class="season-winners"><b>${t('season_last_winners', { s: label(s.id - 1) })}</b><ul>${boards.map(b =>
         `<li>${t('board_' + b)}: ${s.last.filter(a => a.board === b).map(a => `<span class="rank-${a.rank}">${a.rank}</span> <a href="${WN.profileUrl(a.username)}">@${esc(a.username)}</a>`).join(' ')}</li>`).join('')}</ul></div>` : ''}

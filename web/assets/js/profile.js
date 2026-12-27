@@ -85,7 +85,7 @@
     return `<section class="card" id="rewards"><h2 data-i18n="rewards"></h2>
       ${p.season_titles.length ? `<p class="muted small" data-i18n="season_titles_label"></p><div class="season-titles">${p.season_titles.map(i => `<span class="badge accent" data-i18n="title_${esc(i)}"></span>`).join('')}</div>` : ''}
       ${p.unlock_all ? '<p class="badge accent" data-i18n="unlock_all_note"></p>' : ''}
-      <p class="muted" data-i18n="rewards_hint"></p>
+      
       <div class="achievements">${list.map(a => `<div class="ach ${a.unlocked ? 'done' : ''}"><div class="ach-icon">${icon(a.unlocked ? 'trophy' : 'lock', 22)}</div>
         <div class="ach-body"><div class="ach-title"><b data-i18n="ach_${a.id}"></b><span class="lvl lvl-${a.level}" data-i18n="lvl_${a.level}"></span></div>
         <small class="muted">${gifts(a.id)}</small>
