@@ -1,5 +1,23 @@
 # Devir notu
 
+## Veritabanı düzeni (27.12.2026): SQL yazmadan önce oku
+
+Tablolar 27 Aralık 2026 16.40'ta `public` ve `private` yerine bölümlere (şema) taşındı. İşi Deniz yaptı; dosya HouseNerd deposunda: `supabase/migrations/20261227200000_nerdhouse_bolumler.sql`. Güncel durum aynı deponun `docs/devir.md` dosyasının başında yazar, veritabanına dokunmadan önce orası okunur.
+
+- `nerdhouse`: profiles, user_recovery, follows, settings, attempts, avatar_items, backups.
+- `wordnerd`: games, scores, words, daily_words, definitions, timed_runs, timed_clues, challenges ve challenge_*, chat_messages, whispers, notifications, notebook_entries, seasons, season_awards, achievement_list.
+- Öbür dokuz oyunun verisi kendi bölümünde (`chessnerd`, `runnerd`, ...). Kullanıcı kimlikleri, şifreler ve oturumlar değişmedi.
+- İşlevlerin yeri ve adı aynı (`public`, `private`); sitedeki `rpc` çağrıları değişmez. `public.profiles`, `notebook_entries`, `words` ve `definitions` artık görünüm (view): site ve Edge Function'lar okumaya devam eder.
+
+**Kurallar**
+1. Yeni SQL tabloyu yeni adıyla anar: `wordnerd.games`, `nerdhouse.profiles`.
+2. Eski migration dosyaları ve `20261227200000` canlıda yeniden çalıştırılmaz.
+3. Bir işlev değişecekse eski dosyadan kopyalanmaz; canlıdaki hâli `pg_get_functiondef` ile alınır, onun üstünde değiştirilir. Bu depodaki eski migration'lar tabloları hâlâ `public.` adıyla anar.
+4. Geri alma dosyası (HouseNerd `supabase/tasima/geri.sql`) Deniz'e sorulmadan çalıştırılmaz.
+5. `scripts/import_users.mjs` `user_recovery` ve `follows` tablolarını `public`'ten okur; bu ikisinin görünümü yok, betik yeni düzende çalışmaz.
+
+**27 Aralık 18.38'de salt okuyarak bakıldı:** eski yerde tablo ve eski yere bakan işlev kalmadı, dört görünüm yerinde, satır sayıları sabahki yedekle aynı (yalnızca `games` iki yeni oyunla arttı). `anon` ve `authenticated` hiçbir tabloya doğrudan yazamıyor; settings, attempts, backups, avatar_items, timed_clues ve achievement_list onlara kapalı. Gece çalışan üç zamanlanmış iş taşımadan sonra henüz çalışmamıştı.
+
 ## Şu anki durum (24.12.2026)
 
 **Dal:** `main`. Yeni görünüm (PR #1) 24 Aralık 12.14'te birleştirildi ve yayında: https://emirhan-ozz.github.io/WordNerdRevolution/. `asama-0-1` ve `tasarim-yenileme` eski dallar; işe `main`'den başlanır.
