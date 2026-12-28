@@ -42,6 +42,41 @@
     document.dispatchEvent(new CustomEvent('wn:prefchange', { detail: {} }));
   });
 
+  /* ---------- Phone keyboard: the part of the screen it leaves free ---------- */
+
+  // Android shrinks the page under the keyboard, iOS only slides it over the page. While it is up, --vis and --vis-top hold
+  // the height and the start of the free part and 'wn:viewport' tells that they changed.
+  const vv = window.visualViewport;
+  const touch = window.matchMedia('(pointer: coarse)');
+  const typingIn = () => { const el = document.activeElement; return !!el && el.matches('input, textarea, [contenteditable]'); };
+  let rest = 0, wide = 0, left = 0;
+  WN.viewport = { height: innerHeight, covered: 0 };
+  function readViewport() {
+    if (!touch.matches || vv.scale > 1.05) return;
+    const h = Math.round(vv.height), w = innerWidth, busy = typingIn() || Date.now() - left < 700;
+    if (w !== wide && busy && wide) { // turned while typing: the free height without the keyboard can only be estimated
+      const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+      rest = Math.max(h, Math.round((Math.abs(w - long) < Math.abs(w - short) ? short : long) * .86));
+    } else rest = busy ? Math.max(rest, h) : h;
+    wide = w;
+    const covered = Math.max(rest, innerHeight) - h, up = covered > 120;
+    WN.viewport = { height: h, covered };
+    if (up) {
+      root.style.setProperty('--vis', h + 'px');
+      root.style.setProperty('--vis-top', Math.round(vv.offsetTop) + 'px');
+    } else {
+      root.style.removeProperty('--vis');
+      root.style.removeProperty('--vis-top');
+    }
+    document.dispatchEvent(new Event('wn:viewport'));
+  }
+  if (vv) {
+    document.addEventListener('focusout', () => { left = Date.now(); });
+    vv.addEventListener('resize', readViewport);
+    vv.addEventListener('scroll', readViewport);
+    readViewport();
+  }
+
   /* ---------- Toast: always above everything, open dialogs included ---------- */
 
   let toastEl = null, toastTimer = null;
@@ -429,4 +464,28 @@
     return box;
   };
   WN.paint(document);
+})();
+
+// Telefon ısınmasın: dokunmatik ekranda manzara, tahta açıkken ve bir süre dokunulmayınca dinlenir. Resim yerinde kalır, yalnızca kıpırdamaz; dokununca sürer.
+// Dinlenirken <html> "dinlen" sınıfını alır (nerdy.js duran Nerdy'yi çizmez). NerdHouse oyunlarındaki karşılığı ortak/js/serin.js.
+(function () {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  WN.rests = true; // ortak paket (HouseNerd) ikinci kez kurmasın
+  const root = document.documentElement, start = performance.now(), IDLE = 15000, PLAY = 6000;
+  let last = start, stopped = [];
+  // Yalnız süsler: manzara ve çizimlerin içindeki kıpırtılar. Bekleme halkası, sayaç gibi bir şey anlatan hareketler sürer.
+  const ornament = a => {
+    const el = a.effect && a.effect.target;
+    return el && a.effect.getComputedTiming().iterations === Infinity && (el === document.body || el.ownerSVGElement || el.closest('.theme-fx'));
+  };
+  function look() {
+    if (document.hidden) return;
+    const now = performance.now(), rest = now - last > IDLE || (now - start > PLAY && document.body.classList.contains('page-play'));
+    if (rest) for (const a of document.getAnimations()) { if (a.playState === 'running' && ornament(a)) { a.pause(); stopped.push(a); } }
+    else for (const a of stopped.splice(0)) if (a.effect && a.effect.target && a.effect.target.isConnected) a.play();
+    if (rest !== root.classList.contains('dinlen')) { root.classList.toggle('dinlen', rest); if (!rest && WN.nerdyWake) WN.nerdyWake(); }
+  }
+  const touched = () => { const long = performance.now() - last > IDLE; last = performance.now(); if (long) look(); };
+  for (const type of ['pointerdown', 'touchmove', 'scroll', 'keydown']) addEventListener(type, touched, { passive: true, capture: true });
+  setInterval(look, 2000);
 })();

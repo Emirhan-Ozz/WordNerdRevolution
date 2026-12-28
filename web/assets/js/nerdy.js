@@ -225,7 +225,8 @@
     while (b < -PI) b += 2 * PI;
     return [a * deg, b * deg];
   }
-  const set = (el, value, name = 'transform') => el.setAttribute(name, value);
+  // Değişmeyen değer yeniden yazılmaz; yazılsaydı tarayıcı resmi boşuna yeniden çizerdi.
+  const set = (el, value, name = 'transform') => { const had = el.nd || (el.nd = {}); if (had[name] !== value) { had[name] = value; el.setAttribute(name, value); } };
 
   function apply(me, o) {
     const p = me.p, turn = Math.abs(o.turn) < .12 ? .12 : Math.abs(o.turn), back = o.turn < 0;
@@ -295,18 +296,27 @@
     me.svg.classList.toggle('nd-empty', HIDE_HOLD.includes(me.anim));
   }
 
-  let running = false, before = 0;
+  // Telefon ısınmasın: hareket eden Nerdy saniyede 30, duran 15 kare çizilir; sayfa dinlenirken (html.dinlen) duran hiç çizilmez.
+  const phone = window.matchMedia('(pointer: coarse)'), QUIET = ['idle', 'read', 'think', 'sleep', 'peek', 'cover', 'spy', 'sad'];
+  let running = false, before = 0, gap = 0;
+  const next = () => (gap > 40 ? setTimeout(() => requestAnimationFrame(frame), gap - 14) : requestAnimationFrame(frame));
   function frame(now) {
-    const dt = Math.min(.05, (now - before) / 1000);
+    if (now - before < gap - 6) { next(); return; }
+    const dt = Math.min(.05, (now - before) / 1000), rest = phone.matches && root.classList.contains('dinlen');
+    let lively = false;
     before = now;
     running = false;
     actors.forEach((me, el) => {
       if (!el.isConnected) { actors.delete(el); view.unobserve(el); return; }
       if (!me.seen) return;
+      const quick = !QUIET.includes(me.anim) || now - me.start < 400;
+      if (rest && !quick && !me.until && me.blink < .05) return;
       running = true;
+      lively = lively || quick;
       step(el, me, now, dt);
     });
-    if (running) requestAnimationFrame(frame);
+    gap = !phone.matches ? 0 : lively ? 33 : 66;
+    if (running) next();
   }
   function wake() { if (!running && !calm.matches) { running = true; before = performance.now(); requestAnimationFrame(frame); } }
 
@@ -393,6 +403,7 @@
   WN.nerdyFace = (el, dir) => { const me = actors.get(el); if (me) me.dir = dir; };
   WN.nerdyLook = (x, y) => { pointer.x = x; pointer.y = y; };
   WN.nerdyKnown = el => actors.has(el);
+  WN.nerdyWake = wake;
   WN.nerdyMoves = Object.keys(POSES);
 
   /** Speech bubble over a Nerdy. */

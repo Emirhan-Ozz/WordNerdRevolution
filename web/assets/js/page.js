@@ -1,8 +1,6 @@
-// Sayfa iskeletinin geri kalanı: bir seferlik mesajlar, form yardımcıları, boş liste notu, yönetim düğmesi.
+// Sayfa iskeletinin geri kalanı: bir seferlik mesajlar, form yardımcıları, boş liste notu.
 (function () {
-  const { icon, esc, me } = WN;
-  const member = WN.isMember();
-  const admin = member && me.role === 'admin';
+  const { icon, esc } = WN;
   const params = p => (p ? ` data-i18n-params="${esc(JSON.stringify(p))}"` : '');
 
   WN.alertBox = (key, type = 'error', p = null) => `<div class="alert ${type}" role="${type === 'error' ? 'alert' : 'status'}"><span data-i18n="${esc(key)}"${params(p)}>${esc(WN.t(key, p))}</span>
@@ -41,12 +39,4 @@
     WN.go('index.html');
   }));
   WN.bindLogout(document);
-
-  if (admin) {
-    const tab = id => `<a href="admin.html?tab=${id}" data-i18n="tab_${id}"></a>`;
-    document.querySelector('.footer').insertAdjacentHTML('afterend', `<nav class="admin-fab" aria-label="Yönetim">
-      <div class="admin-fab-menu">${['words', 'dict', 'users', 'scores', 'backup'].map(tab).join('')}</div>
-      <a class="admin-fab-btn" href="admin.html" title="Yönetim paneli" data-i18n-title="admin_title">${icon('wrench')}<span data-i18n="nav_admin"></span></a></nav>`);
-    WN.paint(document.querySelector('.admin-fab'));
-  }
 })();

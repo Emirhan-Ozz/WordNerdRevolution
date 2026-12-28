@@ -166,14 +166,16 @@
   async function begin() {
     if (busy) return;
     busy = true;
+    if (dialog.open) { close(); state = null; dialog.close(); }
+    play.phone.open(); // phones open their keyboard only during the tap, so before the countdown
     const error = await WN.enter(); // a visitor gets the guest account here: the clock runs on the server
     if (error) {
       busy = false;
+      play.phone.close();
       if (error === 'changed') WN.reload();
       else WN.toast(WN.t(error), 2600);
       return;
     }
-    if (dialog.open) dialog.close();
     intro.hidden = true;
     game.hidden = true;
     await countdown();
@@ -183,6 +185,7 @@
     } catch (e) { }
     busy = false;
     if (!data || !data.ok) {
+      play.phone.close();
       intro.hidden = false;
       WN.toast(WN.t((data && data.error) || 'err_network'));
       return;
@@ -201,6 +204,7 @@
   }
 
   function close() {
+    play.phone.close();
     game.hidden = true;
     intro.hidden = false;
     document.body.classList.remove('playing');
@@ -268,6 +272,7 @@
     }));
     WN.nerdy($('timedNerdy'), state.score > 0 ? 'cheer' : 'sad');
     WN.sound(state.score > 0 ? 'win' : 'lose');
+    play.phone.close();
     if (!dialog.open) dialog.showModal();
     if (record) WN.confetti(clock);
   }

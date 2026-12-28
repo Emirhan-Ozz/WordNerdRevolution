@@ -260,6 +260,7 @@
       WN.confetti(play.row(at), up(state.answer));
     }
     await WN.pause(won ? 1500 : 900);
+    play.phone.close(); // before the dialog opens, or closing it would bring the keyboard back
     if (state === mine) openResult();
   }
 
@@ -664,9 +665,9 @@
   $('showResultBtn').addEventListener('click', openResult);
   if (noteBtn) noteBtn.addEventListener('click', addToNotebook);
   for (const id of ['newGameBtn', 'nextRoundBtn']) {
-    $(id).addEventListener('click', () => { dialog.close(); start(true); });
+    $(id).addEventListener('click', () => { dialog.close(); play.phone.open(); start(true); });
   }
-  $('goUnlimited').addEventListener('click', () => { dialog.close(); change('mode', 'unlimited'); });
+  $('goUnlimited').addEventListener('click', () => { dialog.close(); play.phone.open(); change('mode', 'unlimited'); });
   dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
   dialog.addEventListener('close', () => {
     if (state && state.status === 'lost' && !revealed) {
@@ -718,7 +719,7 @@
       $('nextRoundBtn').hidden = true;
       if (endShown || !state) return;
       endShown = true;
-      if (state.status === 'playing') { frozen = true; seriesOver(data); }
+      if (state.status === 'playing') { frozen = true; play.phone.close(); seriesOver(data); }
       else WN.toast(data.winner ? WN.t('series_winner', { u: '@' + data.winner }) : WN.t('st_draw'), 4000);
     });
     WN.onSubmit($('forfeitForm'), async () => {

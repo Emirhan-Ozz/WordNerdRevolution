@@ -421,6 +421,11 @@
     const [r, l] = roomSel.value.split(':');
     expand.href = 'sohbet.html?room=' + r + (l ? '&lang=' + l : '');
   };
+  // Dar ekranda pencere oyunun ve sayfanın üstünü kaplar: arkası karartılır, boşluğa dokununca kapanır.
+  const narrow = window.matchMedia(document.body.classList.contains('page-play') ? '(max-width: 1099px)' : '(max-width: 760px)');
+  const cover = () => widget.classList.toggle('over', narrow.matches);
+  cover();
+  narrow.addEventListener('change', cover);
   const setOpen = open => {
     widget.classList.toggle('open', open);
     widget.querySelector('.cw-launch').setAttribute('aria-expanded', String(open));
@@ -429,6 +434,7 @@
   };
   widget.querySelector('.cw-launch').addEventListener('click', () => setOpen(!widget.classList.contains('open')));
   widget.querySelector('.cw-close').addEventListener('click', () => setOpen(false));
+  widget.addEventListener('click', e => { if (e.target === widget && widget.classList.contains('over')) setOpen(false); });
   roomSel.addEventListener('change', () => {
     const [r, l] = roomSel.value.split(':');
     chat.setRoom(r, l || 'tr');
