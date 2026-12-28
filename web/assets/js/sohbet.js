@@ -15,6 +15,7 @@
     </div>
     <form class="chat-form" data-el="form" autocomplete="off">
       <p class="chat-note muted small" data-el="note" role="status" hidden></p>
+      <div class="chat-lock" data-el="lock" hidden><span data-el="lockText"></span><a class="btn small primary" data-el="lockGo"></a></div>
       <div class="chat-gif-preview" data-el="gifPreview" hidden><img alt="GIF" data-el="gifPreviewImg">
         <button type="button" class="btn small ghost" data-el="gifClear" aria-label="GIF'i kaldır" data-i18n-aria="chat_gif_remove">${WN.icon('close', 14)}</button></div>
       <div class="chat-gif-panel" data-el="gifPanel" hidden>
@@ -131,9 +132,17 @@
     let key = '';
     if (!canPost) key = 'chat_guest_note';
     else if (room === 'daily' && !solved) key = 'chat_solve_note';
-    note.hidden = !key;
-    if (key) note.textContent = WN.t(key);
+    if (!note.classList.contains('err')) note.hidden = true;
+    // Yazılamayan odada boş alan yerine sebebi ve çıkış yolu durur: misafire kayıt, günü bitirmeyene genel sohbet.
     const off = !!key;
+    $('lock').hidden = !off;
+    form.classList.toggle('locked', off);
+    if (off) {
+      $('lockText').textContent = WN.t(key);
+      $('lockGo').textContent = WN.t(canPost ? 'chat_general' : 'register_link');
+      $('lockGo').href = canPost ? 'sohbet.html?room=general' : 'register.html';
+      gifPanel.hidden = true;
+    }
     [text, sendBtn, gifBtn, spoilerBox].forEach(x => { x.disabled = off; });
   }
 
@@ -359,6 +368,29 @@
     $('gifHelp').hidden = true;
   }
 
+  // ---- telefon klavyesi: yazarken sohbet, ekranın klavyeden kalan bölümüne yerleşir ----
+  const frame = root.closest('.chat-widget') || root, vv = window.visualViewport;
+  let leave = null;
+  function fit() {
+    const on = !!vv && matchMedia('(pointer: coarse)').matches && form.contains(document.activeElement) && document.activeElement.matches('textarea, [type="text"]');
+    if (on && vv.scale > 1.05) return; // kullanıcı sayfayı yakınlaştırmış
+    const bottom = nearBottom(), was = frame.classList.contains('typing');
+    if (frame === page && on !== was) page.parentElement.style.minHeight = on ? page.parentElement.offsetHeight + 'px' : ''; // kart yerinden çıkınca sayfa kısalmasın
+    frame.classList.toggle('typing', on);
+    frame.classList.toggle('short', on && vv.height < 260);
+    if (on) {
+      frame.style.setProperty('--vt', vv.offsetTop + 'px');
+      frame.style.setProperty('--vh', vv.height + 'px');
+    }
+    if (on || was) autosize();
+    if (bottom) list.scrollTop = list.scrollHeight;
+  }
+  // Alandan çıkınca biraz beklenir: basılan düğme parmağın altından kaçmasın.
+  form.addEventListener('focusin', e => { if (e.target.matches('textarea, [type="text"]')) { clearTimeout(leave); fit(); } });
+  form.addEventListener('focusout', () => { clearTimeout(leave); leave = setTimeout(fit, 200); });
+  if (vv) ['resize', 'scroll'].forEach(type => vv.addEventListener(type, () => { if (frame.classList.contains('typing')) fit(); }));
+  [sendBtn, gifBtn].forEach(b => b.addEventListener('mousedown', e => e.preventDefault())); // odak alanda, klavye açık kalsın
+
   document.addEventListener('wn:notified', () => conn?.refresh()); // fısıltı bildirimi geldi
   document.addEventListener('wn:langchange', () => {
     typed();
@@ -445,6 +477,12 @@
     const saved = sessionStorage.getItem('wn_cw_room');
     if (saved && [...roomSel.options].some(o => o.value === saved)) { roomSel.value = saved; const [r, l] = saved.split(':'); chat.setRoom(r, l || 'tr'); }
   } catch (e) {}
+  ui.querySelector('[data-el="lockGo"]').addEventListener('click', e => {
+    if (!e.currentTarget.search) return; // misafir: kayıt sayfasına
+    e.preventDefault();
+    roomSel.value = 'general';
+    roomSel.dispatchEvent(new Event('change'));
+  });
   syncExpand();
   // Açık bırakılan pencere, içeriğin yanında boş yer varsa sonraki sayfada da açık gelir.
   const roomy = window.innerWidth - (document.body.classList.contains('page-play') ? 640 : 990) >= 800;

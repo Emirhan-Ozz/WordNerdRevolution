@@ -6,7 +6,8 @@
   /* ---------- Preferences ---------- */
 
   // lockGrey: letters known to be absent cannot be typed. Off by default: guessing them again is allowed.
-  const PREFS = { lockGrey: false, sound: false, askExit: true, holidayThemes: false, nerdy: true };
+  // phoneKeys: the game is typed with the phone's own keyboard instead of the drawn one (play.js). On by default at the owner's request (28.12.2026), touch only.
+  const PREFS = { lockGrey: false, phoneKeys: true, sound: false, askExit: true, holidayThemes: false, nerdy: true };
   WN.prefs = Object.assign({}, PREFS, WN.store.get('wn_prefs', {}));
   WN.setPref = function (name, on) {
     WN.prefs[name] = on;
@@ -41,41 +42,6 @@
     syncPrefs();
     document.dispatchEvent(new CustomEvent('wn:prefchange', { detail: {} }));
   });
-
-  /* ---------- Phone keyboard: the part of the screen it leaves free ---------- */
-
-  // Android shrinks the page under the keyboard, iOS only slides it over the page. While it is up, --vis and --vis-top hold
-  // the height and the start of the free part and 'wn:viewport' tells that they changed.
-  const vv = window.visualViewport;
-  const touch = window.matchMedia('(pointer: coarse)');
-  const typingIn = () => { const el = document.activeElement; return !!el && el.matches('input, textarea, [contenteditable]'); };
-  let rest = 0, wide = 0, left = 0;
-  WN.viewport = { height: innerHeight, covered: 0 };
-  function readViewport() {
-    if (!touch.matches || vv.scale > 1.05) return;
-    const h = Math.round(vv.height), w = innerWidth, busy = typingIn() || Date.now() - left < 700;
-    if (w !== wide && busy && wide) { // turned while typing: the free height without the keyboard can only be estimated
-      const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-      rest = Math.max(h, Math.round((Math.abs(w - long) < Math.abs(w - short) ? short : long) * .86));
-    } else rest = busy ? Math.max(rest, h) : h;
-    wide = w;
-    const covered = Math.max(rest, innerHeight) - h, up = covered > 120;
-    WN.viewport = { height: h, covered };
-    if (up) {
-      root.style.setProperty('--vis', h + 'px');
-      root.style.setProperty('--vis-top', Math.round(vv.offsetTop) + 'px');
-    } else {
-      root.style.removeProperty('--vis');
-      root.style.removeProperty('--vis-top');
-    }
-    document.dispatchEvent(new Event('wn:viewport'));
-  }
-  if (vv) {
-    document.addEventListener('focusout', () => { left = Date.now(); });
-    vv.addEventListener('resize', readViewport);
-    vv.addEventListener('scroll', readViewport);
-    readViewport();
-  }
 
   /* ---------- Toast: always above everything, open dialogs included ---------- */
 

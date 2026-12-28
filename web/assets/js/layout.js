@@ -15,6 +15,8 @@
   // Bu tarayıcıda saklanan açık/kapalı tercihler (common.js'teki WN.prefs). settings.html aynı satırları açıklamasıyla gösterir.
   const PREFS = [
     ['lockGrey', 'keyoff', 'pref_grey', 'Gri harfleri kilitle', 'pref_grey_hint', 'Kelimede olmadığı belli olan harfler yazılamaz. Kapalıyken istediğin harfi yazabilirsin.'],
+    // Telefon klavyesi yalnızca dokunmatik cihazda bir şey değiştirir (play.js).
+    ...(matchMedia('(pointer: coarse)').matches ? [['phoneKeys', 'keys', 'keys_phone', 'Telefon klavyesi', 'keys_phone_hint', 'Oyunda telefonunun kendi klavyesiyle yazarsın.']] : []),
     ['sound', 'sound', 'pref_sound', 'Ses ve titreşim', 'pref_sound_hint', 'Tuşlarda ve kareler dönerken kısa sesler; telefonda hafif titreşim.'],
     ['colorblind', 'contrast', 'cb_short', 'Renk körü modu', 'colorblind_mode', 'Turuncu ve mavi renkler, karelerde işaret (● doğru yer, ○ yanlış yer).'],
     ['holidayThemes', 'calendar', 'pref_holiday', 'Özel gün temalarını aç', 'pref_holiday_hint', '29 Ekim, 23 Nisan ve X-mas (24-31 Aralık) temaları yılın her günü seçilebilir. Kapalıyken yalnızca kendi günlerinde çıkar.'],

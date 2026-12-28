@@ -10,86 +10,6 @@
   const pause = ms => new Promise(r => setTimeout(r, ms));
   WN.pause = pause;
 
-  /* ---------- The phone's own keyboard ---------- */
-
-  const touch = window.matchMedia('(pointer: coarse)');
-
-  /**
-   * On touch screens the letters come from the phone's own keyboard. A phone opens it only for a focused text field and only
-   * during a tap, so an invisible field takes the letters and hands every change on to press().
-   *   letters(text)   the letters of the word language in a piece of text
-   *   changed()       the keyboard came up or went away
-   */
-  function phoneKeyboard({ press, letters, changed }) {
-    const PAD = '........'; // something to delete must always stand before the caret, or the delete key stays silent
-    const root = document.documentElement;
-    const form = document.createElement('form'), input = document.createElement('input');
-    const attrs = { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'send', tabindex: '-1', 'data-i18n-aria': 'type_letters', 'aria-label': WN.t('type_letters') };
-    for (const name in attrs) input.setAttribute(name, attrs[name]);
-    form.className = 'phone-field';
-    form.append(input);
-    document.body.append(form);
-
-    let old = PAD, up = false, entered = 0;
-    const focused = () => document.activeElement === input;
-    const refill = () => {
-      if (input.value !== PAD) input.value = PAD;
-      old = PAD;
-      if (focused()) input.setSelectionRange(PAD.length, PAD.length);
-    };
-    refill();
-
-    // Phones send no key names, so the old and the new text are compared. Swiped words and corrections work this way, too.
-    input.addEventListener('input', e => {
-      const now = input.value;
-      let a = 0, b = 0;
-      while (a < old.length && a < now.length && old[a] === now[a]) a++;
-      while (b < old.length - a && b < now.length - a && old[old.length - 1 - b] === now[now.length - 1 - b]) b++;
-      const gone = old.slice(a, old.length - b), came = now.slice(a, now.length - b);
-      old = now;
-      const backs = Math.max(letters(gone).length, gone && !came ? 1 : 0);
-      for (let i = 0; i < backs; i++) press('back');
-      letters(came).forEach(press);
-      if (old.length < 4 || old.length > 60) refill();
-    });
-
-    const enter = () => {
-      if (Date.now() - entered < 300) return; // some keyboards send the key and submit the form as well
-      entered = Date.now();
-      press('enter');
-    };
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) enter(); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); press(e.key === 'ArrowLeft' ? 'left' : 'right'); }
-    });
-    form.addEventListener('submit', e => { e.preventDefault(); enter(); });
-
-    function sync() {
-      const now = focused() && WN.viewport.covered > 120;
-      if (up && !now && focused()) { up = false; input.blur(); return; } // put away with the phone's own button: the field keeps the focus there
-      up = now;
-      root.classList.toggle('typing', up);
-      root.classList.toggle('typing-low', up && WN.viewport.height < 300);
-      changed(focused());
-    }
-    input.addEventListener('focus', sync);
-    input.addEventListener('blur', () => { up = false; sync(); });
-    document.addEventListener('wn:viewport', sync);
-
-    return {
-      refill,
-      /** Only works during a tap. */
-      open() {
-        if (!touch.matches) return;
-        if (focused() && !up) input.blur(); // focused without a keyboard: only a new focus brings it back
-        if (!focused()) refill();
-        input.focus({ preventScroll: true });
-        refill();
-      },
-      close() { if (focused()) input.blur(); },
-    };
-  }
-
   /**
    * One board with its keyboard. Rows and keys are built once and only their classes change afterwards.
    *   ready()    may the player type now?
@@ -101,7 +21,6 @@
     let letters = [], cursor = 0;
     let best = {};
     let keys = new Map(), keysFor = '';
-    let now = -1; // the row in play; while it turns `open` is already -1
 
     board.style.setProperty('--step', step + 'ms');
     board.style.setProperty('--flip', flip + 'ms');
@@ -136,7 +55,7 @@
 
     function fill(r, row, extra = '') {
       const el = board.children[r];
-      el.className = 'row' + (r === open ? ' open' : '') + (r === now ? ' now' : '') + (row && row.clue ? ' clue-row' : '');
+      el.className = 'row' + (r === open ? ' open' : '') + (row && row.clue ? ' clue-row' : '');
       if (row) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', speak(row)); }
       else { el.removeAttribute('role'); el.removeAttribute('aria-label'); }
       const chars = row ? [...row.word] : [];
@@ -152,8 +71,7 @@
       lang = l;
       build(total, width);
       open = playing && done.length < total ? done.length : -1;
-      now = open < 0 ? done.length - 1 : open;
-      typeBtn.hidden = open < 0;
+      if (!playing) rest();
       for (let r = 0; r < total; r++) fill(r, done[r] || null);
       colour(done);
       clear();
@@ -163,7 +81,6 @@
     /** Turns the tiles of a guess one by one. Resolves when the last one lies face up. */
     async function reveal(r, row) {
       open = -1;
-      now = r;
       fill(r, row, calm.matches ? '' : ' reveal');
       live.textContent = WN.t('guess_n', { n: r + 1 }) + ': ' + speak(row);
       if (!calm.matches) {
@@ -180,7 +97,7 @@
     function clear() {
       letters = Array(cols).fill('');
       cursor = 0;
-      phone.refill();
+      forget();
       draw();
     }
 
@@ -211,8 +128,9 @@
       WN.toast(WN.t(key, params));
     }
 
-    function press(key) {
-      if (!ready() || open < 0) return;
+    /** Returns true when a letter was written. */
+    function press(key, field = false) {
+      if (!ready() || open < 0 || (field && document.querySelector('dialog[open]'))) return;
       if (key === 'enter') {
         if (letters.some(ch => !ch)) { refuse('err_length', { n: cols }); return; }
         onSubmit(letters.join(''));
@@ -237,29 +155,8 @@
         WN.sound('key');
       }
       draw();
+      return key.length === 1;
     }
-
-    /* Phone keyboard: every tap on the board or the letters below it brings it up, a tap beside them puts it away */
-
-    const typeBtn = document.createElement('button');
-    typeBtn.type = 'button';
-    typeBtn.className = 'btn primary type-btn';
-    typeBtn.hidden = true;
-    typeBtn.innerHTML = WN.icon('pen', 18) + '<span data-i18n="tap_to_type"></span>';
-    keyboard.after(WN.paint(typeBtn));
-    const phone = phoneKeyboard({
-      press,
-      letters: s => [...low(lang === 'en' ? s.replace(/[ıİ]/g, 'i') : s.normalize('NFC'))].filter(ch => ABC[lang].includes(ch)),
-      changed: focused => { typeBtn.classList.toggle('off', focused); },
-    });
-    const wrap = board.parentElement;
-    for (const el of [wrap, keyboard, typeBtn]) {
-      el.addEventListener('mousedown', e => { if (touch.matches) e.preventDefault(); }); // the field keeps the focus
-      el.addEventListener('click', () => { if (open >= 0) phone.open(); });
-    }
-    document.addEventListener('click', e => {
-      if (document.documentElement.classList.contains('typing') && !e.target.closest('dialog') && ![wrap, keyboard, typeBtn].some(el => el.contains(e.target))) phone.close();
-    });
 
     board.addEventListener('click', e => {
       const tile = e.target.closest('.row.open .tile');
@@ -324,14 +221,14 @@
     let touched = 0;
     keyboard.addEventListener('pointerdown', e => {
       const b = e.target.closest('.key');
-      if (!b || b.disabled || e.button || touch.matches) return; // on touch screens the keys only show the colours
+      if (!b || b.disabled || e.button) return;
       e.preventDefault();
       touched = Date.now();
       press(b.dataset.key);
     });
     keyboard.addEventListener('click', e => {
       const b = e.target.closest('.key');
-      if (b && !touch.matches && Date.now() - touched > 800) press(b.dataset.key);
+      if (b && Date.now() - touched > 800) press(b.dataset.key);
     });
 
     const NAMED = { Backspace: 'back', ArrowLeft: 'left', ArrowRight: 'right' };
@@ -354,8 +251,120 @@
       }
     });
 
+    /* The phone's own keyboard, for players who chose it (WN.prefs.phoneKeys). An invisible field takes the letters. */
+
+    const touch = window.matchMedia('(pointer: coarse)');
+    // A phone on its side has no room for a board above its own keyboard: there the drawn keys stand beside the board (style.css).
+    const turned = window.screen.orientation;
+    const flat = () => !!turned && turned.type.startsWith('landscape') && Math.min(screen.width, screen.height) < 600;
+    const phone = () => touch.matches && !!WN.prefs.phoneKeys && !flat();
+    // Backspace says nothing in an empty field, so two spaces always stand in it.
+    const REST = '  ';
+    const field = document.createElement('input');
+    Object.assign(field, { type: 'text', className: 'phone-field', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, enterKeyHint: 'go', value: REST });
+    field.setAttribute('autocorrect', 'off');
+    const swap = document.createElement('button');
+    swap.type = 'button';
+    swap.className = 'chip-btn kb-swap';
+    keyboard.before(swap);
+    document.body.append(field); // outside the game, so it can take the focus while the board is still hidden
+
+    // What the field holds and which of its letters are on the board. Android keyboards rewrite a whole word at once,
+    // so the field is never touched while they compose: only the difference is played.
+    let held = [...REST], played = held.map(() => false);
+    function settle() {
+      held = [...REST];
+      played = held.map(() => false);
+      if (field.value !== REST) field.value = REST;
+      field.setSelectionRange(REST.length, REST.length);
+    }
+    function forget() { played.fill(false); }
+
+    function take() {
+      const now = [...field.value.normalize('NFC')].map(low);
+      let a = 0, z = 0;
+      while (a < now.length && a < held.length && now[a] === held[a]) a++;
+      while (z < now.length - a && z < held.length - a && now[now.length - 1 - z] === held[held.length - 1 - z]) z++;
+      const gone = played.slice(a, held.length - z).filter(Boolean).length, cut = held.length - z - a, fresh = now.slice(a, now.length - z);
+      // the player deleted: at least one letter goes, also when the field had nothing of this row
+      for (let n = fresh.length || !cut ? gone : Math.max(1, gone); n > 0; n--) press('back');
+      const kept = [played.slice(0, a), played.slice(held.length - z)];
+      held = now;
+      played = [...kept[0], ...fresh.map(ch => press(ch, true) === true), ...kept[1]];
+    }
+
+    field.addEventListener('input', e => {
+      take();
+      if (!e.isComposing) settle();
+    });
+    field.addEventListener('compositionend', () => { take(); settle(); });
+    field.addEventListener('beforeinput', e => {
+      if (e.inputType === 'insertLineBreak') { e.preventDefault(); press('enter'); }
+      else if (!field.value && e.inputType.startsWith('delete')) press('back');
+    });
+    field.addEventListener('keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = { Enter: 'enter', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+      if (!key) return;
+      e.preventDefault();
+      press(key);
+    });
+
+    // Is the phone's keyboard up? Only the room it takes tells.
+    const vv = window.visualViewport;
+    const tall = {};
+    const raised = () => {
+      const h = vv.height * vv.scale, w = Math.round(vv.width * vv.scale);
+      tall[w] = Math.max(tall[w] || 0, h);
+      return h < tall[w] - 120;
+    };
+    function fit() {
+      const on = raised() && document.activeElement === field, was = document.body.classList.contains('kb-up');
+      document.body.classList.toggle('kb-up', on);
+      document.body.classList.toggle('kb-tight', on && vv.height < 400);
+      if (on) document.body.style.setProperty('--seen', Math.floor(vv.height) + 'px');
+      if (on && !was) window.scrollTo(0, 0);
+    }
+    vv.addEventListener('resize', fit);
+    field.addEventListener('focus', () => { settle(); fit(); });
+    field.addEventListener('blur', fit);
+    fit();
+
+    /** Opens the phone's keyboard; must run in a tap. */
+    function type() {
+      if (!phone()) return;
+      if (document.activeElement === field && !raised()) field.blur(); // Android keeps the focus when its keyboard is put away
+      field.focus({ preventScroll: true });
+    }
+    const rest = () => field.blur();
+
+    function syncPhone() {
+      const on = phone();
+      swap.hidden = !touch.matches || flat();
+      const name = WN.t(on ? 'keys_game' : 'keys_phone');
+      swap.innerHTML = WN.icon('keys', 18) + '<span></span>';
+      swap.lastChild.textContent = name;
+      swap.setAttribute('aria-label', name);
+      field.setAttribute('aria-label', WN.t('keyboard_label'));
+      field.hidden = !on;
+      if (!on) rest();
+      keyboard.classList.toggle('strip', on);
+    }
+    syncPhone();
+    touch.addEventListener('change', syncPhone);
+    if (turned) turned.addEventListener('change', syncPhone);
+    document.addEventListener('wn:prefchange', syncPhone);
+    document.addEventListener('wn:langchange', syncPhone);
+    swap.addEventListener('click', () => {
+      WN.setPref('phoneKeys', !WN.prefs.phoneKeys);
+      if (open >= 0) type();
+    });
+    for (const el of [board, keyboard]) el.addEventListener('click', () => { if (open >= 0 && ready()) type(); });
+    // A tap beside the field would take its focus and put the keyboard away.
+    for (const el of [board, keyboard, swap]) el.addEventListener('mousedown', e => { if (phone()) e.preventDefault(); });
+
     return {
-      render, reveal, wave, colour, clear, shake, refuse, up, phone,
+      render, reveal, wave, colour, clear, shake, refuse, up, type, rest,
       row: r => board.children[r],
       get open() { return open; },
       get count() { return letters.filter(Boolean).length; },

@@ -69,7 +69,7 @@
         <div class="editor-preview"><div class="ep-cover">${banner(p.avatar.banner, 'id="previewBanner"')}</div>
           <span class="avatar" id="avatarPreview" data-avatar="{}"></span>
           <div class="ep-name"><b>@${esc(p.username)}</b><span class="badge accent" id="previewTitle"></span></div>
-          <button type="button" class="chip-btn" id="randomAvatarBtn">${icon('refresh', 18)}<span data-i18n="ed_random"></span></button></div>
+          <button type="button" class="chip-btn" id="randomAvatarBtn" data-i18n-aria="ed_random">${icon('refresh', 18)}<span data-i18n="ed_random"></span></button></div>
         <div class="editor-options"><div class="ed-tabs" role="tablist" data-i18n-aria="edit_avatar" aria-label="Avatar">${names.map((n, i) => `<button type="button" role="tab" id="edTab-${n}" aria-controls="edPanel-${n}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''} data-i18n="ed_${n}"></button>`).join('')}</div>
           ${names.map((n, i) => `<div class="ed-panel" role="tabpanel" id="edPanel-${n}" aria-labelledby="edTab-${n}"${i ? ' hidden' : ''}>${TABS[n].map(slot => slot === 'title' ? titles() : group(slot)).join('')}</div>`).join('')}
           <p class="opt-hint small muted" id="optHint" role="status" data-i18n="ed_hint"></p></div>

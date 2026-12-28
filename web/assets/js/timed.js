@@ -166,12 +166,12 @@
   async function begin() {
     if (busy) return;
     busy = true;
-    if (dialog.open) { close(); state = null; dialog.close(); }
-    play.phone.open(); // phones open their keyboard only during the tap, so before the countdown
+    if (dialog.open) dialog.close();
+    play.type(); // here and not after the countdown: phones open their keyboard only in a tap
     const error = await WN.enter(); // a visitor gets the guest account here: the clock runs on the server
     if (error) {
       busy = false;
-      play.phone.close();
+      play.rest();
       if (error === 'changed') WN.reload();
       else WN.toast(WN.t(error), 2600);
       return;
@@ -185,7 +185,7 @@
     } catch (e) { }
     busy = false;
     if (!data || !data.ok) {
-      play.phone.close();
+      play.rest();
       intro.hidden = false;
       WN.toast(WN.t((data && data.error) || 'err_network'));
       return;
@@ -204,7 +204,6 @@
   }
 
   function close() {
-    play.phone.close();
     game.hidden = true;
     intro.hidden = false;
     document.body.classList.remove('playing');
@@ -248,11 +247,13 @@
   function lostRun(error) {
     clearInterval(tick);
     state = null;
+    play.rest();
     close();
     WN.toast(WN.t(error), 3500);
   }
 
   function showResult() {
+    play.rest();
     const record = state.best !== null && state.best !== undefined && state.score > 0 && state.score >= state.best;
     $('timedFinal').textContent = state.score;
     $('timedSummary').textContent = WN.t(state.words ? 'timed_summary' : 'timed_none', { s: state.solved, w: state.words, b: state.bonus || 0 });
@@ -272,7 +273,6 @@
     }));
     WN.nerdy($('timedNerdy'), state.score > 0 ? 'cheer' : 'sad');
     WN.sound(state.score > 0 ? 'win' : 'lose');
-    play.phone.close();
     if (!dialog.open) dialog.showModal();
     if (record) WN.confetti(clock);
   }
