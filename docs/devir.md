@@ -1,6 +1,8 @@
 # Devir notu
 
-## Buluttan devir: mobil işi (28.12.2026, `devir/bulut` dalı, YAYINDA DEĞİL)
+## Buluttan devir: mobil işi (28.12.2026, YAYINDA)
+
+Bilgisayardaki oturum 17 sayfayı 320, 360, 430 ve 740x360 telefon taklidinde taradı (yana taşma ve hata yok) ve `main`e aldı. Aşağıdaki "Kalan"dan gerçek telefon denemesi hâlâ açık.
 
 İşi bilgisayardaki oturum sürdürecek. `main`e ve canlıya bir şey gönderilmedi, veritabanı değişmedi (yalnız okundu). Deniz bitince sormadan yayınlanmasına izin vermişti, sonra yayını durdurdu; yayına bilgisayardaki oturum karar verir.
 
