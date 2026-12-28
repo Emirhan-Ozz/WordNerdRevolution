@@ -108,6 +108,16 @@ Tablolar 27 Aralık 2026 16.40'ta `public` ve `private` yerine bölümlere (şem
 
 **27 Aralık 18.38'de salt okuyarak bakıldı:** eski yerde tablo ve eski yere bakan işlev kalmadı, dört görünüm yerinde, satır sayıları sabahki yedekle aynı (yalnızca `games` iki yeni oyunla arttı). `anon` ve `authenticated` hiçbir tabloya doğrudan yazamıyor; settings, attempts, backups, avatar_items, timed_clues ve achievement_list onlara kapalı. Gece çalışan üç zamanlanmış iş taşımadan sonra henüz çalışmamıştı.
 
+## Telefon turu (28.12.2026)
+
+`mobil/telefon-klavyesi` dalı; HouseNerd deposunda aynı adlı dal var, ikisi birlikte yayınlanmalı. Deniz'in aynı gün yayınladığı mobil işle birleştirildi; **YAYINLANMADI**. `?v=19`.
+
+- Yönetim paneli NerdHouse'un ana ekranına taşındı: HouseNerd `web/assets/js/yonetim.js`. Buradaki `admin.js`, "Yönetim" düğmesi ve yazıları kaldırıldı; `admin.html` yalnızca oraya yönlendirir. SQL değişmedi, yetkiyi yine `admin_*` işlevleri denetler.
+- Telefon klavyesi Deniz'inki (yukarıdaki bölüm); bu daldaki ikinci klavye birleştirmede bırakıldı.
+- Dar ekranda açılan sohbet tahtanın üstünü bütünüyle örter; arkasında kalan tuşlar basılabilir gibi görünmüyor, boşluğa dokununca kapanır (`.chat-widget.over`). Yazarken yerini Deniz'in `.typing` düzeni belirler.
+- Telefon ısınmasın diye: Nerdy dururken seyrek çizilir, manzara tahta açıkken ve 15 saniye dokunulmayınca durur (`common.js`'in sonu, `html.dinlen`). `nerdy.js`'in çizim döngüsü HouseNerd'deki `ortak/js/nerdy.js` ile aynı kalmalı.
+- `npm test`: `rls_anon.test.mjs` 31 denemede düşüyor. Tablolar 27 Aralık'ta bölümlere taşındı; test hâlâ eski adları soruyor ve 401/403 beklerken 404 (tablo yok) alıyor. Öbür testler geçiyor. Test yeni düzene göre yazılmalı.
+
 ## Şu anki durum (24.12.2026)
 
 **Dal:** `main`. Yeni görünüm (PR #1) 24 Aralık 12.14'te birleştirildi ve yayında: https://emirhan-ozz.github.io/WordNerdRevolution/. `asama-0-1` ve `tasarim-yenileme` eski dallar; işe `main`'den başlanır.

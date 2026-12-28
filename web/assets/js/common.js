@@ -431,3 +431,27 @@
   };
   WN.paint(document);
 })();
+
+// Telefon ısınmasın: dokunmatik ekranda manzara, tahta açıkken ve bir süre dokunulmayınca dinlenir. Resim yerinde kalır, yalnızca kıpırdamaz; dokununca sürer.
+// Dinlenirken <html> "dinlen" sınıfını alır (nerdy.js duran Nerdy'yi çizmez). NerdHouse oyunlarındaki karşılığı ortak/js/serin.js.
+(function () {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  WN.rests = true; // ortak paket (HouseNerd) ikinci kez kurmasın
+  const root = document.documentElement, start = performance.now(), IDLE = 15000, PLAY = 6000;
+  let last = start, stopped = [];
+  // Yalnız süsler: manzara ve çizimlerin içindeki kıpırtılar. Bekleme halkası, sayaç gibi bir şey anlatan hareketler sürer.
+  const ornament = a => {
+    const el = a.effect && a.effect.target;
+    return el && a.effect.getComputedTiming().iterations === Infinity && (el === document.body || el.ownerSVGElement || el.closest('.theme-fx'));
+  };
+  function look() {
+    if (document.hidden) return;
+    const now = performance.now(), rest = now - last > IDLE || (now - start > PLAY && document.body.classList.contains('page-play'));
+    if (rest) for (const a of document.getAnimations()) { if (a.playState === 'running' && ornament(a)) { a.pause(); stopped.push(a); } }
+    else for (const a of stopped.splice(0)) if (a.effect && a.effect.target && a.effect.target.isConnected) a.play();
+    if (rest !== root.classList.contains('dinlen')) { root.classList.toggle('dinlen', rest); if (!rest && WN.nerdyWake) WN.nerdyWake(); }
+  }
+  const touched = () => { const long = performance.now() - last > IDLE; last = performance.now(); if (long) look(); };
+  for (const type of ['pointerdown', 'touchmove', 'scroll', 'keydown']) addEventListener(type, touched, { passive: true, capture: true });
+  setInterval(look, 2000);
+})();

@@ -234,7 +234,7 @@
     const NAMED = { Backspace: 'back', ArrowLeft: 'left', ArrowRight: 'right' };
     document.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
-      if (!ready() || document.querySelector('dialog[open]')) return;
+      if (!ready() || document.querySelector('dialog[open], .chat-widget.open.over')) return;
       const el = document.activeElement;
       const control = el && el !== document.body && el.closest('a, button, summary, input, select, textarea, [contenteditable]');
       if (control && (control.matches('select, textarea, [contenteditable]') || (control.matches('input') && control.type !== 'checkbox'))) return;
