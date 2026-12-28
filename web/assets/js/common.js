@@ -6,7 +6,8 @@
   /* ---------- Preferences ---------- */
 
   // lockGrey: letters known to be absent cannot be typed. Off by default: guessing them again is allowed.
-  const PREFS = { lockGrey: false, sound: false, askExit: true, holidayThemes: false, nerdy: true };
+  // phoneKeys: the game is typed with the phone's own keyboard instead of the drawn one (play.js). On by default at the owner's request (28.12.2026), touch only.
+  const PREFS = { lockGrey: false, phoneKeys: true, sound: false, askExit: true, holidayThemes: false, nerdy: true };
   WN.prefs = Object.assign({}, PREFS, WN.store.get('wn_prefs', {}));
   WN.setPref = function (name, on) {
     WN.prefs[name] = on;
