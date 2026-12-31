@@ -37,6 +37,12 @@
   const starPath = (x, y, r, k = .45, p = 5, a0 = -90) => 'M' + each(p * 2, i => { const a = (a0 + i * 180 / p) * Math.PI / 180, q = i % 2 ? r * k : r; return `${i ? 'L' : ''}${f1(x + Math.cos(a) * q)} ${f1(y + Math.sin(a) * q)}`; }) + 'Z';
   const text = (x, y, s, t, fill, more = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-weight="900" font-size="${s}" fill="${fill}" ${more}>${t}</text>`;
 
+  /* ---------------------------------------------------------------- NerdHouse skinleri */
+
+  // Öteki Nerd oyunlarının parçaları HouseNerd'deki ortak/js/skin/<oyun>.js dosyalarından gelir ve buraya eklenir: ek[yuva][kimlik] = çizen işlev.
+  const ek = { bg: {}, outfit: {}, hat: {}, glasses: {}, frame: {} };
+  const ekli = (slot, id) => Object.hasOwn(ek[slot], id) && ek[slot][id];
+
   /* ---------------------------------------------------------------- kıyafet */
 
   const BODY = 'M13 126C14 106 26 97 45 92Q60 101 75 92C94 97 106 106 107 126Z';
@@ -45,6 +51,7 @@
     const clip = `<clipPath id="${u}o"><path d="${BODY}"/></clipPath>`;
     const shade = P(BODY, `url(#${u}sh)`);
     const base = (c, inside = '', over = '') => clip + P(BODY, c) + `<g clip-path="url(#${u}o)">${inside}</g>` + shade + ARMS + over;
+    if (ekli('outfit', id)) return ek.outfit[id](u, base);
     switch (id) {
       case 'hoodie': return P('M30 100Q28 78 46 76H74Q92 78 90 100Q76 92 60 96Q44 92 30 100Z', '#5b3fd6') + base('#7d5cf5', P('M40 112H80V126H40Z', '#6a49e4') + S('M46 112L41 122M74 112L79 122', '#5236c4', 1.6)) +
         P('M41 91Q60 111 79 91Q76 85 71 84Q60 96 49 84Q44 85 41 91Z', '#6a49e4') + S('M41 91Q60 111 79 91', '#4c31b8', 1.4) + S('M53 99L52 112M67 99L68 112', '#efeaff', 2) + C(52, 113, 1.6, '#efeaff') + C(68, 113, 1.6, '#efeaff');
@@ -184,6 +191,7 @@
     return id === 'mask' ? P('M31 49Q46 45 60 51Q74 45 89 49Q91 62 82 66Q70 69 60 60Q50 69 38 66Q29 62 31 49Z', '#e23b4e') + S('M31 49Q46 45 60 51Q74 45 89 49', '#fff', 1.2, 'opacity=".5"') : '';
   }
   function glasses(id, u) {
+    if (ekli('glasses', id)) return ek.glasses[id](u);
     switch (id) {
       case 'shades': return `<defs>${grad(u + 'gl', ['#4b5470', '#14161f'])}</defs>` + S('M32 52L40 52M88 52L80 52', '#14161f', 2.6) + twin(P('M37.5 49.5H57.5Q58.5 63 49 65Q39 65 37.5 49.5Z', `url(#${u}gl)`, 'stroke="#14161f" stroke-width="2" stroke-linejoin="round"') + P('M41 52H46L42.5 60Q40.5 57 41 52Z', '#fff', 'opacity=".4"')) + S('M57 51Q60 49 63 51', '#14161f', 2.6);
       case 'hearts': return S('M32 53L39 54M88 53L81 54M57 55Q60 53 63 55', '#c4244f', 2.2) + both(x => P(heart(x, 56.5, 9), '#ff4f8b', 'fill-opacity=".85" stroke="#c4244f" stroke-width="1.8"') + S(`M${x - 5} 54Q${x - 4.5} 51.5 ${x - 2.5} 51.5`, '#fff', 1.8, 'opacity=".85"'));
@@ -204,6 +212,7 @@
   const COVER = { cap: 36, beanie: 36, gradcap: 33, bandana: 36, wizard: 34, santa: 36, chef: 33, tophat: 33, pirate: 34, viking: 35, cowboy: 34, crown: 21, party: 19 };
   const GOLD = 'stroke="#b8791a" stroke-width="1.3" stroke-linejoin="round"';
   function hat(id, u) {
+    if (ekli('hat', id)) return ek.hat[id](u);
     const g = (cols, dir) => `<defs>${grad(u + 'ht', cols, dir)}</defs>`, G = `url(#${u}ht)`;
     switch (id) {
       case 'cap': return g(['#5aa9f2', '#2f74c4']) + P('M28 43C27 22 41 11 60 11C79 11 93 22 92 43Q60 33 28 43Z', G) + S('M60 12V37M45 15Q38 24 38 39M75 15Q82 24 82 39', '#1f5796', 1.2, 'opacity=".5"') + C(60, 11.5, 2.6, '#1f5796') + R(52, 19, 16, 14, 3.5, '#fff') + text(60, 30.3, 12.5, 'W', '#2f74c4') + P('M26 43Q60 29 94 43Q99 50 91 50.5Q60 41 29 50.5Q21 50 26 43Z', '#1f5fae') + S('M30 46.5Q60 36 90 46.5', '#7cc0ff', 1.2, 'opacity=".7"');
@@ -259,13 +268,14 @@
       default: return C(100, 14, 34, '#fff', 'opacity=".2"') + C(100, 14, 20, '#fff', 'opacity=".16"') + C(10, 104, 30, '#000', 'opacity=".07"') + C(16, 28, 9, '#fff', 'opacity=".16"') + C(108, 78, 12, '#fff', 'opacity=".12"');
     }
   }
-  const background = (id, u) => { const key = BG[id] ? id : 'b1'; return `<defs>${grad(u + 'g', BG[key], ['city', 'desert', 'snow', 'forest', 'sakura', 'sunset', 'aurora', 'neon', 'ocean'].includes(key) ? undefined : 'x2="1" y2="1"')}</defs>` + R(0, 0, 120, 120, 0, `url(#${u}g)`) + scene(key); };
+  const background = (id, u) => { if (ekli('bg', id)) return ek.bg[id](u); const key = BG[id] ? id : 'b1'; return `<defs>${grad(u + 'g', BG[key], ['city', 'desert', 'snow', 'forest', 'sakura', 'sunset', 'aurora', 'neon', 'ocean'].includes(key) ? undefined : 'x2="1" y2="1"')}</defs>` + R(0, 0, 120, 120, 0, `url(#${u}g)`) + scene(key); };
 
   /* ---------------------------------------------------------------- çerçeve: dıştaki 7 birimlik halka */
 
   const ring = (stroke, w = 7, r = 56.5, more = '') => `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" ${more}/>`;
   const around = (n, f, a0 = 0) => each(n, i => `<g transform="rotate(${f1(a0 + i * 360 / n)} 60 60)">${f(i)}</g>`);
   function frame(id, u) {
+    if (ekli('frame', id)) return ek.frame[id](u);
     const metal = cols => `<defs>${grad(u + 'fr', cols, 'x2="1" y2="1"')}</defs>` + ring(`url(#${u}fr)`);
     switch (id) {
       case 'simple': return ring('var(--accent, #6aaa64)') + ring('#fff', 1.4, 52.6);
@@ -295,7 +305,7 @@
     const skin = SKIN[a.skin] || SKIN.s2, deep = dark(skin, .24), cols = HAIR[a.hairColor] || HAIR.h1, base = cols[cols.length > 2 ? 1 : 0];
     const k = { h: `url(#${u}h)`, d: dark(base, .55), l: light(base, .55), q: u + 'q' };
     const hairGrad = cols.length > 1 ? cols : [light(base, .14), base, dark(base, .2)];
-    const cut = COVER[a.hat];
+    const cut = ekli('hat', a.hat) ? ek.hat[a.hat].sac : COVER[a.hat];
     const clipHair = s => (cut && s ? `<g clip-path="url(#${u}c)">${s}</g>` : s);
     const framed = a.frame && a.frame !== 'none';
     return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar" style="--k:${skin}">
@@ -335,6 +345,8 @@
   WN.avatarSVG = svg;
   WN.avatarPart = part;
   WN.avatarSwatch = swatch;
+  WN.avatarEk = ek;
+  WN.avatarArac = { P, S, C, E, R, twin, both, grad, starPath, heart, text, each, f1, dark, light, mix, dust, ring, around };
 
   /** Ayarı değişen her avatarı çizer. Kapalı düzenleyicideki örnekler açılana kadar boş kalır. */
   WN.renderAvatars = function (root = document) {

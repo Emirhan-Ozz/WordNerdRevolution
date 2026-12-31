@@ -47,7 +47,7 @@
       <div class="tool-pop profile-pop">
         <div class="pp-head">${WN.avatarTag(me.avatar, 44)}<div><b>@${esc(me.username)}</b>${me.avatar && me.avatar.title && me.avatar.title !== 'none'
           ? `<small class="muted" data-i18n="title_${esc(me.avatar.title)}"></small>` : ''}</div></div>
-        ${pop('profile.html', 'user', 'pm_profile', 'Profilim')}${pop('profile.html#avatar', 'palette', 'edit_avatar', 'Avatarı düzenle')}
+        ${pop('profile.html', 'user', 'pm_profile', 'Profilim')}${pop(WN.skinler, 'palette', 'skins', 'Skinler')}
         ${pop('profile.html#rewards', 'trophy', 'rewards', 'Ödüller')}${pop('profile.html#stats', 'chart', 'pm_stats', 'İstatistiklerim')}
         ${pop('challenges.html', 'swords', 'challenges', 'Meydan okumalar')}${pop('notebook.html', 'book', 'nav_notebook', 'Kelime defteri')}
         ${pop('follows.html', 'users', 'pm_follows', 'Takipçilerim')}

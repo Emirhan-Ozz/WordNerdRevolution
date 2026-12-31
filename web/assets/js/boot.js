@@ -118,6 +118,7 @@ window.WN = {};
   addEventListener('pageshow', () => { leaving = false; });
 
   WN.siteName = location.host + location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
+  WN.skinler = '../HouseNerd/web/#skinler'; // avatar, kapak ve unvan NerdHouse ana sayfasında seçilir
   WN.page = location.pathname.split('/').pop() || 'index.html';
   // login.html ve register.html'e verilen dönüş adresi; yalnızca kendi sayfalarımız.
   WN.next = () => { const to = new URLSearchParams(location.search).get('next') || ''; return /^[a-z_]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(to) ? to : 'index.html'; };

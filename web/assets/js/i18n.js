@@ -25,6 +25,7 @@ WN.setUiLang = async function (lang) {
 WN.t = function (key, params) {
   const dict = WN_LANG[WN.uiLang()] || Object.values(WN_LANG)[0] || {};
   let text = key in dict ? dict[key] : key;
+  if (!(key in dict) && /^title_[a-z]+nerd-/.test(key)) return WN.skinUnvan ? WN.skinUnvan(key.slice(6)) : ''; // oyun unvanı: skin.js
   const season = !(key in dict) && /^title_s(\d+)_(daily|unlimited|challenge|timed1|timed2)_([123])$/.exec(key);
   if (season) text = 'S' + season[1] + (season[1] === '0' ? ' ' + dict.season_test : '') + ' ' + WN.t('board_' + season[2]) + ' ' + dict.season_ranks[season[3] - 1];
   if (typeof text === 'string' && params) {

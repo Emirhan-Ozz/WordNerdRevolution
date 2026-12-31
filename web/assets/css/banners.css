@@ -1,6 +1,6 @@
 /* Profil arka planları. Her sahne 1600x300 birimlik bir tuvaldir ve ortalanır; dar kartta yanlardan kırpılır.
    Dört katman (i) var: ilki manzara, diğerleri hareketli parçalar. --x --y --w --h tuval birimidir.
-   Yalnızca transform, translate ve opacity oynar. Düzenleyicide sadece seçili olan ve üzerine gelinen hareket eder. */
+   Yalnızca transform, translate ve opacity oynar. */
 .profile-banner { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; container-type: size; background: var(--surface-2); }
 .profile-banner i { --x: 0; --y: 0; --w: 1600; --h: 300; --u: calc(100cqh / 300);
     position: absolute; left: calc(50% + (var(--x) - 800) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
@@ -161,12 +161,3 @@
 .banner-fireworks i:nth-child(3) { --w: 250; --h: 250; --x: 880; --y: -30; background-image: url("../img/banners/fireworks-3.svg"); animation-delay: -2.3s; animation-duration: 4.2s; }
 .banner-fireworks i:nth-child(4) { --w: 170; --h: 170; --x: 740; --y: 34; background-image: url("../img/banners/fireworks-4.svg"); animation-delay: -.9s; animation-duration: 3s; }
 @keyframes bn-burst { 0% { transform: scale(.05); opacity: 0; } 8% { opacity: 1; } 45% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1) translateY(8%); opacity: 0; } }
-
-/* Düzenleyicideki örnekler */
-.banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px 12px; }
-.banners .opt { display: block; }
-.banner-swatch { position: relative; isolation: isolate; display: block; aspect-ratio: 5 / 2; overflow: hidden; border-radius: 14px; transition: box-shadow .15s, transform .15s var(--spring); }
-.opt:hover .banner-swatch { transform: translateY(-2px); }
-.opt input:not(:checked) + .banner-swatch i { animation-play-state: paused; }
-.opt input:not(:checked) + .banner-swatch i::before { animation-play-state: paused; }
-.opt:hover input:not(:checked) + .banner-swatch i, .opt:hover input:not(:checked) + .banner-swatch i::before { animation-play-state: running; }

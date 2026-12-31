@@ -1,5 +1,15 @@
 # Devir notu
 
+## Skinler (01.01.2027): `skinler` dalında, YAYINDA DEĞİL
+
+Profil düzenleyicisi bu siteden kalktı. Avatar, kapak, renk ve unvan yalnız NerdHouse ana sayfasındaki Skinler penceresinde seçilir (`/HouseNerd/web/#skinler`). Diğer Nerd oyunlarının skinleri burada da görünür.
+
+- Yeni dosya `web/assets/js/skin.js`: sayfada bir oyun skini varsa listeyi ve çizimi HouseNerd'den canlı yükler. İnmezse avatar varsayılan parçayla, unvan boş görünür.
+- `avatar.js`, HouseNerd'deki `oyunlar/ortak/js/wordnerd-avatar.js` ile aynı kalmalı. HouseNerd'in `test/skin.mjs` testi ikisini karşılaştırır ve bu siteyi de dener.
+- `profile.js`'te düzenleyici yok; eski `profile.html#avatar` bağlantısı NerdHouse'a gider. Yöneticinin "Tüm kilitleri aç" düğmesi durur. Kullanılmayan yazılar ve stiller silindi. Bütün sayfalar `?v=20`.
+- **Yayın sırası:** önce HouseNerd'in skin SQL'leri canlıya, sonra HouseNerd, hemen ardından bu dal. `main`'e giren her `web/` değişikliği kendiliğinden yayınlanır; sıra gelmeden birleştirme. Ayrıntı HouseNerd `docs/emirhan.md` 23. maddede.
+- Denenen: HouseNerd'in sahte sunucusuyla profil, takip listesi, İngilizce, yönetici düğmesi ve NerdHouse'a gidip dönme. Gerçek telefon, Safari ve canlı sunucu denenmedi; `rls_anon` ve uçtan uca testler canlıya bağlandığı için çalıştırılmadı.
+
 ## Buluttan devir: mobil işi (28.12.2026, YAYINDA)
 
 Bilgisayardaki oturum 17 sayfayı 320, 360, 430 ve 740x360 telefon taklidinde taradı (yana taşma ve hata yok) ve `main`e aldı. Aşağıdaki "Kalan"dan gerçek telefon denemesi hâlâ açık.
